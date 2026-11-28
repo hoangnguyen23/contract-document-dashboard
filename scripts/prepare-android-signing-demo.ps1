@@ -1,17 +1,18 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)] [string] $LanAddress,
+    [string] $LanAddress = '127.0.0.1',
     [ValidateRange(1024, 65535)] [int] $WebPort = 5173,
-    [ValidateRange(1024, 65535)] [int] $ApiPort = 8081
+    [ValidateRange(1024, 65535)] [int] $ApiPort = 8081,
+    [switch] $PassThru
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'Use this script on the Windows demo computer.' }
 $address = [System.Net.IPAddress]::Parse($LanAddress)
 if ($address.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork -or $address.ToString() -ne $LanAddress -or
-    $LanAddress -notmatch '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' -or
-    -not (Get-NetIPAddress -AddressFamily IPv4 -IPAddress $LanAddress -ErrorAction SilentlyContinue)) {
+    ($LanAddress -ne '127.0.0.1' -and ($LanAddress -notmatch '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' -or
+    -not (Get-NetIPAddress -AddressFamily IPv4 -IPAddress $LanAddress -ErrorAction SilentlyContinue)))) {
     throw 'Choose a private IPv4 address currently assigned to this computer.'
 }
 if ($WebPort -eq $ApiPort) { throw 'Use a different port for the frontend and backend.' }
@@ -47,7 +48,7 @@ try {
     $serverRequest.CertificateExtensions.Add([System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($purposes, $true))
     $names = [System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
     $names.AddIpAddress($address)
-    $names.AddIpAddress([System.Net.IPAddress]::Loopback)
+    if ($LanAddress -ne '127.0.0.1') { $names.AddIpAddress([System.Net.IPAddress]::Loopback) }
     $names.AddDnsName('localhost')
     $serverRequest.CertificateExtensions.Add($names.Build())
     $serial = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(16)
@@ -84,6 +85,10 @@ $portalSecret = [Convert]::ToBase64String([System.Security.Cryptography.RandomNu
     "CG_STAFF_REMINDERS_DASHBOARD_ORIGIN=$origin"
 ))
 
-Write-Output "Portal URL: $origin/signing-portal"
-Write-Output "Android public CA certificate: $phoneCertPath"
-Write-Output "Private environment file: $settingsPath"
+if ($PassThru) {
+    [PSCustomObject]@{ Origin = $origin; PublicCa = $phoneCertPath; EnvironmentFile = $settingsPath }
+} else {
+    Write-Output "Portal URL: $origin/signing-portal"
+    Write-Output "Public demo CA certificate: $phoneCertPath"
+    Write-Output "Private environment file: $settingsPath"
+}

@@ -1,45 +1,34 @@
 # Contract Document Dashboard
 
-Backend cho hệ thống quản trị hồ sơ và hợp đồng thu hộ doanh nghiệp. Đợt hiện tại triển khai nền tảng BE G1/G2 và policy và xét duyệt hồ sơ G3 trên nhánh `feature/backend-approval-agreement`.
+Hệ thống quản trị hồ sơ và hợp đồng thu hộ doanh nghiệp, gồm Backend Java và Frontend React. Nhánh `feature/digital-contract-workflows` bổ sung cổng ký tay, OCR tiếng Việt, đối chiếu PDF và nét ký, trợ lý tra cứu cục bộ và cảnh báo công việc.
 
-## Phần đã triển khai
+## Chạy demo từ bản clone trên Windows
 
-- Java 25, Spring Boot 4.1.1, Spring Modulith 2.1.1 và Maven Wrapper 3.10.0.
-- PostgreSQL/Flyway, session/CSRF, quyền hiện hành và scope chi nhánh.
-- Người dùng, chi nhánh, Party, quan hệ khách hàng, phân công maker và xác nhận contact độc lập.
-- Hồ sơ nháp, private evidence, quét ClamAV và durable jobs.
-- Policy hữu hạn, mô phỏng, regression độc lập và lịch công bố bền vững.
-- Nộp/rút hồ sơ, bản chốt bất biến, kiểm tra bằng chứng và vòng L1/L2; duyệt cuối tạo hợp đồng PREPARED và job PDF thực.
-- Schema canonical, ETag, idempotency, audit và cursor có chữ ký.
-
-Hợp đồng/PDF, signing CONTRACT, readiness và timeline hợp đồng gốc đã có mã triển khai. Tạo TERM_REVIEW/CLOSEOUT/SYSTEM STOP là dữ liệu pending thật, chưa có API hoàn tất G5. CHANGE/gia hạn, thông báo và các luồng G4–G5 còn lại nằm trong các đợt tiếp theo. Có schema của một operation không đồng nghĩa operation đó đã được triển khai.
-
-Xem [bảng đủ 85 operation](docs/plan/backend-operation-coverage.md): 47 operation đã có handler, 9 operation mới hỗ trợ một phần và 29 operation thuộc các đợt tiếp theo. Đây là mức độ triển khai từ mã nguồn; nghiệm thu tích hợp vẫn còn chờ.
-
-## Bắt đầu
-
-Đọc [hướng dẫn Backend](apps/api/README.md) để cấu hình Java 25, PostgreSQL, ClamAV, secret và profile demo. Docker Compose cung cấp PostgreSQL/scanner; Java API được khởi chạy riêng. Browser dùng cùng origin HTTPS qua proxy theo contract.
-
-Trên Windows, từ thư mục repo:
+Chuẩn bị Git, PowerShell 7.2 trở lên (`pwsh`), Node.js 24, Docker Desktop đã bật engine với Docker Compose từ 2.24.4 và **Oracle JDK 25.0.4.1** theo yêu cầu của launcher. Tham số `-JavaHome` nhận đường dẫn thư mục chứa `bin/java.exe`. Có thể bỏ tham số nếu máy đã dùng đúng bản JDK qua `JAVA_HOME` hoặc `PATH`. [Tải Oracle JDK 25.0.4.1 từ kho chính thức](https://www.oracle.com/java/technologies/javase/jdk25-archive-downloads.html)
 
 ```powershell
-.\scripts\start-backend.ps1 -DatabasePort 56432 -Demo
+git clone --branch feature/digital-contract-workflows https://github.com/hoangnguyen23/contract-document-dashboard.git
+cd contract-document-dashboard
+pwsh -File .\scripts\start-demo.ps1 -JavaHome 'C:\path\to\jdk-25.0.4.1' -LocalAi
 ```
 
-Script mặc định dùng PostgreSQL `127.0.0.1:55432`, scanner `127.0.0.1:3310` và API `127.0.0.1:8081`, chạy Java nền với timezone UTC và kiểm tra tiến trình đúng dự án. Ví dụ trên đổi database sang `56432` vì Windows trên máy hiện tại giữ dải cổng có `55432`. Secret được tạo vào `.env` nếu chưa có; cấu hình hiện có được giữ nguyên. Dừng API bằng `scripts/stop-backend.ps1`; thêm `-StopServices` để dừng hai container của dự án và giữ dữ liệu.
+Lệnh cài phụ thuộc Frontend theo lockfile, tải mô hình cục bộ khi có `-LocalAi`, tạo cấu hình HTTPS riêng, build Backend, khởi động PostgreSQL và ClamAV, rồi chạy Frontend. SmartCA và SMTP mặc định tắt trong cấu hình demo. Lần đầu cần mạng để tải Maven, npm, Docker image và tài nguyên AI. Có thể bỏ `-LocalAi` để chạy nhanh hơn với các nhóm tra cứu định sẵn. [Cấu hình AI](apps/web/README.md#trợ-lý-cục-bộ-cho-mục-việc-cần-theo-dõi)
 
-Build tại `apps/api`, bỏ qua cả biên dịch và chạy test theo yêu cầu của chủ dự án:
+1. Mở **URL demo** được in, mặc định `https://127.0.0.1:5173`. Trên máy demo, nhập **tệp CA công khai** mà script in ra vào kho chứng chỉ tin cậy của người dùng. Trình duyệt cần tin cậy chứng chỉ để mở cổng và ký qua HTTPS.
+2. Đăng nhập bằng tài khoản `demo.maker`, `demo.checker` hoặc `demo.admin`. Mật khẩu `CG_DEMO_PASSWORD` được Backend tạo riêng trong `.env` nếu chưa có. Nhập mật khẩu bằng tay. Profile demo chỉ tạo tài khoản, chi nhánh, khách hàng và quan hệ mẫu trên cơ sở dữ liệu chưa có tài khoản. Hợp đồng, hồ sơ ký và kết quả duyệt cần được tạo theo luồng nghiệp vụ. [Chi tiết cấu hình Backend](apps/api/README.md)
+3. Muốn mở bằng Android cùng Wi-Fi, chạy lệnh trên với thêm `-LanAddress '<IPv4 của máy tính>'`. Chuyển riêng tệp CA công khai sang Android, cài vào mục **Chứng chỉ CA**, rồi mở link lời mời trong Chrome. Trên Windows chỉ cần thông cổng web tới mạng demo. Backend vẫn lắng nghe loopback. [Quy trình cổng ký](docs/plan/contract-change-proposals/external-contract-signing.md)
+
+Khi chạy lại, có thể truyền `-DemoEnvironmentFile '<đường dẫn demo.env đã in>'` để dùng lại chứng chỉ và cấu hình hiện có. Giữ nguyên địa chỉ và các cổng khi dùng lại. Nếu cổng bị chiếm, có thể đổi `-WebPort`, `-ApiPort`, `-DatabasePort` hoặc `-ScannerPort`. `Ctrl+C` dừng Frontend. Dùng lệnh sau để dừng API và các container do launcher quản lý, đồng thời giữ dữ liệu.
 
 ```powershell
-.\mvnw.cmd '-Dmaven.test.skip=true' package
+.\scripts\stop-backend.ps1 -StopServices
 ```
+
+Git chứa mã nguồn và cấu hình mẫu. Mỗi máy tự tạo cơ sở dữ liệu, mật khẩu demo, chứng chỉ và tài nguyên AI. Launcher dùng dữ liệu mô phỏng qua profile `demo`.
 
 ## Tài liệu và cấu trúc
 
-- [Chỉ mục tài liệu](docs/INDEX.md): hai đặc tả canonical A/B 1.2.0 và kế hoạch triển khai.
-- `apps/api/`: mã Backend, migrations và hướng dẫn từng module.
-- `contracts/`: dữ liệu dẫn xuất từ canonical blocks; cập nhật qua `scripts/extract_contracts.py`.
-- `compose.yml`: PostgreSQL và ClamAV được pin bằng image digest.
-- `.github/workflows/backend-build.yml`: trích xuất contract và package build, không chạy test.
-
-Đã quan sát PostgreSQL/Flyway, ClamAV và API khởi động thực; xem [bằng chứng runtime](docs/plan/reviews/backend-runtime-startup.md). Build, review nguồn và kết nối hạ tầng không thay thế nghiệm thu tích hợp G1/G2. Browser, các luồng nghiệp vụ, race/recovery và NFR chưa được xác nhận trong đợt này.
+- [Chỉ mục tài liệu và đặc tả A/B](docs/INDEX.md)
+- [Kế hoạch số hóa hợp đồng](docs/plan/digital-contract-workflows.md)
+- [Cấu hình PostgreSQL, ClamAV và Backend](apps/api/README.md)
+- [OpenAPI mở rộng cho cổng ký](contracts/signing-portal-openapi-v1.yaml)

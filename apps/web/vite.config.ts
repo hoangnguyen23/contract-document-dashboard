@@ -14,8 +14,8 @@ function signingPortalDevelopment() {
   if (backend.protocol !== 'https:' || backend.origin !== CG_WEB_API_HTTPS_ORIGIN) {
     throw new Error('CG_WEB_API_HTTPS_ORIGIN must be an exact HTTPS origin.')
   }
-  if (CG_WEB_LAN_HOST && (!isIPv4(CG_WEB_LAN_HOST) || !/^(?:10\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.)/.test(CG_WEB_LAN_HOST))) {
-    throw new Error('CG_WEB_LAN_HOST must be a private LAN IPv4 address.')
+  if (CG_WEB_LAN_HOST && CG_WEB_LAN_HOST !== '127.0.0.1' && (!isIPv4(CG_WEB_LAN_HOST) || !/^(?:10\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.)/.test(CG_WEB_LAN_HOST))) {
+    throw new Error('CG_WEB_LAN_HOST must be a private LAN or loopback IPv4 address.')
   }
   const port = CG_WEB_LAN_PORT ? Number(CG_WEB_LAN_PORT) : 5173
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid CG_WEB_LAN_PORT.')
@@ -31,6 +31,7 @@ export default defineConfig(({ command }) => {
   const portal = command === 'serve' ? signingPortalDevelopment() : undefined
   return {
     envDir: '../..',
+    envPrefix: portal ? 'VITE_WORK_INBOX_AI' : 'VITE_',
     plugins: [react()],
     resolve: {
       alias: {

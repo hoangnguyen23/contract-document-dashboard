@@ -34,7 +34,7 @@ Logs, port override and process metadata live in ignored `var/local-runtime`. Po
 
 For manual setup on other platforms, configure `.env` and export the same settings into the API process. Start containers with `docker compose up -d`, build from `apps/api` with `./mvnw -Dmaven.test.skip=true package` (PowerShell: `.\mvnw.cmd '-Dmaven.test.skip=true' package`), then run `java --enable-native-access=ALL-UNNAMED -Duser.timezone=UTC -jar target/contract-governance-api-0.1.0-SNAPSHOT.jar`. Manual default database/API ports remain 5432/8080; use explicit matching overrides if occupied.
 
-Browser access still needs the future FE HTTPS localhost:5173 proxy or a same-origin TLS proxy, targeting the selected private API port (8081 with the Windows launcher). Session cookies remain Secure and host-only; an ordinary HTTP browser origin cannot authenticate this API. Local startup does not provide a TLS proxy or relax CSRF/CORS/session guards.
+For the browser demo, use the root [Windows demo launcher](../../README.md#chạy-demo-từ-bản-clone-trên-windows), which configures the same-origin Vite HTTPS proxy and a private TLS Backend. For a separate setup, use a same-origin TLS proxy targeting the selected API port.
 
 Flyway migrates a real PostgreSQL database at startup. Files live under `CG_STORAGE_ROOT`, default repository `var/private-files`, outside public web paths. Backups must pair PostgreSQL and that private directory; do not independently restore one without source/file hash reconciliation.
 
