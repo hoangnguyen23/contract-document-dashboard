@@ -38,3 +38,22 @@ cg:
   scanner:
     host: ${CG_SCANNER_HOST:localhost}
     port: ${CG_SCANNER_PORT:3310}
+  smartca:
+    sandbox:
+      enabled: ${CG_SMARTCA_SANDBOX_ENABLED:false}
+      origin: ${CG_SMARTCA_SANDBOX_ORIGIN:}
+      partner-id: ${CG_SMARTCA_SANDBOX_PARTNER_ID:}
+      partner-password: ${CG_SMARTCA_SANDBOX_PARTNER_PASSWORD:}
+      enrollment-file: ${CG_SMARTCA_SANDBOX_ENROLLMENT_FILE:}
+      trust-roots: ${CG_SMARTCA_SANDBOX_TRUST_ROOTS:}
+      crls: ${CG_SMARTCA_SANDBOX_CRLS:}
+  staff-reminders:
+    enabled: ${CG_STAFF_REMINDERS_ENABLED:false}
+    dashboard-origin: ${CG_STAFF_REMINDERS_DASHBOARD_ORIGIN:}
+    recipient-domain: ${CG_STAFF_REMINDERS_RECIPIENT_DOMAIN:}
+    from: ${CG_STAFF_REMINDERS_FROM:}
+    smtp-host: ${CG_STAFF_REMINDERS_SMTP_HOST:}
+    smtp-port: ${CG_STAFF_REMINDERS_SMTP_PORT:587}
+    smtp-user: ${CG_STAFF_REMINDERS_SMTP_USER:}
+    smtp-password: ${CG_STAFF_REMINDERS_SMTP_PASSWORD:}
+    hour: ${CG_STAFF_REMINDERS_HOUR:9}

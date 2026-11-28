@@ -96,6 +96,9 @@ apiClient.interceptors.response.use(
       setCsrfToken(response.data.csrfToken);
     }
 
+    // Invitation versions are separate from the parent contract; callers supply the exact tag.
+    if (response.config.url?.includes('/signing-invitations')) return response;
+
     // Cache ETag from resource responses (B §4: resource detail/create/update/command)
     const etag = response.headers['etag'];
     const match = response.config.url?.match(/\/api\/v1\/[^/]+\/([0-9a-f-]{36})/i);

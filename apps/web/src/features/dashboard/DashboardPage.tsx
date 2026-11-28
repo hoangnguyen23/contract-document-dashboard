@@ -1,7 +1,7 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { WorkInbox } from '@/features/work-inbox/WorkInbox';
+import { useDashboardMetrics } from '@/features/work-inbox/useDashboardMetrics';
 import { useAuth } from '@/context/AuthContext';
-import { dashboardApi } from '@/lib/businessApi';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import {
@@ -20,15 +20,15 @@ export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
 
   const {
-    data: metrics,
+    data,
     isLoading,
     isError,
     refetch,
     isFetching,
-  } = useQuery({
-    queryKey: ['dashboard-metrics'],
-    queryFn: () => dashboardApi.getMetrics(),
-  });
+    canReadMetrics,
+    scope,
+  } = useDashboardMetrics();
+  const metrics = isError ? undefined : data;
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
@@ -37,7 +37,6 @@ export const DashboardPage: React.FC = () => {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">Bảng điều hành</span>
-            <Badge variant="indigo" className="text-[10px]">Thời gian thực</Badge>
           </div>
           <h2 className="text-2xl font-bold text-white tracking-tight">
             Xin chào, {user?.fullName || user?.username}!
@@ -52,7 +51,7 @@ export const DashboardPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => refetch()}
-            disabled={isFetching}
+            disabled={isFetching || !canReadMetrics}
             className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-indigo-400' : ''}`} />
@@ -64,7 +63,7 @@ export const DashboardPage: React.FC = () => {
             <div className="text-right">
               <p className="text-[10px] text-slate-500 uppercase font-semibold">Phạm vi Chi nhánh</p>
               <p className="text-xs font-bold text-white">
-                {metrics?.branchIds?.length ? `${metrics.branchIds.length} Chi nhánh` : 'Toàn hệ thống'}
+                {metrics ? `${metrics.branchIds.length} chi nhánh` : 'Chưa có dữ liệu'}
               </p>
             </div>
           </div>
@@ -83,6 +82,8 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
+      {canReadMetrics && <WorkInbox key={scope} scope={scope} serverTime={metrics?.asOf} />}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <Card hover>
@@ -95,7 +96,7 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="mt-4 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '...' : (metrics?.activeAgreements ?? 0)}
+                {isLoading ? '…' : (metrics?.activeAgreements ?? '—')}
               </span>
               <span className="text-xs text-emerald-500 font-semibold">Đang hoạt động</span>
             </div>
@@ -112,7 +113,7 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="mt-4 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '...' : (metrics?.expiring30 ?? 0)}
+                {isLoading ? '…' : (metrics?.expiring30 ?? '—')}
               </span>
               <span className="text-xs text-amber-500 font-semibold">Cần chú ý gia hạn</span>
             </div>
@@ -129,7 +130,7 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="mt-4 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '...' : (metrics?.reviewOverdue ?? 0)}
+                {isLoading ? '…' : (metrics?.reviewOverdue ?? '—')}
               </span>
               <span className="text-xs text-rose-500 font-semibold">Vòng duyệt tồn đọng</span>
             </div>
@@ -146,7 +147,7 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="mt-4 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '...' : (metrics?.overdueObligations ?? 0)}
+                {isLoading ? '…' : (metrics?.overdueObligations ?? '—')}
               </span>
               <span className="text-xs text-indigo-500 font-semibold">Cần đôn đốc</span>
             </div>
@@ -196,28 +197,28 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
               <span className="text-xs text-slate-600 dark:text-slate-300">Sự cố vi phạm lịch sử:</span>
               <Badge variant={metrics?.historicalBreaches ? 'rose' : 'slate'}>
-                {metrics?.historicalBreaches ?? 0}
+                {metrics?.historicalBreaches ?? '—'}
               </Badge>
             </div>
 
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
               <span className="text-xs text-slate-600 dark:text-slate-300">Thông báo gửi thất bại:</span>
               <Badge variant={metrics?.noticeFailures ? 'rose' : 'slate'}>
-                {metrics?.noticeFailures ?? 0}
+                {metrics?.noticeFailures ?? '—'}
               </Badge>
             </div>
 
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
               <span className="text-xs text-slate-600 dark:text-slate-300">Yêu cầu kiểm soát đang chờ:</span>
               <Badge variant={metrics?.pendingServiceControls ? 'amber' : 'slate'}>
-                {metrics?.pendingServiceControls ?? 0}
+                {metrics?.pendingServiceControls ?? '—'}
               </Badge>
             </div>
 
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
               <span className="text-xs text-slate-600 dark:text-slate-300">Nghĩa vụ thanh lý tồn đọng:</span>
               <Badge variant={metrics?.unresolvedCloseout ? 'amber' : 'slate'}>
-                {metrics?.unresolvedCloseout ?? 0}
+                {metrics?.unresolvedCloseout ?? '—'}
               </Badge>
             </div>
           </CardContent>

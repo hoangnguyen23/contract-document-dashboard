@@ -2,6 +2,7 @@ package vn.contractgovernance.api.files;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
@@ -10,6 +11,7 @@ import tools.jackson.databind.node.ObjectNode;
 import vn.contractgovernance.api.dossier.DossierService;
 import vn.contractgovernance.api.shared.*;
 import java.time.Clock;
+import java.time.Instant;
 import java.sql.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -50,6 +52,56 @@ public class FileService {
             // Finalized orphan bytes are safe to remove only when no committed database record refers to them.
             discardOrphan(stored.key());throw exception;
         }
+    }
+
+    /** Internal portal operation. Caller holds the contract/invitation locks and commits the receipt in the same transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID writePortalSigningCopy(EntityStore.Entity contract, UUID invitationId, UUID portalActorId,
+            byte[] signedPdf, Instant submittedAt) {
+        var body = contract.body();
+        if (!"Contract".equals(contract.type()) || !"PREPARED".equals(body.path("state").asString()) ||
+            !body.hasNonNull("approvedRevisionId") || !body.hasNonNull("approvedArtifactId") || !body.hasNonNull("approvedArtifactHash")) {
+            throw ApiException.of("READINESS_BLOCKED", "Hợp đồng chưa có nguồn tiếp nhận bằng chứng ký.");
+        }
+        var valid = store.jdbc().queryForObject("""
+                select exists(select 1 from cg_signing_invitation
+                where id=? and contract_id=? and portal_actor_id=? and approved_revision_id=? and artifact_id=?
+                and artifact_hash=? and redeemed_at is not null and revoked_at is null and submitted_at is null and expires_at>?)
+                """, Boolean.class, invitationId, contract.id(), portalActorId, UUID.fromString(body.path("approvedRevisionId").asString()),
+                UUID.fromString(body.path("approvedArtifactId").asString()), body.path("approvedArtifactHash").asString(), Timestamp.from(submittedAt));
+        if (!Boolean.TRUE.equals(valid)) throw ApiException.of("STATE_CONFLICT", "Lời mời không còn phù hợp để tiếp nhận bản ký.");
+
+        validateUploadLimits("CONTRACT", contract.id(), signedPdf.length);
+        var stored = blobs.write(new java.io.ByteArrayInputStream(signedPdf));
+        if (!"application/pdf".equals(stored.mediaType())) throw ApiException.of("STORAGE_INTEGRITY", "Bản ghi nét ký không phải PDF.");
+        var id = UUID.randomUUID();
+        var upload = base(stored, "CONTRACT", contract.id(), contract.branchId(), "SIGNING_COPY", "hop-dong-ky-qua-cong.pdf", portalActorId);
+        upload.put("sensitive", true);
+        var jobId = jobs.enqueue("FILE_SCAN", "FILE", id, contract.branchId(), 1, stored.sha256(),
+                "FILE_SCAN:" + id + ":" + stored.sha256(), json.object(), AuditService.traceId());
+        upload.put("scanJobId", jobId.toString());
+        var file = store.create("File", id, contract.branchId(), upload);
+        store.jdbc().update("insert into cg_file_blob(file_id,storage_key,original_sha256,size_bytes,created_at) values(?,?,?,?,?)",
+                id, stored.key(), stored.sha256(), stored.sizeBytes(), Timestamp.from(submittedAt));
+        contractContributions.record(contract.id(), portalActorId);
+        audit.recordPortalSigningFile(portalActorId, file);
+        return id;
+    }
+
+    boolean validPortalScanSource(EntityStore.Entity file) {
+        var body = file.body();
+        if (!"CONTRACT".equals(body.path("targetKind").asString()) || !"SIGNING_COPY".equals(body.path("purpose").asString()) ||
+            !"UPLOADED".equals(body.path("origin").asString())) return false;
+        return Boolean.TRUE.equals(store.jdbc().queryForObject("""
+                select exists(select 1 from cg_signing_invitation i
+                join cg_signing_portal_event e on e.invitation_id=i.id and e.kind='SUBMITTED'
+                    and e.actor_id=i.portal_actor_id and e.evidence_file_id=i.evidence_file_id
+                join cg_entity c on c.entity_type='Contract' and c.id=i.contract_id and c.branch_id=?
+                    and c.body->>'state'='PREPARED' and c.body->>'approvedRevisionId'=i.approved_revision_id::text
+                    and c.body->>'approvedArtifactId'=i.artifact_id::text and c.body->>'approvedArtifactHash'=btrim(i.artifact_hash)
+                where i.evidence_file_id=? and i.contract_id=? and i.portal_actor_id=? and i.submitted_at is not null)
+                """, Boolean.class, file.branchId(), file.id(), UUID.fromString(body.path("targetId").asString()),
+                UUID.fromString(body.path("uploadedBy").asString())));
     }
     private void discardOrphan(String key){try{if(store.jdbc().queryForObject("select count(*) from cg_file_blob where storage_key=?",Long.class,key)==0L)blobs.delete(key);}catch(RuntimeException cleanupFailure){LOG.warn("Unreferenced replay/upload bytes need private maintenance reconciliation");}}
     private ObjectNode base(PrivateBlobStore.Stored stored,String kind,UUID target,UUID branch,String purpose,String filename,UUID actorId) {

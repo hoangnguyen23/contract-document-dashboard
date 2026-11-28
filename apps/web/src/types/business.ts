@@ -160,7 +160,7 @@ export interface Contract {
   allowedActions: string[];
   blockedActions: BlockedAction[];
   branchId: string;
-  state: 'PREPARED' | 'ACTIVE' | 'TERMINATED' | 'CLOSED';
+  state: 'PREPARED' | 'SCHEDULED' | 'ACTIVE' | 'EXPIRED' | 'TERMINATED' | 'CANCELLED';
   dossierId: string;
   relationshipId: string;
   assignedMakerId: string;
@@ -168,9 +168,9 @@ export interface Contract {
   scheduleVersion: number;
   scheduledChangeId: string | null;
   artifactJobId: string | null;
-  readiness: 'READY' | 'NOT_READY' | 'EXPIRED';
+  readiness: 'PENDING' | 'READY' | 'REVIEW_REQUIRED';
   signingPacketId: string | null;
-  serviceState: 'NORMAL' | 'SUSPENDED' | 'DISCONTINUED';
+  serviceState: 'NOT_STARTED' | 'RUNNING' | 'SUSPENDED' | 'STOPPED';
   mandatoryChecks: MandatoryCheck[];
   terminationEffectOn: string | null;
   terminationObservedAt: string | null;
@@ -178,10 +178,22 @@ export interface Contract {
   approvedArtifactId: string | null;
   approvedArtifactHash: string | null;
   readinessVerifiedAt: string | null;
-  readinessRisks: string[];
+  readinessRisks: ReadinessRisk[];
   effectiveAt: string | null;
   recordedAt: string;
   approvedRevisionId: string | null;
+}
+
+export interface ReadinessRisk {
+  id: string;
+  raisedBy: string;
+  raisedAt: string;
+  reason: string;
+  evidenceIds: string[];
+  resolutionBy: string | null;
+  resolvedAt: string | null;
+  resolutionBasis: string | null;
+  resolutionEvidenceIds: string[];
 }
 
 // ─── Contract Commands ───────────────────────────────────────────────────────
@@ -222,7 +234,7 @@ export interface StoredFile {
   mediaType: string;
   sizeBytes: number;
   sha256: string;
-  state: 'PENDING_SCAN' | 'CLEAN' | 'INFECTED' | 'REDACTED' | 'DISPOSED' | 'SCAN_FAILED';
+  state: 'SCANNING' | 'CLEAN' | 'INFECTED' | 'DISPOSED' | 'SCAN_FAILED';
   purpose: string;
   attached: boolean;
   sensitive: boolean;

@@ -181,6 +181,43 @@ public class SigningEvidence {
         manifest(contract, packetFiles(packet), actor);
     }
 
+    public void bindPortalSubmission(EntityStore.Entity contract, JsonNode packet) {
+        var copies = uniqueIds(packet.path("signedCopyIds"), "/signedCopyIds");
+        var ids = "{" + String.join(",", copies.stream().map(UUID::toString).toList()) + "}";
+        var grants = store.jdbc().query("""
+                select i.contract_id, i.approved_revision_id, i.artifact_id, i.artifact_hash, i.source_hash,
+                       coalesce(d.signed_at,i.submitted_at) as signed_at, i.portal_actor_id, f.body->>'uploadedBy' as uploaded_by,
+                       exists(select 1 from cg_signing_portal_event e where e.invitation_id=i.id
+                              and e.kind='SUBMITTED' and e.actor_id=i.portal_actor_id and e.evidence_file_id=i.evidence_file_id) as recorded
+                from cg_signing_invitation i
+                join cg_entity f on f.id=i.evidence_file_id and f.entity_type='File'
+                left join cg_portal_smartca_transaction d on d.invitation_id=i.id and d.state='SUBMITTED'
+                where i.evidence_file_id=any(?::uuid[])
+                """, (rs, row) -> new PortalSubmission(rs.getObject("contract_id", UUID.class),
+                rs.getObject("approved_revision_id", UUID.class), rs.getObject("artifact_id", UUID.class),
+                rs.getString("artifact_hash"), rs.getString("source_hash"), rs.getTimestamp("signed_at").toInstant(),
+                rs.getObject("portal_actor_id", UUID.class).toString(), rs.getString("uploaded_by"), rs.getBoolean("recorded")), ids);
+        if (grants.isEmpty()) return;
+        if (grants.size() != 1) {
+            throw ApiException.validation("/signedCopyIds", "Mỗi hồ sơ ký chỉ dùng một lần ký của doanh nghiệp từ cổng.");
+        }
+        var grant = grants.getFirst();
+        if (!grant.recorded() || !grant.contractId().equals(contract.id()) || !grant.revisionId().equals(uuid(contract.body(), "approvedRevisionId"))
+                || !grant.artifactId().equals(uuid(packet, "artifactId")) || !grant.artifactHash().equals(packet.path("artifactHash").asString())
+                || !grant.sourceHash().equals(originals.source(contract.id()).hash()) || !grant.actorId().equals(grant.uploadedBy())) {
+            throw ApiException.of("STORAGE_INTEGRITY", "Biên nhận ký từ cổng không khớp bằng chứng đã nộp.");
+        }
+        if (!packet.path("signingMethod").asString().equals("EXTERNALLY_SIGNED")) {
+            throw ApiException.validation("/signingMethod", "Dùng phương thức bản ký điện tử cho bằng chứng nhận từ cổng.");
+        }
+        if (!JsonSupport.timestamp(grant.signedAt()).equals(packet.path("beneficiarySignedAt").asString())) {
+            throw ApiException.validation("/beneficiarySignedAt", "Thời điểm ký phía doanh nghiệp phải khớp biên nhận từ cổng.");
+        }
+    }
+
+    private record PortalSubmission(UUID contractId, UUID revisionId, UUID artifactId, String artifactHash, String sourceHash,
+                                    Instant signedAt, String actorId, String uploadedBy, boolean recorded) {}
+
     public void assessment(EntityStore.Entity contract, JsonNode packet, JsonNode checks,
             JsonNode mandatory, Actor actor) {
         authority(packet);

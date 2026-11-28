@@ -1,0 +1,290 @@
+openapi: 3.1.0
+info:
+  title: Contract Governance Signing Portal extension
+  version: 1.0.0
+  description: >-
+    Owner-approved extension for original contract signing. The existing internal API,
+    signing packet, approval, and effectivity contracts remain versioned separately.
+paths:
+  /api/v1/contracts/{id}/signing-invitations:
+    parameters:
+      - $ref: '#/components/parameters/ContractId'
+    get:
+      operationId: listContractSigningInvitations
+      security: [{ StaffSession: [] }]
+      responses:
+        '200':
+          description: Invitations visible to the current staff actor, without credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createContractSigningInvitation
+      security: [{ StaffSession: [], Csrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [attestedRepresentative, attestedIndependentChannels]
+              properties:
+                attestedRepresentative: { const: true }
+                attestedIndependentChannels: { const: true }
+      responses:
+        '201':
+          description: An invitation was issued. The two credentials are delivered only in the first successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '200':
+          description: Replay of an existing invitation without credentials
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/v1/contracts/{id}/signing-invitations/{inviteId}/commands:
+    parameters:
+      - $ref: '#/components/parameters/ContractId'
+      - in: path
+        name: inviteId
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: revokeContractSigningInvitation
+      security: [{ StaffSession: [], Csrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, reason]
+              properties:
+                action: { const: REVOKE }
+                reason: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '200':
+          description: Revoked invitation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/signing-portal/v1/exchange:
+    post:
+      operationId: redeemSigningInvitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, code]
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', writeOnly: true }
+                code: { type: string, pattern: '^[0-9]{8}$', writeOnly: true }
+      responses:
+        '200':
+          description: Portal session issued with a secure cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [csrfToken, expiresAt]
+                properties:
+                  csrfToken: { $ref: '#/components/schemas/Sha256' }
+                  expiresAt: { type: string, format: date-time }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/signing-portal/v1/request:
+    get:
+      operationId: getPortalSigningRequest
+      security: [{ PortalSession: [] }]
+      responses:
+        '200':
+          description: Exact authorized original contract PDF binding
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [inviteId, contractId, recipientName, artifactId, artifactHash, expiresAt, csrfToken]
+                properties:
+                  inviteId: { type: string, format: uuid }
+                  contractId: { type: string, format: uuid }
+                  recipientName: { type: string }
+                  artifactId: { type: string, format: uuid }
+                  artifactHash: { $ref: '#/components/schemas/Sha256' }
+                  expiresAt: { type: string, format: date-time }
+                  csrfToken: { $ref: '#/components/schemas/Sha256' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/signing-portal/v1/artifact:
+    get:
+      operationId: getPortalSigningArtifact
+      security: [{ PortalSession: [] }]
+      responses:
+        '200':
+          description: Private, fixed approved artifact
+          headers:
+            X-Content-SHA256:
+              schema: { $ref: '#/components/schemas/Sha256' }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/signing-portal/v1/handwritten-evidence:
+    post:
+      operationId: submitPortalHandwriting
+      security: [{ PortalSession: [], Csrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [artifactHash, pngBase64, confirmed]
+              properties:
+                artifactHash: { $ref: '#/components/schemas/Sha256' }
+                pngBase64: { type: string, contentEncoding: base64, minLength: 1, maxLength: 699052 }
+                confirmed: { const: true }
+      responses:
+        '201':
+          description: Submission accepted as evidence and visible to the recipient
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalStatus' }
+        '200':
+          description: Idempotent replay of a submission that was already accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalStatus' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/signing-portal/v1/status:
+    get:
+      operationId: getPortalSubmissionStatus
+      security: [{ PortalSession: [] }]
+      responses:
+        '200':
+          description: Current invitation, submission and scan state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalStatus' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/signing-portal/v1/digital-signing:
+    get:
+      operationId: getPortalDigitalSigningStatus
+      security: [{ PortalSession: [] }]
+      responses:
+        '200':
+          description: Local state of the invitation-bound SmartCA sandbox transaction
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalStatus' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: commandPortalDigitalSigning
+      security: [{ PortalSession: [], Csrf: [] }]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          description: Required for START.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, artifactHash, confirmed]
+                  properties:
+                    action: { const: START }
+                    artifactHash: { $ref: '#/components/schemas/Sha256' }
+                    confirmed: { const: true }
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                    action: { const: REFRESH }
+      responses:
+        '200':
+          description: Latest transaction state. SUBMITTED indicates a private artifact entered the scan workflow.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalStatus' }
+        default: { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    StaffSession: { type: apiKey, in: cookie, name: __Host-cg-session }
+    PortalSession: { type: apiKey, in: cookie, name: __Secure-cg-signing-portal }
+    Csrf: { type: apiKey, in: header, name: X-CSRF-Token }
+  parameters:
+    ContractId: { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    IfMatch: { in: header, name: If-Match, required: true, schema: { type: string, pattern: '^"r-[1-9][0-9]*"$' } }
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+    InvitationStatus:
+      type: string
+      enum: [ISSUED, REDEEMED, SUBMITTED, LOCKED, EXPIRED, REVOKED]
+    Invitation:
+      type: object
+      required: [id, version, status, recipientName, createdAt, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        status: { $ref: '#/components/schemas/InvitationStatus' }
+        recipientName: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        submittedAt: { type: [string, 'null'], format: date-time }
+        signedAt: { type: [string, 'null'], format: date-time, description: Portal signature time used when preparing the signing packet }
+        revokedAt: { type: [string, 'null'], format: date-time }
+        evidenceFileId: { type: [string, 'null'], format: uuid }
+        token: { type: string, description: Only present in the first issuance response }
+        code: { type: string, description: Only present in the first issuance response }
+    PortalStatus:
+      type: object
+      required: [inviteId, status]
+      properties:
+        inviteId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/InvitationStatus' }
+        evidenceFileId: { type: [string, 'null'], format: uuid }
+        scanState: { type: [string, 'null'], enum: [SCANNING, CLEAN, INFECTED, SCAN_FAILED, DISPOSED, null] }
+    DigitalStatus:
+      type: object
+      required: [status, documentId]
+      properties:
+        status:
+          enum: [UNAVAILABLE, NOT_STARTED, PREPARING, STARTING, WAITING, UNKNOWN, REJECTED, BLOCKED, SUBMITTED, EXPIRED]
+        documentId: { type: [string, 'null'], format: uuid }
+  responses:
+    Problem:
+      description: Request rejected or feature unavailable
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [status, code]
+            properties:
+              status: { type: integer }
+              code: { type: string }
+              detail: { type: string }

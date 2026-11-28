@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ActionButton } from '@/components/common/ActionGuard';
 import { useToast } from '@/context/ToastContext';
+import { DossierOcr } from '@/features/ocr/DossierOcr';
 import {
   FolderGit2,
   Search,
@@ -69,11 +70,11 @@ export const DossiersPage: React.FC = () => {
 
   // Representation fields
   const [repBasisType, setRepBasisType] = useState<'LEGAL_REPRESENTATIVE' | 'POWER_OF_ATTORNEY'>('LEGAL_REPRESENTATIVE');
-  const [repPersonName, setRepPersonName] = useState('Nguyễn Văn Giám Đốc');
-  const [repTitle, setRepTitle] = useState('Tổng Giám Đốc');
-  const [repScopeText, setRepScopeText] = useState('Đại diện pháp luật theo Điều lệ Doanh nghiệp');
-  const [repValidFrom, setRepValidFrom] = useState('2026-01-01');
-  const [repIssuerRef, setRepIssuerRef] = useState('GPKD-0102030405');
+  const [repPersonName, setRepPersonName] = useState('');
+  const [repTitle, setRepTitle] = useState('');
+  const [repScopeText, setRepScopeText] = useState('');
+  const [repValidFrom, setRepValidFrom] = useState('');
+  const [repIssuerRef, setRepIssuerRef] = useState('');
 
   // Fetch list of dossiers
   const { data, isLoading, refetch, isFetching } = useQuery({
@@ -297,9 +298,13 @@ export const DossiersPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => {
-              if (relData?.items?.length) {
-                setSelectedRelationshipId(relData.items[0].id);
-              }
+              setSelectedRelationshipId('');
+              setRepBasisType('LEGAL_REPRESENTATIVE');
+              setRepPersonName('');
+              setRepTitle('');
+              setRepScopeText('');
+              setRepValidFrom('');
+              setRepIssuerRef('');
               setIsCreateModalOpen(true);
             }}
             className="gap-1.5"
@@ -566,6 +571,17 @@ export const DossiersPage: React.FC = () => {
                   <span>Đại diện pháp luật & Thẩm quyền ký kết</span>
                 </div>
 
+                <DossierOcr onApply={(field, value) => {
+                  const setters = {
+                    personName: setRepPersonName,
+                    title: setRepTitle,
+                    scopeText: setRepScopeText,
+                    validFrom: setRepValidFrom,
+                    issuerReference: setRepIssuerRef,
+                  };
+                  setters[field](value);
+                }} />
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -583,18 +599,24 @@ export const DossiersPage: React.FC = () => {
 
                   <Input
                     label="Số văn bản / Giấy phép ĐKKD *"
+                    required
+                    maxLength={200}
                     value={repIssuerRef}
                     onChange={(e) => setRepIssuerRef(e.target.value)}
                   />
 
                   <Input
                     label="Họ tên người đại diện *"
+                    required
+                    maxLength={120}
                     value={repPersonName}
                     onChange={(e) => setRepPersonName(e.target.value)}
                   />
 
                   <Input
                     label="Chức danh đại diện *"
+                    required
+                    maxLength={120}
                     value={repTitle}
                     onChange={(e) => setRepTitle(e.target.value)}
                   />
@@ -602,6 +624,7 @@ export const DossiersPage: React.FC = () => {
                   <Input
                     label="Hiệu lực đại diện từ ngày *"
                     type="date"
+                    required
                     value={repValidFrom}
                     onChange={(e) => setRepValidFrom(e.target.value)}
                   />
@@ -609,6 +632,8 @@ export const DossiersPage: React.FC = () => {
                   <div className="sm:col-span-2">
                     <Input
                       label="Phạm vi thẩm quyền *"
+                      required
+                      maxLength={1000}
                       value={repScopeText}
                       onChange={(e) => setRepScopeText(e.target.value)}
                     />

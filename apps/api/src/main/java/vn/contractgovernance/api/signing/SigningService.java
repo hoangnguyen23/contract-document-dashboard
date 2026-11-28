@@ -86,6 +86,7 @@ public class SigningService {
                     evidence.requireMaterial(contract);
                     evidence.authority(request);
                     evidence.artifactAndCopies(contract,request,actor);
+                    evidence.bindPortalSubmission(contract, request);
                     contributions.record(contract.id(),actor.id());
                     var ids=evidence.contributors(contract);
                     if (ids.size()>50) throw ApiException.validation("/contributorIds","Nguồn vượt quá 50 người đóng góp.");
@@ -150,6 +151,7 @@ public class SigningService {
         lifecycle.pendingChangeGuard(contract);
         evidence.requireMaterial(contract);
         lifecycle.verifyFrozenPacket(contract,packet.body());
+        evidence.bindPortalSubmission(contract, packet.body());
         evidence.assessment(contract,packet.body(),request.path("checks"),request.path("mandatoryChecks"),actor);
         var refs=new TreeSet<>(evidence.packetFiles(packet.body()));
         for (var check:request.path("checks")) refs.add(SigningEvidence.uuid(check,"fileId"));

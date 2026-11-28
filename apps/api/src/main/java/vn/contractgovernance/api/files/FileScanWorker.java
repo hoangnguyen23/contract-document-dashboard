@@ -67,6 +67,7 @@ public class FileScanWorker {
     private record Exhausted(UUID id,int version,String hash){}
     private boolean guard(EntityStore.Entity file,JobQueue.Job job) {
         if(file.version()!=job.expectedVersion() || !file.body().path("sha256").asString().equals(job.expectedHash()) || !file.body().path("state").asString().equals("SCANNING"))return false;
+        if (files.validPortalScanSource(file)) return true;
         try {var actor=users.actor(UUID.fromString(file.body().path("uploadedBy").asString()));access.requireWritableParent(file.body().path("targetKind").asString(),UUID.fromString(file.body().path("targetId").asString()),actor);return true;}catch(ApiException exception){return false;}
     }
     @PreDestroy public void close(){workers.shutdownNow();heartbeat.shutdownNow();}

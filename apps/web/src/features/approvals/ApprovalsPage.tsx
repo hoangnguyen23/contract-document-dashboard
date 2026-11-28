@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLinkedRecord } from '@/features/work-inbox/useLinkedRecord';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { approvalApi } from '@/lib/governanceApi';
 import { Card } from '@/components/ui/Card';
@@ -29,6 +30,7 @@ export const ApprovalsPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedRound, setSelectedRound] = useState<Round | null>(null);
+  const linkedRecord = useLinkedRecord<Round>('rounds', setSelectedRound);
 
   // Snapshot modal
   const [isSnapshotOpen, setIsSnapshotOpen] = useState(false);
@@ -142,6 +144,8 @@ export const ApprovalsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      {linkedRecord.loading && <p role="status" className="text-sm text-slate-500">Đang mở hồ sơ từ đường dẫn…</p>}
+      {linkedRecord.error && <p role="alert" className="text-sm text-red-500">{linkedRecord.error}</p>}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>

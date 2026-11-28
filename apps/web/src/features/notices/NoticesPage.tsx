@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLinkedRecord } from '@/features/work-inbox/useLinkedRecord';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { noticeApi } from '@/lib/governanceApi';
 import { Card } from '@/components/ui/Card';
@@ -21,6 +22,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { Notice } from '@/types/governance';
+import { RetryNotice } from './RetryNotice';
 
 export const NoticesPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -29,6 +31,7 @@ export const NoticesPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedNotice, setSelectedNotice] = useState<Notice | null>(null);
+  const linkedRecord = useLinkedRecord<Notice>('notices', setSelectedNotice);
 
   // Modals
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
@@ -154,6 +157,8 @@ export const NoticesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      {linkedRecord.loading && <p role="status" className="text-sm text-slate-500">Đang mở hồ sơ từ đường dẫn…</p>}
+      {linkedRecord.error && <p role="alert" className="text-sm text-red-500">{linkedRecord.error}</p>}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
@@ -428,6 +433,10 @@ export const NoticesPage: React.FC = () => {
               </div>
             </div>
 
+            <RetryNotice key={`${selectedNotice.id}-${selectedNotice.version}`} notice={selectedNotice} onRefresh={setSelectedNotice} onQueued={updated => {
+              setSelectedNotice(updated);
+              success('Đã đưa thông báo vào hàng đợi', 'Theo dõi trạng thái để biết kết quả gửi.');
+            }} />
             <div className="flex justify-end pt-3 border-t border-slate-800">
               <Button variant="secondary" size="sm" onClick={() => setSelectedNotice(null)}>
                 Đóng

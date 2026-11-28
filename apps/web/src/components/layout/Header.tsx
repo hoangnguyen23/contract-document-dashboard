@@ -1,7 +1,8 @@
 import React from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { LogOut, Bell, Search, Shield, ChevronRight, Menu } from 'lucide-react';
+import { LogOut, Search, Shield, ChevronRight, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { WorkAlerts } from '@/features/work-inbox/WorkAlerts';
 
 interface HeaderProps {
   breadcrumbs?: { label: string; href?: string }[];
@@ -50,15 +51,7 @@ export const Header: React.FC<HeaderProps> = ({ breadcrumbs = [{ label: 'Trang c
           />
         </div>
 
-        {/* Notifications Icon Button */}
-        <button
-          className="relative p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          title="Thông báo"
-          aria-label="Xem thông báo hệ thống"
-        >
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-500 rounded-full"></span>
-        </button>
+        <WorkAlerts />
 
         <div className="h-6 w-px bg-slate-200 dark:bg-slate-800"></div>
 

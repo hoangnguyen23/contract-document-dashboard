@@ -20,8 +20,8 @@ import type {
 } from '@/types/business';
 
 export const dashboardApi = {
-  getMetrics: async (): Promise<DashboardMetrics> => {
-    const res = await apiClient.get<DashboardMetrics>('/api/v1/dashboard');
+  getMetrics: async (signal?: AbortSignal): Promise<DashboardMetrics> => {
+    const res = await apiClient.get<DashboardMetrics>('/api/v1/dashboard', { signal });
     return res.data;
   },
 };
@@ -197,8 +197,9 @@ export const fileApi = {
     return res.data;
   },
 
-  download: async (id: string, filename: string): Promise<void> => {
+  download: async (id: string, filename: string, representation: 'FULL' | 'REDACTED' = 'FULL'): Promise<void> => {
     const res = await apiClient.get(`/api/v1/files/${id}/content`, {
+      params: { representation },
       responseType: 'blob',
     });
     const url = window.URL.createObjectURL(new Blob([res.data]));

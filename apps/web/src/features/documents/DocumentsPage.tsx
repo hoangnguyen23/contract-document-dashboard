@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fileApi, relationshipApi } from '@/lib/businessApi';
+import { contractApi, dossierApi, fileApi, relationshipApi } from '@/lib/businessApi';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -19,16 +20,18 @@ import {
 export const DocumentsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { success, showApiError } = useToast();
+  const [params, setParams] = useSearchParams();
+  const linkedContract = params.get('contract');
+  const hasLinkedContract = !!linkedContract && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(linkedContract);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(hasLinkedContract);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // Upload form state
-  const [targetKind, setTargetKind] = useState<'RELATIONSHIP' | 'DOSSIER' | 'CONTRACT'>('RELATIONSHIP');
-  const [targetId, setTargetId] = useState('');
-  const [branchId, setBranchId] = useState('');
+  const [targetKind, setTargetKind] = useState<'RELATIONSHIP' | 'DOSSIER' | 'CONTRACT'>(hasLinkedContract ? 'CONTRACT' : 'RELATIONSHIP');
+  const [targetId, setTargetId] = useState(hasLinkedContract ? linkedContract : '');
   const [purpose, setPurpose] = useState<
     | 'SERVICE_APPLICATION'
     | 'CORPORATE_ID'
@@ -47,23 +50,46 @@ export const DocumentsPage: React.FC = () => {
     queryFn: () => fileApi.list(),
   });
 
-  // Relationships to select targetId and branchId
-  const { data: relData } = useQuery({
-    queryKey: ['relationships-for-upload'],
-    queryFn: () => relationshipApi.list({ limit: '50' }),
+  const targets = useQuery({
+    queryKey: ['targets-for-document-upload', targetKind],
+    queryFn: async () => {
+      const request = { limit: '50' };
+      if (targetKind === 'CONTRACT') return (await contractApi.list(request)).items;
+      if (targetKind === 'DOSSIER') return (await dossierApi.list(request)).items;
+      return (await relationshipApi.list(request)).items;
+    },
     enabled: isUploadModalOpen,
   });
+  const directTarget = useQuery({
+    queryKey: ['contract-detail', linkedContract],
+    queryFn: () => contractApi.getById(linkedContract!),
+    enabled: isUploadModalOpen && targetKind === 'CONTRACT' && hasLinkedContract,
+    retry: false,
+  });
+  const options = new Map<string, { id: string; branchId: string }>();
+  for (const target of targets.data ?? []) options.set(target.id, target);
+  if (targetKind === 'CONTRACT' && directTarget.data) options.set(directTarget.data.id, directTarget.data);
+  const target = targetId ? options.get(targetId) : undefined;
+
+  function closeUpload() {
+    setIsUploadModalOpen(false);
+    setSelectedFile(null);
+    if (hasLinkedContract) setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('contract');
+      return next;
+    }, { replace: true });
+  }
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => {
-      const activeBranchId = branchId || relData?.items?.[0]?.branchId || '00000000-0000-4000-8000-000000000001';
-      const activeTargetId = targetId || relData?.items?.[0]?.id || '00000000-0000-4000-8000-00000000000f';
-      return fileApi.upload(file, activeBranchId, purpose, targetKind, activeTargetId);
+      if (!target) throw new Error('Chọn đối tượng trong phạm vi được phép tải lên.');
+      return fileApi.upload(file, target.branchId, purpose, targetKind, target.id);
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['files-list'] });
-      setIsUploadModalOpen(false);
-      setSelectedFile(null);
+      if (res.targetKind === 'CONTRACT') void queryClient.invalidateQueries({ queryKey: ['contract-signing-files', res.targetId] });
+      closeUpload();
       success('Tải lên tệp thành công', `${res.filename} đã được gửi tới ClamAV quét mã độc.`);
     },
     onError: (err) => showApiError(err),
@@ -83,12 +109,10 @@ export const DocumentsPage: React.FC = () => {
     switch (state) {
       case 'CLEAN':
         return <Badge variant="emerald">An toàn (CLEAN)</Badge>;
-      case 'PENDING_SCAN':
+      case 'SCANNING':
         return <Badge variant="amber">Đang quét virus</Badge>;
       case 'INFECTED':
         return <Badge variant="rose">Phát hiện virus (INFECTED)</Badge>;
-      case 'REDACTED':
-        return <Badge variant="indigo">Đã che mờ (REDACTED)</Badge>;
       case 'DISPOSED':
         return <Badge variant="slate">Đã tiêu hủy (DISPOSED)</Badge>;
       case 'SCAN_FAILED':
@@ -135,13 +159,7 @@ export const DocumentsPage: React.FC = () => {
 
           <Button
             size="sm"
-            onClick={() => {
-              if (relData?.items?.length) {
-                setTargetId(relData.items[0].id);
-                setBranchId(relData.items[0].branchId);
-              }
-              setIsUploadModalOpen(true);
-            }}
+            onClick={() => setIsUploadModalOpen(true)}
             className="gap-1.5"
           >
             <UploadCloud className="w-4 h-4" />
@@ -172,8 +190,8 @@ export const DocumentsPage: React.FC = () => {
           >
             <option value="ALL">Tất cả trạng thái quét</option>
             <option value="CLEAN">CLEAN (An toàn)</option>
-            <option value="PENDING_SCAN">PENDING_SCAN (Chờ quét)</option>
-            <option value="REDACTED">REDACTED (Che mờ)</option>
+            <option value="SCANNING">SCANNING (Đang quét)</option>
+            <option value="SCAN_FAILED">SCAN_FAILED (Quét lỗi)</option>
             <option value="INFECTED">INFECTED (Mã độc)</option>
             <option value="DISPOSED">DISPOSED (Tiêu hủy)</option>
           </select>
@@ -243,7 +261,8 @@ export const DocumentsPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => fileApi.download(f.id, f.filename)}
+                        disabled={!f.allowedActions.includes('DOWNLOAD_FULL') && !f.allowedActions.includes('DOWNLOAD_REDACTED')}
+                        onClick={() => void fileApi.download(f.id, f.filename, f.allowedActions.includes('DOWNLOAD_FULL') ? 'FULL' : 'REDACTED').catch(error => showApiError(error))}
                         className="text-xs gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -319,7 +338,7 @@ export const DocumentsPage: React.FC = () => {
                   </label>
                   <select
                     value={targetKind}
-                    onChange={(e) => setTargetKind(e.target.value as typeof targetKind)}
+                    onChange={(e) => { setTargetKind(e.target.value as typeof targetKind); setTargetId(''); }}
                     className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
                   >
                     <option value="RELATIONSHIP">Quan hệ khách hàng (RELATIONSHIP)</option>
@@ -330,25 +349,24 @@ export const DocumentsPage: React.FC = () => {
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Đối tác áp dụng
+                    Đối tượng áp dụng
                   </label>
                   <select
                     value={targetId}
-                    onChange={(e) => {
-                      setTargetId(e.target.value);
-                      const rel = relData?.items?.find((r) => r.id === e.target.value);
-                      if (rel) setBranchId(rel.branchId);
-                    }}
+                    required
+                    onChange={(e) => setTargetId(e.target.value)}
                     className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
                   >
-                    {relData?.items?.map((rel) => (
-                      <option key={rel.id} value={rel.id}>
-                        {rel.id.slice(0, 8)}... (CN {rel.branchId.slice(0, 8)}...)
+                    <option value="">{targets.isFetching || directTarget.isFetching ? 'Đang tải…' : 'Chọn đối tượng'}</option>
+                    {[...options.values()].map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.id.slice(0, 8)}… (CN {item.branchId.slice(0, 8)}…)
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
+              {(targets.isError || (hasLinkedContract && targetKind === 'CONTRACT' && directTarget.isError)) && <p role="alert" className="text-xs text-rose-300">Không tải được đối tượng từ máy chủ.</p>}
 
               <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-[11px] text-slate-400 flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
@@ -358,10 +376,10 @@ export const DocumentsPage: React.FC = () => {
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
-                <Button type="button" variant="outline" size="sm" onClick={() => setIsUploadModalOpen(false)}>
+                <Button type="button" variant="outline" size="sm" disabled={uploadMutation.isPending} onClick={closeUpload}>
                   Hủy bỏ
                 </Button>
-                <Button type="submit" size="sm" isLoading={uploadMutation.isPending}>
+                <Button type="submit" size="sm" isLoading={uploadMutation.isPending} disabled={!target || !selectedFile}>
                   Bắt đầu tải lên
                 </Button>
               </div>
