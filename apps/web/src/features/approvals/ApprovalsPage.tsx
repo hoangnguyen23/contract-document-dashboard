@@ -1,3 +1,4 @@
+import { ReassignReviewer } from './ReassignReviewer';
 import { usePages } from '@/hooks/usePages';
 import { CursorPager, ListError } from '@/components/common/CursorPager';
 import { useIntentKey } from './useIntentKey';
@@ -347,6 +348,11 @@ export const ApprovalsPage: React.FC = () => {
               </Button>
             </div>
 
+            <ReassignReviewer key={selectedRound.id+':'+selectedRound.version} round={selectedRound} onSaved={next=>{
+              setSelectedRound(next);
+              void queryClient.invalidateQueries({queryKey:['rounds-list']});
+              success('Đã đổi người duyệt');
+            }}/>
             {/* Server-governed Action Toolbar */}
             <div className="p-4 rounded-xl bg-slate-950/80 border border-indigo-500/20 space-y-3">
               <div className="flex items-center justify-between">

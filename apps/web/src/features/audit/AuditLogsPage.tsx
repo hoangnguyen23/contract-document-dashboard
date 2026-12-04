@@ -1,3 +1,5 @@
+import { Field, panelStyle, SourceLink } from '../branch-operations/OperationFields';
+import { vietnamTime } from '../branch-operations/operations';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import { usePages } from '@/hooks/usePages';
@@ -18,14 +20,15 @@ import {
 export const AuditLogsPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [actionFilter, setActionFilter] = useState('ALL');
+  const [serverFilters,setServerFilters] = useState<Record<string,string>>({});
   const [isExporting, setIsExporting] = useState(false);
 
   const {showApiError} = useToast();
   const {user} = useAuth();
   const pages = usePages();
-  const filters:Record<string,string> = actionFilter==='ALL' ? {} : {action:actionFilter};
+  const filters:Record<string,string> = {...serverFilters, ...(actionFilter==='ALL' ? {} : {action:actionFilter})};
   const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
-    queryKey: ['audit-events-list', actionFilter, pages.cursor],
+    queryKey: ['audit-events-list', filters, pages.cursor],
     queryFn: () => auditApi.listEvents({...filters, ...(pages.cursor && {cursor:pages.cursor})}),
   });
 
@@ -81,11 +84,11 @@ export const AuditLogsPage: React.FC = () => {
             size="sm"
             onClick={handleExportCsv}
             disabled={isExporting || !user?.permissions.includes('EXPORT') || !!searchTerm.trim()}
-            title="CSV áp dụng bộ lọc hành động trên mọi trang. Xóa từ tìm nhanh để xuất."
+            title="CSV áp dụng các bộ lọc máy chủ trên mọi trang. Xóa từ tìm nhanh để xuất."
             className="gap-1.5"
           >
             <Download className="w-4 h-4" />
-            <span>{isExporting ? 'Đang xuất CSV...' : 'Xuất CSV theo hành động'}</span>
+            <span>{isExporting ? 'Đang xuất CSV...' : 'Xuất CSV theo bộ lọc'}</span>
           </Button>
         </div>
       </div>
@@ -120,6 +123,27 @@ export const AuditLogsPage: React.FC = () => {
         </div>
       </div>
 
+      <form className={panelStyle} onSubmit={event=>{
+        event.preventDefault();
+        const data=new FormData(event.currentTarget);
+        const next:Record<string,string>={};
+        for (const name of ['branchId','actorId','resourceType','resourceId','createdFrom','createdTo']) {
+          const input=String(data.get(name)??'').trim();
+          if (input) next[name]=name.startsWith('created') ? vietnamTime(input)! : input;
+        }
+        pages.first();
+        setServerFilters(next);
+      }}>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Mã chi nhánh" name="branchId"/>
+          <Field label="Mã người thao tác" name="actorId"/>
+          <Field label="Loại hồ sơ" name="resourceType"/>
+          <Field label="Mã hồ sơ" name="resourceId"/>
+          <Field label="Từ giờ Việt Nam" name="createdFrom" type="datetime-local" step={1}/>
+          <Field label="Đến giờ Việt Nam" name="createdTo" type="datetime-local" step={1}/>
+        </div>
+        <Button type="submit" size="sm">Áp dụng bộ lọc máy chủ</Button>
+      </form>
       {/* Table */}
       <Card>
         <div className="overflow-x-auto">
@@ -160,7 +184,7 @@ export const AuditLogsPage: React.FC = () => {
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                   >
                     <td className="py-3.5 px-4 text-slate-300 font-mono text-[11px]">
-                      {new Date(evt.occurredAt).toLocaleString('vi-VN')}
+                      {new Date(evt.occurredAt).toLocaleString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'})}
                     </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-indigo-400">
                       {evt.action}
@@ -169,13 +193,13 @@ export const AuditLogsPage: React.FC = () => {
                       {evt.resourceType}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-slate-400">
-                      {evt.resourceId ? `${evt.resourceId.slice(0, 8)}...` : '--'}
+                      {evt.resourceId ? <SourceLink kind={evt.resourceType.replace(/([a-z])([A-Z])/g,'$1_$2').toUpperCase()} id={evt.resourceId}>{evt.resourceId.slice(0,8)}…</SourceLink> : '—'}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-slate-400">
                       {evt.actorId ? `${evt.actorId.slice(0, 8)}...` : 'System'}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-[11px] text-slate-500">
-                      {evt.traceId ? `${evt.traceId.slice(0, 8)}...` : '--'}
+                      <span title={evt.traceId ?? undefined} className="select-all break-all">{evt.traceId || '—'}</span>
                     </td>
                   </tr>
                 ))

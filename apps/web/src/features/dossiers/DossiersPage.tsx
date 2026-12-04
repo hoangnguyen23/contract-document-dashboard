@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { usePages } from '@/hooks/usePages';
 import { CursorPager, ListError } from '@/components/common/CursorPager';
 import { useIntentKey } from '../approvals/useIntentKey';
@@ -84,10 +85,13 @@ export const DossiersPage: React.FC = () => {
   const [repIssuerRef, setRepIssuerRef] = useState('');
 
   // Fetch list of dossiers
+  const [params] = useSearchParams();
+  const relationshipId = params.get('relationshipId');
+  const dossierId = params.get('id') ?? '';
   const pages = usePages();
   const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
-    queryKey: ['dossiers-list', pages.cursor],
-    queryFn: () => dossierApi.list(pages.cursor ? {cursor:pages.cursor} : {}),
+    queryKey: ['dossiers-list', relationshipId, pages.cursor],
+    queryFn: () => dossierApi.list({ ...(pages.cursor && {cursor:pages.cursor}), ...(relationshipId && {relationshipId}) }),
   });
 
   // Fetch relationships for creation dropdown
@@ -98,6 +102,8 @@ export const DossiersPage: React.FC = () => {
     enabled: isCreateModalOpen,
   });
 
+  const linkedDossier = useQuery({queryKey:['linked-dossier',dossierId], enabled:/^[a-f0-9-]{36}$/.test(dossierId),
+    queryFn:()=>dossierApi.getById(dossierId), retry:false});
   // Fetch Reviewer Options when Submit Modal opens
   const { data: reviewerData, isLoading: reviewerLoading, error: reviewerError } = useQuery({
     queryKey: ['reviewer-options', selectedDossier?.id, selectedDossier?.version],
@@ -274,6 +280,11 @@ export const DossiersPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      {dossierId && <div className="text-sm">
+        {linkedDossier.isLoading && <p role="status">Đang lấy hồ sơ…</p>}
+        {linkedDossier.isError && <p role="alert">Không đọc được hồ sơ trong phạm vi hiện tại.</p>}
+        {linkedDossier.data && <Button type="button" size="sm" onClick={()=>setSelectedDossier(linkedDossier.data)}>Mở hồ sơ {dossierId.slice(0,8)}</Button>}
+      </div>}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>

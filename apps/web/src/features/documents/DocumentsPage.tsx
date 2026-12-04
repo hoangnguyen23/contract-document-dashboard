@@ -1,3 +1,5 @@
+import { FileDetails } from './FileDetails';
+import { Link } from 'react-router-dom';
 import { useIntentKey } from '../approvals/useIntentKey';
 import { usePages } from '@/hooks/usePages';
 import { CursorPager, ListError } from '@/components/common/CursorPager';
@@ -138,6 +140,10 @@ export const DocumentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      {params.get('id') && <FileDetails key={params.get('id')} id={params.get('id')!} onChange={()=>{
+        void queryClient.invalidateQueries({queryKey:['files-list']});
+        setParams(previous=>{const next=new URLSearchParams(previous);next.delete('id');return next;});
+      }}/>}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
@@ -245,7 +251,7 @@ export const DocumentsPage: React.FC = () => {
                   >
                     <td className="py-3.5 px-4 font-semibold text-slate-200 flex items-center gap-2">
                       <FileText className="w-4 h-4 text-indigo-400 shrink-0" />
-                      <span className="truncate max-w-xs">{f.filename}</span>
+                      <span className="truncate max-w-xs"><Link className="underline" to={'?id='+f.id}>{f.filename}</Link></span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-400 font-mono text-[11px]">
                       {f.mediaType || 'application/octet-stream'}

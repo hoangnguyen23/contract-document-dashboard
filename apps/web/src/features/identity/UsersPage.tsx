@@ -1,182 +1,199 @@
-import { usePages } from '@/hooks/usePages';
-import { CursorPager, ListError } from '@/components/common/CursorPager';
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { identityApi } from '@/lib/governanceApi';
-import { Card } from '@/components/ui/Card';
+import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/context/AuthContext';
 import {
-  Users,
-  Search,
-  Filter,
-  RefreshCw,
-  Building,
-  UserCheck,
-  UserX,
-} from 'lucide-react';
+  ActionForm,
+  ActiveField,
+  ReasonField,
+  RemotePicker,
+  TextField,
+  value,
+  useDirectoryWrite,
+} from '../customers/DirectoryUI';
+import type { Branch, Staff } from '../customers/directoryApi';
+import { IdentityDirectory, roles } from './IdentityDirectory';
 
-export const UsersPage: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState('ALL');
+const permissions = { SENSITIVE_READ: 'Đọc dữ liệu nhạy cảm', EXPORT: 'Xuất dữ liệu' };
 
-  const pages = usePages();
-  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
-    queryKey: ['users-list', pages.cursor],
-    queryFn: () => identityApi.listUsers(pages.cursor ? {cursor:pages.cursor} : {}),
-  });
+function UserEditor({ record, saved }: { record?: Staff; saved: (record: Staff) => void }) {
+  const { user } = useAuth();
+  const write = useDirectoryWrite(saved);
+  const [branchIds, setBranchIds] = useState(record?.branchIds ?? []);
+  const [branchToAdd, setBranchToAdd] = useState('');
+  const [branchLabels, setBranchLabels] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
 
-  const users = data?.items || [];
-
-  const filteredUsers = users.filter((u) => {
-    const matchSearch =
-      u.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u.displayName?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchRole = roleFilter === 'ALL' || u.roles?.includes(roleFilter);
-    return matchSearch && matchRole;
-  });
+  function addBranch() {
+    if (!branchToAdd || branchIds.includes(branchToAdd) || branchIds.length >= 20) return;
+    setBranchIds([...branchIds, branchToAdd]);
+    setBranchToAdd('');
+  }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-indigo-500" />
-            <span>Người dùng & Phân quyền (Users & Roles)</span>
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Quản trị danh sách tài khoản, phạm vi chi nhánh được phép truy cập và vai trò trong hệ thống.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-indigo-400' : ''}`} />
-            <span>Làm mới</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm theo Tên đăng nhập, Tên hiển thị..."
-            className="w-full pl-9 pr-4 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    <ActionForm
+      label={record ? 'Lưu thay đổi tài khoản' : 'Tạo tài khoản'}
+      busy={write.isPending}
+      error={write.error}
+      onSubmit={(data) => {
+        const selectedRoles = data.getAll('roles').map(String);
+        if (!selectedRoles.length) {
+          setError('Chọn ít nhất một vai trò.');
+          return;
+        }
+        if (branchToAdd && !branchIds.includes(branchToAdd)) {
+          setError('Bấm thêm chi nhánh đã chọn hoặc bỏ lựa chọn này trước khi lưu.');
+          return;
+        }
+        setError('');
+        const shared = {
+          displayName: value(data, 'displayName'),
+          roles: selectedRoles,
+          branchIds,
+          permissions: data.getAll('permissions').map(String),
+          reason: value(data, 'reason'),
+        };
+        const body = record
+          ? { ...shared, active: data.has('active') }
+          : {
+              ...shared,
+              username: value(data, 'username'),
+              temporaryPassword: String(data.get('temporaryPassword') ?? ''),
+            };
+        write.mutate({ collection: 'users', record, body });
+      }}
+    >
+      {!record && (
+        <>
+          <TextField
+            label="Tên đăng nhập"
+            name="username"
+            pattern="[a-z][a-z0-9._\-]{2,39}"
+            minLength={3}
+            maxLength={40}
           />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400 shrink-0" />
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="ALL">Tất cả vai trò</option>
-            <option value="BANK_ADMIN">BANK_ADMIN (Quản trị viên)</option>
-            <option value="MAKER">MAKER (Chuyên viên lập)</option>
-            <option value="CHECKER">CHECKER (Kiểm soát viên)</option>
-            <option value="MANAGER">MANAGER (Giám đốc)</option>
-            <option value="AUDITOR">AUDITOR (Kiểm toán viên)</option>
-          </select>
-        </div>
+          <TextField
+            label="Mật khẩu tạm thời"
+            name="temporaryPassword"
+            type="password"
+            minLength={12}
+            maxLength={128}
+          />
+        </>
+      )}
+      <TextField
+        label="Tên hiển thị"
+        name="displayName"
+        defaultValue={record?.displayName}
+        maxLength={120}
+      />
+      {record && <ActiveField active={record.active} />}
+      <fieldset className="grid gap-2 sm:grid-cols-2">
+        <legend className="mb-2 font-semibold">Vai trò</legend>
+        {Object.entries(roles).map(([code, name]) => (
+          <label key={code} className="flex items-center gap-2">
+            <input
+              name="roles"
+              type="checkbox"
+              value={code}
+              defaultChecked={record?.roles.includes(code)}
+            />{' '}
+            {name}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="grid gap-2 sm:grid-cols-2">
+        <legend className="mb-2 font-semibold">Quyền bổ sung</legend>
+        {Object.entries(permissions).map(([code, name]) => (
+          <label key={code} className="flex items-center gap-2">
+            <input
+              name="permissions"
+              type="checkbox"
+              value={code}
+              defaultChecked={record?.permissions.includes(code)}
+            />{' '}
+            {name}
+          </label>
+        ))}
+      </fieldset>
+      <div className="space-y-2">
+        <h3 className="font-semibold">Phạm vi chi nhánh</h3>
+        {!branchIds.length && <p className="text-sm">Chưa gán chi nhánh.</p>}
+        <ul className="space-y-2">
+          {branchIds.map((id) => (
+            <li key={id} className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="break-all">{branchLabels[id] ?? id}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={'Bỏ chi nhánh ' + (branchLabels[id] ?? id)}
+                onClick={() => setBranchIds(branchIds.filter((candidate) => candidate !== id))}
+              >
+                Bỏ
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <RemotePicker<Branch>
+          collection="branches"
+          label="Chi nhánh bổ sung"
+          id={branchToAdd}
+          required={false}
+          filters={{ active: 'true' }}
+          caption={(branch) => branch.code + ' · ' + branch.name}
+          selectedCaption={branchLabels[branchToAdd]}
+          eligible={(branch) => !branchIds.includes(branch.id)}
+          changed={(id, title) => {
+            setBranchToAdd(id);
+            if (id && title) setBranchLabels({ ...branchLabels, [id]: title });
+          }}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={!branchToAdd || branchIds.length >= 20}
+          onClick={addBranch}
+        >
+          Thêm chi nhánh đã chọn
+        </Button>
+        {branchIds.length >= 20 && <p>Đã đạt giới hạn 20 chi nhánh cho tài khoản.</p>}
       </div>
-
-      {/* Table */}
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100/75 dark:bg-slate-800/60 uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="py-3 px-4">Tên đăng nhập</th>
-                <th className="py-3 px-4">Tên hiển thị</th>
-                <th className="py-3 px-4">Trạng thái</th>
-                <th className="py-3 px-4">Vai trò (Roles)</th>
-                <th className="py-3 px-4">Chi nhánh được gán</th>
-                <th className="py-3 px-4">Ngày tạo</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {listError ? <ListError error={listError} /> : isLoading ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12 text-slate-400">
-                    <div className="flex flex-col items-center gap-2">
-                      <RefreshCw className="w-5 h-5 animate-spin text-indigo-500" />
-                      <span>Đang nạp danh sách người dùng...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12 text-slate-400">
-                    <p className="text-sm font-semibold">Không tìm thấy người dùng phù hợp</p>
-                  </td>
-                </tr>
-              ) : (
-                filteredUsers.map((u) => (
-                  <tr
-                    key={u.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
-                  >
-                    <td className="py-3.5 px-4 font-mono font-bold text-indigo-400">
-                      {u.username}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-200 font-medium">
-                      {u.displayName || u.username}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {u.active ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <UserCheck className="w-3 h-3" />
-                          <span>Hoạt động</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                          <UserX className="w-3 h-3" />
-                          <span>Bị khóa</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex flex-wrap gap-1">
-                        {u.roles?.map((r) => (
-                          <span
-                            key={r}
-                            className="px-2 py-0.5 rounded bg-indigo-950/60 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono font-semibold"
-                          >
-                            {r}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-400">
-                      <div className="flex items-center gap-1.5">
-                        <Building className="w-3.5 h-3.5 text-slate-500" />
-                        <span>{u.branchIds?.length ? `${u.branchIds.length} chi nhánh` : 'Toàn hệ thống'}</span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-400">
-                      {u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '--'}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
-      </Card>
-    </div>
+      <ReasonField />
+      {record && (
+        <p className="text-sm text-amber-700 dark:text-amber-300">
+          {record.id === user?.id ? 'Bạn đang sửa tài khoản của mình. ' : ''}Các phiên đăng nhập của tài
+          khoản này sẽ hết hiệu lực khi lưu.
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </ActionForm>
   );
-};
+}
+
+export function UsersPage() {
+  return (
+    <IdentityDirectory<Staff>
+      collection="users"
+      label="Tài khoản người dùng"
+      headers={['Tên hiển thị', 'Tên đăng nhập', 'Vai trò', 'Tình trạng']}
+      row={(record) => [
+        record.displayName,
+        record.username,
+        record.roles.map((role) => roles[role as keyof typeof roles] ?? role).join(', '),
+        record.active ? 'Đang hoạt động' : 'Đã ngừng',
+      ]}
+      describe={(record) => (
+        <>
+          <h2 className="text-lg font-semibold">
+            {record.displayName} · {record.username}
+          </h2>
+          <p className="break-all">
+            Mã người dùng {record.id} · Phiên bản {record.version}
+          </p>
+        </>
+      )}
+      editor={(record, saved, key) => <UserEditor key={key} record={record} saved={saved} />}
+    />
+  );
+}

@@ -7,6 +7,13 @@ import { LoginPage } from './features/auth/LoginPage';
 import React, { Suspense, lazy } from 'react';
 
 // Lazy-load all page components for code splitting
+const CustomersPage = lazy(() => import('./features/customers/CustomersPage').then(m => ({ default: m.CustomersPage })));
+const IncidentsPage = lazy(() => import('./features/incidents/IncidentsPage').then(m => ({ default: m.IncidentsPage })));
+const ObligationsPage = lazy(() => import('./features/obligations/ObligationsPage').then(m => ({ default: m.ObligationsPage })));
+const ChangesPage = lazy(() => import('./features/changes/ChangesPage').then(m => ({ default: m.ChangesPage })));
+const ControlsPage = lazy(() => import('./features/controls/ControlsPage').then(m => ({ default: m.ControlsPage })));
+const JobsPage = lazy(() => import('./features/branch-operations/JobsPage').then(m => ({ default: m.JobsPage })));
+const DataRequestsPage = lazy(() => import('./features/branch-operations/DataRequestsPage').then(m => ({ default: m.DataRequestsPage })));
 const PoliciesPage = lazy(() => import('./features/policies/PoliciesPage').then(m => ({ default: m.PoliciesPage })));
 const DashboardPage   = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const ContractsPage   = lazy(() => import('./features/contracts/ContractsPage').then(m => ({ default: m.ContractsPage })));
@@ -102,6 +109,13 @@ function AppRoutes() {
         }
       >
         <Route index element={<Navigate to={home} replace />} />
+        <Route path="customers" element={<Suspense fallback={<PageLoader />}><CustomersPage /></Suspense>} />
+        <Route path="incidents" element={<Suspense fallback={<PageLoader />}><IncidentsPage /></Suspense>} />
+        <Route path="obligations" element={<Suspense fallback={<PageLoader />}><ObligationsPage /></Suspense>} />
+        <Route path="changes" element={<Suspense fallback={<PageLoader />}><ChangesPage /></Suspense>} />
+        <Route path="control-requests" element={<Suspense fallback={<PageLoader />}><ControlsPage /></Suspense>} />
+        <Route path="jobs" element={<Suspense fallback={<PageLoader />}><JobsPage /></Suspense>} />
+        <Route path="data-requests" element={<Suspense fallback={<PageLoader />}><DataRequestsPage /></Suspense>} />
         <Route path="policies" element={<Suspense fallback={<PageLoader />}><PoliciesPage /></Suspense>} />
         <Route path="dashboard"   element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>} />
         <Route path="contracts"  element={<Suspense fallback={<PageLoader />}><ContractsPage /></Suspense>} />

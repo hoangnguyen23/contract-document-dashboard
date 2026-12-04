@@ -2,6 +2,7 @@
 
 ## Đánh giá sản phẩm hiện tại
 
+- [Bàn giao giao diện vận hành chi nhánh](plan/reviews/branch-web-delivery-20261204.md)
 - [Rà soát nghiệp vụ và mã nguồn ngày 04/12/2026](plan/reviews/product-review-20261204.md)
 - [Đối chiếu 95 API với giao diện](plan/analysis/frontend-api-coverage-20261204.md)
 - [Kế hoạch hoàn thiện và nghiệm thu theo luồng nghiệp vụ](plan/tasks/product-workflow-handoff-20261204.md)

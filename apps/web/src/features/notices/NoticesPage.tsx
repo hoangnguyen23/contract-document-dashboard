@@ -1,3 +1,7 @@
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { NoticeDraft, NoticeWorkflow } from './NoticeWorkflow';
+import { usePermission } from '@/hooks/usePermission';
 import { usePages } from '@/hooks/usePages';
 import { CursorPager, ListError } from '@/components/common/CursorPager';
 import { useIntentKey } from '../approvals/useIntentKey';
@@ -35,6 +39,19 @@ export const NoticesPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { success, showApiError } = useToast();
 
+  const [params] = useSearchParams();
+  const contractId = params.get('contractId') ?? '';
+  const changeId = params.get('changeId') ?? '';
+  const purpose = params.get('purpose') ?? '';
+  const {isMaker} = usePermission();
+  const [createOpen, setCreateOpen] = useState(!!contractId);
+  function acceptNotice(next: Notice) {
+    setCreateOpen(false);
+    setSelectedNotice(next);
+    void queryClient.invalidateQueries({queryKey:['notices-list']});
+    void queryClient.invalidateQueries({queryKey:['dashboard-metrics']});
+    success('Đã lưu thông báo', next.state);
+  }
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedNotice, setSelectedNotice] = useState<Notice | null>(null);
@@ -80,9 +97,32 @@ export const NoticesPage: React.FC = () => {
 
   const pages = usePages();
   const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
-    queryKey: ['notices-list', pages.cursor],
-    queryFn: () => noticeApi.list(pages.cursor ? {cursor:pages.cursor} : {}),
+    queryKey: ['notices-list', contractId, changeId, purpose, statusFilter, pages.cursor],
+    queryFn: () => noticeApi.list({
+      ...(pages.cursor && {cursor:pages.cursor}), ...(contractId && {contractId}), ...(changeId && {changeId}), ...(purpose && {purpose}),
+      ...(statusFilter!=='ALL' && {state:statusFilter}),
+    }),
   });
+
+  const selectedId = selectedNotice?.id;
+  const pending = selectedNotice?.state === 'QUEUED'
+    || (selectedNotice?.state === 'IN_REVIEW' && !!selectedNotice.artifactJobId && !selectedNotice.artifactHash);
+  async function refreshNotice() {
+    if (!selectedId) return;
+    const refreshed = await noticeApi.getById(selectedId);
+    setSelectedNotice(current=>current?.id===refreshed.id && current.version<=refreshed.version ? refreshed : current);
+  }
+  useEffect(() => {
+    if (!selectedId || !pending) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      void noticeApi.getById(selectedId).then(refreshed => {
+        if (!active) return;
+        setSelectedNotice(current=>current?.id===refreshed.id && current.version<=refreshed.version ? refreshed : current);
+      }).catch(() => {});
+    }, 4500);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [selectedId, pending]);
 
   // Query local mailbox capture
   const { data: captureData, isLoading: captureLoading } = useQuery({
@@ -100,7 +140,7 @@ export const NoticesPage: React.FC = () => {
       setDispatchReason('');
       success('Đã đưa thông báo vào hàng đợi', 'Chờ tác vụ chuyển phát xử lý.');
     },
-    onError: (err) => showApiError(err, () => refetch()),
+    onError: (err) => showApiError(err, () => { void refreshNotice().catch(failure => showApiError(failure)); void refetch(); }),
   });
 
   const recordAckMutation = useMutation({
@@ -119,7 +159,7 @@ export const NoticesPage: React.FC = () => {
       setSelectedNotice(updated);
       success('Ghi nhận biên nhận thành công', 'Bản ghi đang chờ Kiểm soát viên thẩm tra (VERIFY_ACK).');
     },
-    onError: (err) => showApiError(err, () => refetch()),
+    onError: (err) => showApiError(err, () => { void refreshNotice().catch(failure => showApiError(failure)); void refetch(); }),
   });
 
   const verifyAckMutation = useMutation({
@@ -137,7 +177,7 @@ export const NoticesPage: React.FC = () => {
       setSelectedNotice(updated);
       success('Thẩm định biên nhận thành công', `Trạng thái thông báo: ${updated.state}`);
     },
-    onError: (err) => showApiError(err, () => refetch()),
+    onError: (err) => showApiError(err, () => { void refreshNotice().catch(failure => showApiError(failure)); void refetch(); }),
   });
 
   const cancelMutation = useMutation({
@@ -151,7 +191,7 @@ export const NoticesPage: React.FC = () => {
       setSelectedNotice(updated);
       success('Hủy thông báo thành công', 'Thông báo đã chuyển sang CANCELLED');
     },
-    onError: (err) => showApiError(err, () => refetch()),
+    onError: (err) => showApiError(err, () => { void refreshNotice().catch(failure => showApiError(failure)); void refetch(); }),
   });
 
   const notices = data?.items || [];
@@ -191,6 +231,8 @@ export const NoticesPage: React.FC = () => {
     <div className="space-y-6 max-w-7xl mx-auto">
       {linkedRecord.loading && <p role="status" className="text-sm text-slate-500">Đang mở hồ sơ từ đường dẫn…</p>}
       {linkedRecord.error && <p role="alert" className="text-sm text-red-500">{linkedRecord.error}</p>}
+      {isMaker && <Button type="button" size="sm" onClick={()=>setCreateOpen(!createOpen)}>{createOpen?'Đóng biểu mẫu':'Soạn thông báo'}</Button>}
+      {isMaker && createOpen && <NoticeDraft key={contractId+changeId} contractId={contractId} changeId={changeId} initialPurpose={purpose} onSaved={acceptNotice}/>}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
@@ -234,7 +276,7 @@ export const NoticesPage: React.FC = () => {
           <Filter className="w-4 h-4 text-slate-400 shrink-0" />
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => { pages.first(); setStatusFilter(e.target.value); }}
             className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="ALL">Tất cả trạng thái</option>
@@ -342,6 +384,7 @@ export const NoticesPage: React.FC = () => {
                 <Bell className="w-5 h-5 text-indigo-400" />
                 <h3 className="font-bold text-base text-white">Chi tiết Thông báo Văn bản</h3>
               </div>
+              <Button type="button" variant="outline" size="sm" onClick={()=>void refreshNotice().catch(error=>showApiError(error))}>Tải lại bản ghi</Button>
               <Button variant="ghost" size="sm" onClick={() => setSelectedNotice(null)}>
                 Đóng
               </Button>
@@ -402,6 +445,7 @@ export const NoticesPage: React.FC = () => {
               </div>
             )}
 
+            <NoticeWorkflow key={selectedNotice.id+':'+selectedNotice.version} notice={selectedNotice} onSaved={acceptNotice}/>
             {/* Server-governed Action Toolbar */}
             <div className="p-4 rounded-xl bg-slate-950/80 border border-indigo-500/20 space-y-3">
               <div className="flex items-center justify-between">

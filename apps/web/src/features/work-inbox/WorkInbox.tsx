@@ -242,6 +242,7 @@ function ObligationDetail({ id, scope }: { id: string; scope: string }) {
   return <div className="basis-full space-y-1 rounded-lg bg-slate-100 p-3 dark:bg-slate-800">
     {basisText && <p className="break-words">{basisText}</p>}
     <p>{obligationStates[state as ObligationState] ?? state} · Hạn {formatTime(currentDueAt)}</p>
+    <Link className="font-medium text-indigo-500 underline" to={'/obligations?id='+id+'&contractId='+contractId}>Xử lý nghĩa vụ</Link>
     <Link className="font-medium text-indigo-500 underline" to={detailUrl(views[0], contractId)}>Mở hợp đồng liên quan</Link>
   </div>;
 }

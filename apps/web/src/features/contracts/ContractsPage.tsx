@@ -1,10 +1,11 @@
+import { ContractHistory } from './ContractHistory';
 import { usePages } from '@/hooks/usePages';
 import { CursorPager, ListError } from '@/components/common/CursorPager';
 import { useStaffInvitations } from '../signing-portal/staffInvitations';
 import { useIntentKey } from '@/features/approvals/useIntentKey';
 import type { ContractCommand } from '@/types/business';
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { contractApi } from '@/lib/businessApi';
 import { Card } from '@/components/ui/Card';
@@ -47,6 +48,7 @@ export const ContractsPage: React.FC = () => {
   const signingWorkDirty = signatureDraftDirty || signingPacketDirty || invitationDirty;
   const [searchParams, setSearchParams] = useSearchParams();
   const contractId = searchParams.get('id');
+  const relationshipId = searchParams.get('relationshipId');
   const validId = contractId !== null && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(contractId);
   const detail = useQuery({
     queryKey: ['contract-detail', contractId],
@@ -93,8 +95,8 @@ export const ContractsPage: React.FC = () => {
 
   const pages = usePages();
   const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
-    queryKey: ['contracts-list', pages.cursor],
-    queryFn: () => contractApi.list(pages.cursor ? {cursor:pages.cursor} : {}),
+    queryKey: ['contracts-list', relationshipId, pages.cursor],
+    queryFn: () => contractApi.list({ ...(pages.cursor && {cursor:pages.cursor}), ...(relationshipId && {relationshipId}) }),
   });
 
   const intent = useIntentKey();
@@ -385,34 +387,40 @@ export const ContractsPage: React.FC = () => {
             </div>
 
             {/* Approved Terms */}
-            {selectedContract.approvedTerms && (
+            {(selectedContract.currentVersion?.terms ?? selectedContract.approvedTerms) && (
               <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800 space-y-2 text-xs">
                 <span className="font-semibold text-slate-300 uppercase tracking-wider text-[11px] block">
-                  Điều khoản đã phê duyệt (Approved Terms)
+                  Điều khoản hợp đồng (Approved Terms)
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-300">
                   <div>
                     <span className="text-slate-500 text-[11px] block">Mức phí:</span>
                     <span className="font-bold text-white">
-                      {parseInt(selectedContract.approvedTerms.feeVnd, 10).toLocaleString('vi-VN')} VND
+                      {parseInt((selectedContract.currentVersion?.terms ?? selectedContract.approvedTerms)!.feeVnd, 10).toLocaleString('vi-VN')} VND
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 text-[11px] block">Chế độ giá:</span>
-                    <span>{selectedContract.approvedTerms.pricingMode}</span>
+                    <span>{(selectedContract.currentVersion?.terms ?? selectedContract.approvedTerms)!.pricingMode}</span>
                   </div>
                   <div>
                     <span className="text-slate-500 text-[11px] block">Kỳ hạn:</span>
-                    <span>{selectedContract.approvedTerms.termKind}</span>
+                    <span>{(selectedContract.currentVersion?.terms ?? selectedContract.approvedTerms)!.termKind}</span>
                   </div>
                   <div>
                     <span className="text-slate-500 text-[11px] block">Bắt đầu:</span>
-                    <span>{selectedContract.approvedTerms.startOn}</span>
+                    <span>{(selectedContract.currentVersion?.terms ?? selectedContract.approvedTerms)!.startOn}</span>
                   </div>
                 </div>
               </div>
             )}
 
+            <div className="flex flex-wrap gap-2 text-xs">
+              {Object.entries({changes:'Phụ lục',notices:'Thông báo',obligations:'Nghĩa vụ',incidents:'Sự cố','control-requests':'Kiểm soát dịch vụ',jobs:'Công việc nền'}).map(([path,label])=>
+                <Link key={path} className="rounded-lg border border-slate-600 px-3 py-2 text-indigo-300 hover:underline"
+                  to={'/'+path+'?'+(path==='jobs'?'parentKind=CONTRACT&parentId=':'contractId=')+selectedContract.id}>{label}</Link>)}
+            </div>
+            <ContractHistory key={selectedContract.id} contract={selectedContract}/>
             <HandwrittenSigning key={selectedContract.id} contract={selectedContract} onCloseGuard={setSignatureDraftDirty} />
             <SigningInvitations key={`invitations-${selectedContract.id}`} contract={selectedContract} onCloseGuard={setInvitationDirty} />
             <ContractDocumentReview key={`review-${selectedContract.id}`} contract={selectedContract} />

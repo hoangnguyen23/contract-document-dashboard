@@ -158,13 +158,15 @@ export type DossierCommand =
 
 export interface ContractVersion {
   id: string;
-  contractId: string;
-  version: number;
+  number: number;
   effectiveFrom: string;
   effectiveTo: string | null;
   terms: Terms;
-  changeId: string | null;
-  recordedAt: string;
+  sourceKind: 'ORIGINAL' | 'AMENDMENT' | 'RENEWAL' | 'TARIFF_NOTICE';
+  sourceId: string;
+  artifactId: string;
+  artifactHash: string;
+  createdAt: string;
 }
 
 export interface Contract {

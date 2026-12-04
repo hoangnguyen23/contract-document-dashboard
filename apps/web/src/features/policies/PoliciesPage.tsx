@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+import { PolicySimulation } from './PolicySimulation';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePermission } from '@/hooks/usePermission';
@@ -315,6 +317,7 @@ function PolicyForm({
           </Button>
         </form>
       )}
+      {policy?.allowedActions.includes('SIMULATE') && <PolicySimulation policy={policy}/>}
       {error && (
         <p role="alert" className="text-red-600">
           {error}
@@ -329,7 +332,8 @@ export function PoliciesPage() {
   const allowed = isPolicyAuthor || isPolicyReviewer;
   const [state, setState] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
-  const [id, setId] = useState('');
+  const [params] = useSearchParams();
+  const [id, setId] = useState(params.get('id') ?? '');
   const [dirty, setDirty] = useState(false);
   const [epoch, setEpoch] = useState(0);
   const client = useQueryClient();

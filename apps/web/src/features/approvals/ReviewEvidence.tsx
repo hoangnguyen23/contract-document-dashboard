@@ -73,6 +73,12 @@ export function ReviewEvidence({
     snapshot.targetKind === 'CONTROL_REQUEST'
       ? snapshot.revision.evidenceFileIds.map((fileId) => ({ fileId, purpose: 'Bằng chứng kiểm soát' }))
       : sourceFiles(snapshot.revision);
+  const requiredCodes = round.mandatoryChecks.map(check => check.code);
+  if (round.targetKind === 'CONTROL_REQUEST') {
+    for (const code of ['AUTHORITY_CURRENT', 'LEGAL_CONDITION'] as const) {
+      if (!requiredCodes.includes(code)) requiredCodes.push(code);
+    }
+  }
   const canVerify = round.allowedActions.includes('VERIFY_EVIDENCE');
   return (
     <form
@@ -84,7 +90,7 @@ export function ReviewEvidence({
         const get = (name: string) => String(form.get(name) ?? '').trim();
         const mandatoryChecks = collectChecks(
           conditions,
-          round.mandatoryChecks.map((c) => c.code),
+          requiredCodes,
           sources
         );
         const checks = sources
@@ -198,7 +204,7 @@ export function ReviewEvidence({
               value={conditions}
               onChange={setConditions}
               sources={sources}
-              required={round.mandatoryChecks.map((c) => c.code)}
+              required={requiredCodes}
             />
             <label className="block">
               <input type="checkbox" name="authority" /> Tôi đã kiểm tra thẩm quyền.

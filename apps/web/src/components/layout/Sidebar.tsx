@@ -35,6 +35,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { user } = useAuth();
   const { canManageUsers, canViewAuditLogs, canApprove, isAdmin } = usePermission();
 
+  const business = !!user?.roles.some(role => ['MAKER', 'CHECKER', 'MANAGER', 'DATA_OFFICER', 'AUDITOR'].includes(role));
   const navigationGroups: NavGroup[] = [
     {
       group: 'Tổng quan & Điều hành',
@@ -45,6 +46,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     {
       group: 'Nghiệp vụ Hợp đồng',
       items: [
+        { title: 'Khách hàng và liên hệ', path: '/customers', icon: <Building2 className="w-5 h-5" />, show: business || isAdmin },
         { title: 'Hồ sơ thu hộ (Dossiers)',  path: '/dossiers',  icon: <FolderGit2 className="w-5 h-5" />,  show: true },
         { title: 'Hợp đồng (Contracts)',      path: '/contracts', icon: <FileText   className="w-5 h-5" />,  show: true },
         { title: 'Chính sách xét duyệt', path: '/policies', icon: <ShieldCheck className="w-5 h-5" />, show: !!user?.roles.some(role => role === 'POLICY_AUTHOR' || role === 'POLICY_REVIEWER') },
@@ -55,6 +57,12 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     {
       group: 'Theo dõi & Giám sát',
       items: [
+        { title: 'Phụ lục và gia hạn', path: '/changes', icon: <Files className="w-5 h-5" />, show: business },
+        { title: 'Kiểm soát dịch vụ', path: '/control-requests', icon: <ShieldCheck className="w-5 h-5" />, show: business },
+        { title: 'Nghĩa vụ', path: '/obligations', icon: <CheckSquare className="w-5 h-5" />, show: business },
+        { title: 'Sự cố và khiếu nại', path: '/incidents', icon: <Bell className="w-5 h-5" />, show: business },
+        { title: 'Yêu cầu dữ liệu', path: '/data-requests', icon: <Lock className="w-5 h-5" />, show: !!user?.roles.some(role => ['MAKER', 'DATA_OFFICER', 'AUDITOR'].includes(role)) },
+        { title: 'Công việc nền', path: '/jobs', icon: <History className="w-5 h-5" />, show: business || isAdmin },
         { title: 'Thông báo & Văn bản',           path: '/notices',    icon: <Bell    className="w-5 h-5" />, show: true },
         { title: 'Nhật ký kiểm toán (Audit)',      path: '/audit-logs', icon: <History className="w-5 h-5" />, show: canViewAuditLogs },
       ],
@@ -63,7 +71,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       group: 'Hệ thống & Tổ chức',
       items: [
         { title: 'Người dùng & Phân quyền', path: '/users',    icon: <Users     className="w-5 h-5" />, show: canManageUsers },
-        { title: 'Chi nhánh & Khách hàng',  path: '/branches', icon: <Building2 className="w-5 h-5" />, show: canManageUsers },
+        { title: 'Quản trị chi nhánh',  path: '/branches', icon: <Building2 className="w-5 h-5" />, show: canManageUsers },
         { title: 'Cài đặt hệ thống',        path: '/settings', icon: <Settings  className="w-5 h-5" />, show: true },
       ],
     },
