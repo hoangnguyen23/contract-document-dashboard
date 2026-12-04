@@ -1,3 +1,6 @@
+import { useIntentKey } from '../approvals/useIntentKey';
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -27,6 +30,7 @@ export const DocumentsPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(hasLinkedContract);
+  const uploadIntent = useIntentKey();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // Upload form state
@@ -45,9 +49,10 @@ export const DocumentsPage: React.FC = () => {
     | 'DATA_BASIS'
   >('REPRESENTATION_BASIS');
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['files-list'],
-    queryFn: () => fileApi.list(),
+  const pages = usePages();
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['files-list', pages.cursor],
+    queryFn: () => fileApi.list(pages.cursor ? {cursor:pages.cursor} : {}),
   });
 
   const targets = useQuery({
@@ -84,7 +89,7 @@ export const DocumentsPage: React.FC = () => {
   const uploadMutation = useMutation({
     mutationFn: (file: File) => {
       if (!target) throw new Error('Chọn đối tượng trong phạm vi được phép tải lên.');
-      return fileApi.upload(file, target.branchId, purpose, targetKind, target.id);
+      return fileApi.upload(file, target.branchId, purpose, targetKind, target.id, uploadIntent.keyFor(target.branchId, purpose, targetKind, target.id));
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['files-list'] });
@@ -214,7 +219,7 @@ export const DocumentsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -275,6 +280,7 @@ export const DocumentsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
 
       {/* ─── Upload Modal (B1.3.0 Compliant) ────────────────────────────────── */}
@@ -302,6 +308,7 @@ export const DocumentsPage: React.FC = () => {
                   accept=".pdf,.png,.jpg,.jpeg"
                   onChange={(e) => {
                     if (e.target.files && e.target.files[0]) {
+                      uploadIntent.clear();
                       setSelectedFile(e.target.files[0]);
                     }
                   }}

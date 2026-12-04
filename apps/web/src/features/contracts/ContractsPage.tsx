@@ -1,3 +1,8 @@
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
+import { useStaffInvitations } from '../signing-portal/staffInvitations';
+import { useIntentKey } from '@/features/approvals/useIntentKey';
+import type { ContractCommand } from '@/types/business';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -78,94 +83,72 @@ export const ContractsPage: React.FC = () => {
   const [holdReason, setHoldReason] = useState('');
   const [releaseBasis, setReleaseBasis] = useState('');
   const [cancelReason, setCancelReason] = useState('');
+  const [decisionSource, setDecisionSource] = useState<Contract | null>(null);
+  const invitations = useStaffInvitations(isCancelModalOpen ? selectedContract?.id ?? '' : '');
+  const [requiresCancellationProofFor, setRequiresCancellationProofFor] = useState<string>();
+  const cancellationEvidenceRequired = (!!selectedContract && requiresCancellationProofFor === selectedContract.id) || !!selectedContract?.signingPacketId || !!invitations.list.data?.some(item => item.submittedAt);
   const [commandError, setCommandError] = useState('');
   const evidence = useContractEvidence(selectedContract, isHoldModalOpen || isReleaseModalOpen || isCancelModalOpen);
   const releasableRisks = selectedContract?.readinessRisks.filter(risk => !risk.resolvedAt && risk.raisedBy !== user?.id) ?? [];
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['contracts-list'],
-    queryFn: () => contractApi.list(),
+  const pages = usePages();
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['contracts-list', pages.cursor],
+    queryFn: () => contractApi.list(pages.cursor ? {cursor:pages.cursor} : {}),
   });
 
-  // Mutations for Contract Commands (Item 6.4)
-  const holdMutation = useMutation({
-    mutationFn: (evidenceIds: string[]) => {
-      if (!selectedContract) throw new Error('Chưa chọn hợp đồng');
-      return contractApi.holdReadiness(
-        selectedContract.id,
-        holdReason.trim(),
-        evidenceIds
-      );
-    },
+  const intent = useIntentKey();
+  const command = useMutation({
+    mutationFn: ({ contract, body }: {contract: Contract; body: ContractCommand}) =>
+      contractApi.command(contract, body, intent.keyFor(contract.id, contract.version, body)),
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: ['contracts-list'] });
+      intent.clear();
+      void queryClient.invalidateQueries({ queryKey: ['contracts-list'] });
+      void queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
       queryClient.setQueryData(['contract-detail', updated.id], updated);
       setIsHoldModalOpen(false);
-      setSelectedContract(updated);
-      setHoldReason('');
-      success('Đã ghi nhận rủi ro', 'Hợp đồng cần rà soát sẵn sàng.');
-    },
-    onError: (err) => showApiError(err, () => refetch()),
-  });
-
-  const releaseMutation = useMutation({
-    mutationFn: ({ riskId, evidenceIds }: { riskId: string; evidenceIds: string[] }) => {
-      if (!selectedContract) throw new Error('Chưa chọn hợp đồng');
-      return contractApi.releaseReadiness(
-        selectedContract.id,
-        riskId,
-        releaseBasis.trim(),
-        evidenceIds
-      );
-    },
-    onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: ['contracts-list'] });
-      queryClient.setQueryData(['contract-detail', updated.id], updated);
       setIsReleaseModalOpen(false);
-      setSelectedContract(updated);
-      setReleaseBasis('');
-      success('Đã giải tỏa rủi ro', `Sẵn sàng hiện tại: ${updated.readiness}`);
-    },
-    onError: (err) => showApiError(err, () => refetch()),
-  });
-
-  const cancelMutation = useMutation({
-    mutationFn: (evidenceIds: string[]) => {
-      if (!selectedContract) throw new Error('Chưa chọn hợp đồng');
-      return contractApi.cancel(
-        selectedContract.id,
-        cancelReason.trim(),
-        evidenceIds
-      );
-    },
-    onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: ['contracts-list'] });
-      queryClient.setQueryData(['contract-detail', updated.id], updated);
       setIsCancelModalOpen(false);
-      setSelectedContract(updated);
+      setHoldReason('');
+      setReleaseBasis('');
       setCancelReason('');
-      success('Hủy hợp đồng thành công', 'Hợp đồng và hồ sơ liên quan đã chuyển sang CANCELLED');
+      setSelectedContract(current => current?.id === updated.id ? updated : current);
+      success('Đã cập nhật hợp đồng', `Trạng thái ${updated.state} · Điều kiện hiệu lực ${updated.readiness}`);
     },
-    onError: (err) => showApiError(err, () => refetch()),
+    onError: (err, request) => {
+      const problem = formatApiError(err);
+      if (request.body.action === 'CANCEL' && problem.code === 'READINESS_BLOCKED' &&
+          request.body.cancellationEvidenceFileIds.length === 0) {
+        setRequiresCancellationProofFor(request.contract.id);
+        setCommandError(problem.message);
+        return;
+      }
+      showApiError(err, () => { void detail.refetch(); void refetch(); });
+    },
   });
 
   function submitContractCommand(event: React.FormEvent<HTMLFormElement>, action: 'hold' | 'release' | 'cancel') {
     event.preventDefault();
     setCommandError('');
-    if (!selectedContract || holdMutation.isPending || releaseMutation.isPending || cancelMutation.isPending) return;
+    if (!selectedContract || command.isPending) return;
+    if (decisionSource?.id !== selectedContract.id || decisionSource.version !== selectedContract.version) {
+      setCommandError('Hợp đồng đã đổi phiên bản. Đóng hộp thoại và kiểm tra lại trước khi quyết định.');
+      return;
+    }
     const fields = new FormData(event.currentTarget);
     const evidenceIds = fields.getAll('files').map(String);
-    const requireEvidence = action !== 'cancel' || !!selectedContract.signingPacketId;
+    const requireEvidence = action !== 'cancel' || cancellationEvidenceRequired;
     if ((requireEvidence && !evidenceIds.length) || evidenceIds.length > 20 || evidenceIds.some(id => !evidence.files.some(file => file.id === id))) {
       setCommandError(requireEvidence ? 'Chọn từ 1 đến 20 bằng chứng đã quét sạch.' : 'Chọn tối đa 20 bằng chứng đã quét sạch.');
       return;
     }
-    if (action === 'hold') holdMutation.mutate(evidenceIds);
-    if (action === 'cancel') cancelMutation.mutate(evidenceIds);
+    if (action === 'hold') command.mutate({ contract: selectedContract, body: {action:'HOLD_READINESS', reason:holdReason.trim(), evidenceIds} });
+    if (action === 'cancel') command.mutate({ contract: selectedContract, body: {action:'CANCEL', reason:cancelReason.trim(), cancellationEvidenceFileIds:evidenceIds} });
     if (action === 'release') {
       const riskId = String(fields.get('riskId') ?? '');
       if (!releasableRisks.some(risk => risk.id === riskId)) { setCommandError('Chọn rủi ro đang mở đủ điều kiện giải tỏa.'); return; }
-      releaseMutation.mutate({ riskId, evidenceIds });
+      command.mutate({ contract: selectedContract, body: {action:'RELEASE_READINESS', riskId, basis:releaseBasis.trim(), evidenceIds} });
     }
   }
 
@@ -305,7 +288,7 @@ export const ContractsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -364,6 +347,7 @@ export const ContractsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
 
       {/* ─── Detail Modal (Contract Actions - Item 6.4) ──────────────────────── */}
@@ -452,7 +436,7 @@ export const ContractsPage: React.FC = () => {
                   allowedActions={selectedContract.allowedActions}
                   blockedActions={selectedContract.blockedActions}
                   variant="secondary"
-                  onClick={() => { setCommandError(''); setIsHoldModalOpen(true); }}
+                  onClick={() => { setDecisionSource(selectedContract); setCommandError(''); setIsHoldModalOpen(true); }}
                   className="gap-1.5"
                 >
                   <PauseCircle className="w-3.5 h-3.5 text-amber-400" />
@@ -465,7 +449,7 @@ export const ContractsPage: React.FC = () => {
                   allowedActions={selectedContract.allowedActions}
                   blockedActions={selectedContract.blockedActions}
                   variant="primary"
-                  onClick={() => { setCommandError(''); setIsReleaseModalOpen(true); }}
+                  onClick={() => { setDecisionSource(selectedContract); setCommandError(''); setIsReleaseModalOpen(true); }}
                   className="gap-1.5"
                 >
                   <PlayCircle className="w-3.5 h-3.5" />
@@ -478,7 +462,7 @@ export const ContractsPage: React.FC = () => {
                   allowedActions={selectedContract.allowedActions}
                   blockedActions={selectedContract.blockedActions}
                   variant="danger"
-                  onClick={() => { setCommandError(''); setIsCancelModalOpen(true); }}
+                  onClick={() => { setDecisionSource(selectedContract); setCommandError(''); setIsCancelModalOpen(true); }}
                   className="gap-1.5"
                 >
                   <XCircle className="w-3.5 h-3.5" />
@@ -516,14 +500,14 @@ export const ContractsPage: React.FC = () => {
             />
             {evidenceFields}
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
-              <Button type="button" variant="outline" size="sm" disabled={holdMutation.isPending} onClick={() => setIsHoldModalOpen(false)}>
+              <Button type="button" variant="outline" size="sm" disabled={command.isPending} onClick={() => setIsHoldModalOpen(false)}>
                 Hủy bỏ
               </Button>
               <Button
                 type="submit"
                 variant="primary"
                 size="sm"
-                isLoading={holdMutation.isPending}
+                isLoading={command.isPending}
                 disabled={!holdReason.trim() || !evidence.files.length}
               >
                 Xác nhận Tạm hoãn
@@ -559,13 +543,13 @@ export const ContractsPage: React.FC = () => {
             />
             {evidenceFields}
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
-              <Button type="button" variant="outline" size="sm" disabled={releaseMutation.isPending} onClick={() => setIsReleaseModalOpen(false)}>
+              <Button type="button" variant="outline" size="sm" disabled={command.isPending} onClick={() => setIsReleaseModalOpen(false)}>
                 Hủy bỏ
               </Button>
               <Button
                 type="submit"
                 size="sm"
-                isLoading={releaseMutation.isPending}
+                isLoading={command.isPending}
                 disabled={!releaseBasis.trim() || !evidence.files.length || !releasableRisks.length}
               >
                 Xác nhận Giải tỏa
@@ -589,18 +573,21 @@ export const ContractsPage: React.FC = () => {
               maxLength={1000}
               onChange={(e) => setCancelReason(e.target.value)}
             />
-            {selectedContract.signingPacketId && <p className="text-xs text-slate-400">Hợp đồng đã có hồ sơ ký. Cần bằng chứng hủy.</p>}
+            <p className="text-xs text-slate-300 break-all">Hủy hợp đồng {selectedContract.id} và hồ sơ liên quan. Nếu đã có hồ sơ ký hoặc doanh nghiệp đã gửi bản ký qua cổng, cần người kiểm soát độc lập và bằng chứng hủy.</p>
+            {!cancellationEvidenceRequired && (!invitations.secure || invitations.list.isError) &&
+              <p className="text-xs text-slate-300">Chưa xác định được lịch sử nộp qua cổng. Máy chủ sẽ kiểm tra lại khi xác nhận hủy.</p>}
+            {cancellationEvidenceRequired && <p className="text-amber-300 text-xs">Đã có hồ sơ ký hoặc bản nộp qua cổng. Bắt buộc chọn bằng chứng hủy.</p>}
             {evidenceFields}
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
-              <Button type="button" variant="outline" size="sm" disabled={cancelMutation.isPending} onClick={() => setIsCancelModalOpen(false)}>
+              <Button type="button" variant="outline" size="sm" disabled={command.isPending} onClick={() => setIsCancelModalOpen(false)}>
                 Hủy bỏ
               </Button>
               <Button
                 type="submit"
                 variant="danger"
                 size="sm"
-                isLoading={cancelMutation.isPending}
-                disabled={!cancelReason.trim()}
+                isLoading={command.isPending}
+                disabled={!cancelReason.trim() || invitations.list.isFetching}
               >
                 Xác nhận Hủy hợp đồng
               </Button>

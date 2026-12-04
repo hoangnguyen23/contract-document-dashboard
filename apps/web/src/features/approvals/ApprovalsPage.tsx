@@ -1,3 +1,7 @@
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
+import { useIntentKey } from './useIntentKey';
+import { ReviewEvidence } from './ReviewEvidence';
 import React, { useState } from 'react';
 import { useLinkedRecord } from '@/features/work-inbox/useLinkedRecord';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +25,7 @@ import {
   ShieldCheck,
   Hash,
 } from 'lucide-react';
-import type { Round, ApprovalStep, EvidenceCheck } from '@/types/governance';
+import type { Round, ApprovalStep, RoundCommand } from '@/types/governance';
 
 export const ApprovalsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -39,11 +43,13 @@ export const ApprovalsPage: React.FC = () => {
   // Modals for actions
   const [isDecisionModalOpen, setIsDecisionModalOpen] = useState(false);
   const [decisionAction, setDecisionAction] = useState<'APPROVE' | 'RETURN' | 'REJECT'>('APPROVE');
-  const [decisionLevel, setDecisionLevel] = useState<'L1' | 'L2'>('L1');
+  const decisionLevel = selectedRound?.steps.find(step => step.state === 'PENDING')?.level;
+  const intent = useIntentKey();
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['rounds-list'],
-    queryFn: () => approvalApi.listRounds(),
+  const pages = usePages();
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['rounds-list', pages.cursor],
+    queryFn: () => approvalApi.listRounds(pages.cursor ? {cursor:pages.cursor} : {}),
   });
 
   // Query snapshot when requested
@@ -59,13 +65,9 @@ export const ApprovalsPage: React.FC = () => {
       if (!selectedRound) throw new Error('Chưa chọn vòng thẩm định');
       if (!decisionReason.trim()) throw new Error('Vui lòng nhập lý do quyết định');
 
-      if (decisionAction === 'APPROVE') {
-        return approvalApi.approve(selectedRound.id, decisionLevel, decisionReason.trim());
-      } else if (decisionAction === 'RETURN') {
-        return approvalApi.returnRound(selectedRound.id, decisionLevel, decisionReason.trim());
-      } else {
-        return approvalApi.reject(selectedRound.id, decisionLevel, decisionReason.trim());
-      }
+      if (!decisionLevel) throw new Error('Không có cấp duyệt đang chờ.');
+      const body: RoundCommand = {action:decisionAction, level:decisionLevel, reason:decisionReason.trim()};
+      return approvalApi.command(selectedRound, body, intent.keyFor(selectedRound.id, selectedRound.version, body));
     },
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['rounds-list'] });
@@ -76,34 +78,6 @@ export const ApprovalsPage: React.FC = () => {
       setSelectedRound(updated);
       setDecisionReason('');
       success('Thực hiện thẩm định thành công', `Trạng thái vòng duyệt: ${updated.state}`);
-    },
-    onError: (err) => showApiError(err, () => refetch()),
-  });
-
-  // Verify evidence mutation
-  const verifyEvidenceMutation = useMutation({
-    mutationFn: () => {
-      if (!selectedRound) throw new Error('Chưa chọn vòng thẩm định');
-
-      const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, '.000Z');
-      const checks: EvidenceCheck[] = (selectedRound.evidenceChecks || []).map((ec) => ({
-        ...ec,
-        result: 'PASS',
-        reason: 'Đã đối soát hợp lệ với bản gốc',
-        checkedAt: nowIso,
-      }));
-
-      return approvalApi.verifyEvidence(
-        selectedRound.id,
-        checks,
-        selectedRound.mandatoryChecks || [],
-        true
-      );
-    },
-    onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: ['rounds-list'] });
-      setSelectedRound(updated);
-      success('Xác minh bằng chứng thành công', 'Các tiêu chí đã được đánh dấu PASS.');
     },
     onError: (err) => showApiError(err, () => refetch()),
   });
@@ -135,9 +109,9 @@ export const ApprovalsPage: React.FC = () => {
     }
   };
 
-  const openDecisionDialog = (action: 'APPROVE' | 'RETURN' | 'REJECT', level: 'L1' | 'L2') => {
+  const openDecisionDialog = (action: 'APPROVE' | 'RETURN' | 'REJECT') => {
     setDecisionAction(action);
-    setDecisionLevel(level);
+
     setDecisionReason('');
     setIsDecisionModalOpen(true);
   };
@@ -218,7 +192,7 @@ export const ApprovalsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -294,6 +268,7 @@ export const ApprovalsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
 
       {/* ─── Detail Modal (Item 6.5 Round Detail & Snapshot) ────────────────── */}
@@ -389,7 +364,7 @@ export const ApprovalsPage: React.FC = () => {
                   action="APPROVE"
                   allowedActions={selectedRound.allowedActions}
                   blockedActions={selectedRound.blockedActions}
-                  onClick={() => openDecisionDialog('APPROVE', 'L1')}
+                  onClick={() => openDecisionDialog('APPROVE')}
                   className="gap-1.5"
                 >
                   <CheckCircle className="w-3.5 h-3.5" />
@@ -402,7 +377,7 @@ export const ApprovalsPage: React.FC = () => {
                   allowedActions={selectedRound.allowedActions}
                   blockedActions={selectedRound.blockedActions}
                   variant="secondary"
-                  onClick={() => openDecisionDialog('RETURN', 'L1')}
+                  onClick={() => openDecisionDialog('RETURN')}
                   className="gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -415,7 +390,7 @@ export const ApprovalsPage: React.FC = () => {
                   allowedActions={selectedRound.allowedActions}
                   blockedActions={selectedRound.blockedActions}
                   variant="danger"
-                  onClick={() => openDecisionDialog('REJECT', 'L1')}
+                  onClick={() => openDecisionDialog('REJECT')}
                   className="gap-1.5"
                 >
                   <XCircle className="w-3.5 h-3.5" />
@@ -428,8 +403,7 @@ export const ApprovalsPage: React.FC = () => {
                   allowedActions={selectedRound.allowedActions}
                   blockedActions={selectedRound.blockedActions}
                   variant="outline"
-                  isLoading={verifyEvidenceMutation.isPending}
-                  onClick={() => verifyEvidenceMutation.mutate()}
+                  onClick={() => setIsSnapshotOpen(true)}
                   className="gap-1.5"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
@@ -467,20 +441,16 @@ export const ApprovalsPage: React.FC = () => {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Cấp độ phê duyệt *
                 </label>
-                <select
-                  value={decisionLevel}
-                  onChange={(e) => setDecisionLevel(e.target.value as 'L1' | 'L2')}
-                  className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
-                >
-                  <option value="L1">Cấp độ L1 (Kiểm soát viên độc lập)</option>
-                  <option value="L2">Cấp độ L2 (Lãnh đạo phê duyệt)</option>
-                </select>
+                <p className="break-all text-slate-200">{decisionLevel} · {selectedRound.targetKind} · {selectedRound.targetId}</p>
+                <p className="break-all text-slate-300">Bản chốt {selectedRound.revisionId} · vòng v{selectedRound.version}</p>
+                <p>{decisionAction === 'APPROVE' ? 'Ghi quyết định cho cấp đang chờ và chuyển sang bước kế tiếp theo quy trình.' :
+                  decisionAction === 'RETURN' ? 'Đóng vòng này để người lập bổ sung.' : 'Kết thúc vòng với quyết định từ chối.'}</p>
               </div>
 
               <Input
                 label="Lý do / Ý kiến thẩm định *"
                 placeholder="Nhập nhận xét hoặc cơ sở phê duyệt..."
-                value={decisionReason}
+                maxLength={1000} value={decisionReason}
                 onChange={(e) => setDecisionReason(e.target.value)}
               />
             </div>
@@ -504,7 +474,7 @@ export const ApprovalsPage: React.FC = () => {
       )}
 
       {/* ─── Round Snapshot Modal (Item 6.5) ─────────────────────────────────── */}
-      {isSnapshotOpen && (
+      {isSnapshotOpen && selectedRound && (
         <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-[80] flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-5 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -568,6 +538,13 @@ export const ApprovalsPage: React.FC = () => {
                     </div>
                   </>
                 )}
+                <ReviewEvidence key={selectedRound.id + ':' + selectedRound.version} round={selectedRound} snapshot={snapshotData}
+                  onSaved={updated => {
+                    void queryClient.invalidateQueries({queryKey:['rounds-list']});
+                    setSelectedRound(current => current?.id === updated.id ? updated : current);
+                    setIsSnapshotOpen(false);
+                    success('Đã ghi nhận đánh giá bằng chứng', 'Quyết định phê duyệt được thực hiện riêng.');
+                  }} />
               </div>
             )}
 

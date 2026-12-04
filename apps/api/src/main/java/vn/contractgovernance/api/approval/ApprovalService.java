@@ -191,19 +191,30 @@ public class ApprovalService implements DossierApprovalBridge {
         requireDigest(frozen,inputs.evidence(dossier,frozen.revision(),actor));
         inputs.mandatory(round.body().path("mandatoryChecks"),dossier,DossierService.referenceIds(frozen.revision()),actor);
         validateReviewers(dossier,frozen.revision(),frozen.submittedBy(),round.body().path("steps"));
-        if(!round.body().path("authorityChecked").asBoolean())throw ApiException.of("AUTHORITY_INVALID","L1 chưa xác minh thẩm quyền.");
-        if(!hasCurrentAssessment(round))throw ApiException.of("POLICY_BLOCKED","Người xác minh không còn là L1 hợp lệ; cần xác minh lại.");
-        var requiredPurposes=store.require("Policy",uuid(round.body(),"policyVersionId")).body().path("config").path("requiredDocumentPurposes");
-        for(var document:frozen.revision().path("documents")) {
-            boolean required=false;for(var purpose:requiredPurposes)required|=purpose.asString().equals(document.path("purpose").asString());
-            if(required) {
-                boolean pass=false;for(var check:round.body().path("evidenceChecks"))pass|=check.path("fileId").equals(document.path("fileId"))&&check.path("result").asString().equals("PASS");
-                if(!pass)throw ApiException.of("POLICY_BLOCKED","Mỗi bằng chứng bắt buộc phải có đánh giá PASS của L1.");
-            }
-        }
+        requireHumanReview(round, frozen);
         var evaluation=policies.evaluateApprovalRound(round.id(),inputs.facts(frozen.revision(),round.body().path("steps"),round.body().path("mandatoryChecks"),round.body().path("evidenceChecks"),true),dossier.branchId(),frozen.revision().path("factsHash").asString(),null);
         inputs.requireEvaluation(evaluation);
         store.jdbc().update("insert into cg_round_evaluation(id,round_id,actor_id,evaluation,recorded_at) values(?,?,?,?::jsonb,?)",UUID.randomUUID(),round.id(),actor.id(),json.stringify(evaluation),Timestamp.from(clock.instant()));
+    }
+    private void requireHumanReview(EntityStore.Entity round, RevisionStore.Frozen frozen) {
+        var requiredPurposes = new HashSet<String>();
+        store.require("Policy", uuid(round.body(), "policyVersionId")).body().path("config")
+                .path("requiredDocumentPurposes").forEach(p -> requiredPurposes.add(p.asString()));
+        var passed = new HashSet<UUID>();
+        for (var check : round.body().path("evidenceChecks")) {
+            if (check.path("result").asString().equals("PASS")) passed.add(uuid(check, "fileId"));
+        }
+        for (var document : frozen.revision().path("documents")) {
+            if (requiredPurposes.contains(document.path("purpose").asString()) && !passed.contains(uuid(document, "fileId"))) {
+                throw ApiException.of("READINESS_BLOCKED", "Mỗi bằng chứng bắt buộc phải có đánh giá PASS của L1.");
+            }
+        }
+        if (!round.body().path("authorityChecked").asBoolean()) {
+            throw ApiException.of("AUTHORITY_INVALID", "L1 chưa xác minh thẩm quyền.");
+        }
+        if (!hasCurrentAssessment(round)) {
+            throw ApiException.of("READINESS_BLOCKED", "Cần người duyệt L1 được phân công xác minh lại bằng chứng.");
+        }
     }
     private boolean hasCurrentAssessment(EntityStore.Entity round) {
         var latest=store.jdbc().query("select actor_id from cg_round_assessment where round_id=? order by recorded_at desc,id desc limit 1",(rs,row)->rs.getObject(1,UUID.class),round.id());
@@ -278,9 +289,9 @@ public class ApprovalService implements DossierApprovalBridge {
                     if(action.equals("VERIFY_EVIDENCE")&&!body.path("steps").get(0).path("state").asString().equals("PENDING"))continue;
                     if(action.equals("APPROVE")) {
                         if((body.path("steps").size()==1||request.path("level").asString().equals("L2"))&&originals.getIfAvailable()==null)throw ApiException.of("SERVICE_UNAVAILABLE","Module hợp đồng và PDF chưa sẵn sàng.");
-                        if(!body.path("authorityChecked").asBoolean())throw ApiException.of("AUTHORITY_INVALID","Chưa xác minh thẩm quyền.");
                         var dossier=store.require("Dossier",uuid(body,"targetId"));var frozen=frozen(round);
                         validateReviewers(dossier,frozen.revision(),frozen.submittedBy(),body.path("steps"));
+                        requireHumanReview(round, frozen);
                         inputs.requireEvaluation(policies.evaluateApprovalRound(round.id(),inputs.facts(frozen.revision(),body.path("steps"),body.path("mandatoryChecks"),body.path("evidenceChecks"),true),round.branchId(),frozen.revision().path("factsHash").asString(),null));
                     }
                     allowed.add(action);

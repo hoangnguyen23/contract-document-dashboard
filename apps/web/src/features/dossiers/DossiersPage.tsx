@@ -1,3 +1,10 @@
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
+import { useIntentKey } from '../approvals/useIntentKey';
+import { MandatoryFields } from '../approvals/MandatoryFields';
+import { collectChecks, sourceFiles, type Assessment } from '../approvals/assessment';
+import { DraftDocuments } from './DraftDocuments';
+import type { DossierCommand } from '@/types/business';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dossierApi, relationshipApi, reviewerApi } from '@/lib/businessApi';
@@ -22,14 +29,14 @@ import {
   AlertTriangle,
   UserCheck,
   Calendar,
-  CheckCircle2,
+
 } from 'lucide-react';
 import type {
   Dossier,
   DossierCreate,
   Terms,
   Representation,
-  MandatoryCheck,
+
   ReviewerOption,
 } from '@/types/business';
 
@@ -54,19 +61,19 @@ export const DossiersPage: React.FC = () => {
   const [selectedL2Reviewer, setSelectedL2Reviewer] = useState<string>('');
 
   // Form states for creation
-  const [refCode, setRefCode] = useState('ACC-CORP-' + Math.floor(10000 + Math.random() * 90000));
+  const [refCode, setRefCode] = useState('');
   const [selectedRelationshipId, setSelectedRelationshipId] = useState('');
-  const [feeVnd, setFeeVnd] = useState('500000');
+  const [feeVnd, setFeeVnd] = useState('');
   const [feePayer, setFeePayer] = useState<'BENEFICIARY' | 'UNAGREED'>('BENEFICIARY');
   const [pricingMode, setPricingMode] = useState<'NEGOTIATED_FIXED' | 'STANDARD_TARIFF'>('NEGOTIATED_FIXED');
   const [termKind, setTermKind] = useState<'FIXED' | 'OPEN_ENDED'>('FIXED');
-  const [startOn, setStartOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [startOn, setStartOn] = useState('');
   const [endExclusive, setEndExclusive] = useState(() => {
     const nextYear = new Date();
     nextYear.setFullYear(nextYear.getFullYear() + 1);
     return nextYear.toISOString().slice(0, 10);
   });
-  const [clauseVersion, setClauseVersion] = useState<'NEGOTIATED-VA-1' | 'TARIFF-ACK-7D-1'>('NEGOTIATED-VA-1');
+  const clauseVersion = pricingMode === 'STANDARD_TARIFF' ? 'TARIFF-ACK-7D-1' : 'NEGOTIATED-VA-1';
 
   // Representation fields
   const [repBasisType, setRepBasisType] = useState<'LEGAL_REPRESENTATIVE' | 'POWER_OF_ATTORNEY'>('LEGAL_REPRESENTATIVE');
@@ -77,31 +84,46 @@ export const DossiersPage: React.FC = () => {
   const [repIssuerRef, setRepIssuerRef] = useState('');
 
   // Fetch list of dossiers
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['dossiers-list'],
-    queryFn: () => dossierApi.list(),
+  const pages = usePages();
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['dossiers-list', pages.cursor],
+    queryFn: () => dossierApi.list(pages.cursor ? {cursor:pages.cursor} : {}),
   });
 
   // Fetch relationships for creation dropdown
-  const { data: relData, isLoading: relLoading } = useQuery({
-    queryKey: ['relationships-dropdown'],
-    queryFn: () => relationshipApi.list({ limit: '100' }),
+  const relations = usePages();
+  const { data: relData, isLoading: relLoading, error: relError } = useQuery({
+    queryKey: ['relationships-dropdown', relations.cursor],
+    queryFn: () => relationshipApi.list({ limit: '100', active:'true', ...(relations.cursor && {cursor:relations.cursor}) }),
     enabled: isCreateModalOpen,
   });
 
   // Fetch Reviewer Options when Submit Modal opens
-  const { data: reviewerData, isLoading: reviewerLoading } = useQuery({
-    queryKey: ['reviewer-options', selectedDossier?.id],
+  const { data: reviewerData, isLoading: reviewerLoading, error: reviewerError } = useQuery({
+    queryKey: ['reviewer-options', selectedDossier?.id, selectedDossier?.version],
     queryFn: () => reviewerApi.getOptions('DOSSIER', selectedDossier!.id),
     enabled: isSubmitModalOpen && !!selectedDossier,
   });
 
   // ─── Mutations ─────────────────────────────────────────────────────────────
 
+  const createIntent = useIntentKey();
+  const commandIntent = useIntentKey();
+  const [unsaved, setUnsaved] = useState(false);
+  function closeDraft() {
+    if (unsaved && !window.confirm('Bỏ các thay đổi chưa lưu của bản nháp?')) return;
+    setUnsaved(false);
+    setSelectedDossier(null);
+  }
+  const [assessment, setAssessment] = useState<Assessment>({});
+  const send = (draft: Dossier, body: DossierCommand) =>
+    dossierApi.command(draft, body, commandIntent.keyFor(draft.id, draft.version, body));
   const createMutation = useMutation({
-    mutationFn: (dossierData: DossierCreate) => dossierApi.create(dossierData),
+    mutationFn: (dossierData: DossierCreate) => dossierApi.create(dossierData, createIntent.keyFor(dossierData)),
     onSuccess: (newDossier) => {
       queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      createIntent.clear();
+      setSelectedDossier(newDossier);
       setIsCreateModalOpen(false);
       success('Tạo hồ sơ nháp thành công', `Mã hồ sơ: ${newDossier.id.slice(0, 8)}...`);
     },
@@ -114,32 +136,10 @@ export const DossiersPage: React.FC = () => {
         throw new Error('Vui lòng chọn Kiểm soát viên thẩm định L1');
       }
 
-      const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, '.000Z');
-      const mandatoryChecks: MandatoryCheck[] = [
-        {
-          code: 'AUTHORITY_CURRENT',
-          result: 'PASS',
-          basis: 'Thẩm quyền đại diện còn hiệu lực theo Giấy phép kinh doanh',
-          evidenceFileIds: [],
-          checkedAt: nowIso,
-        },
-        {
-          code: 'LEGAL_CONDITION',
-          result: 'PASS',
-          basis: 'Hồ sơ pháp lý đầy đủ theo quy định của Ngân hàng',
-          evidenceFileIds: [],
-          checkedAt: nowIso,
-        },
-        {
-          code: 'SERVICE_READINESS',
-          result: 'PASS',
-          basis: 'Hệ thống tài khoản thu hộ đã sẵn sàng',
-          evidenceFileIds: [],
-          checkedAt: nowIso,
-        },
-      ];
-
-      return dossierApi.submit(selectedDossier.id, {
+      const mandatoryChecks = collectChecks(assessment, selectedDossier.mandatoryChecks.map(c => c.code), sourceFiles(selectedDossier));
+      if (!mandatoryChecks) throw new Error('Cần điền kết quả và căn cứ cho từng điều kiện áp dụng.');
+      return send(selectedDossier, {
+        action: 'SUBMIT',
         l1ReviewerId: selectedL1Reviewer,
         l2ReviewerId: selectedL2Reviewer ? selectedL2Reviewer : null,
         mandatoryChecks,
@@ -147,6 +147,8 @@ export const DossiersPage: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      void queryClient.invalidateQueries({queryKey:['rounds-list']});
+      void queryClient.invalidateQueries({queryKey:['dashboard-metrics']});
       setIsSubmitModalOpen(false);
       setSelectedDossier(null);
       success('Nộp hồ sơ thành công', 'Hồ sơ đã chuyển sang vòng thẩm định L1/L2');
@@ -157,7 +159,7 @@ export const DossiersPage: React.FC = () => {
   const withdrawMutation = useMutation({
     mutationFn: () => {
       if (!selectedDossier) throw new Error('Chưa chọn hồ sơ');
-      return dossierApi.withdraw(selectedDossier.id, withdrawReason.trim() || 'Thu hồi để bổ sung thông tin');
+      return send(selectedDossier, {action: 'WITHDRAW', reason: withdrawReason.trim()});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
@@ -172,7 +174,7 @@ export const DossiersPage: React.FC = () => {
   const cancelMutation = useMutation({
     mutationFn: () => {
       if (!selectedDossier) throw new Error('Chưa chọn hồ sơ');
-      return dossierApi.cancel(selectedDossier.id, cancelReason.trim() || 'Hủy bỏ hồ sơ theo yêu cầu');
+      return send(selectedDossier, {action: 'CANCEL', reason: cancelReason.trim()});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
@@ -186,8 +188,9 @@ export const DossiersPage: React.FC = () => {
 
   const cloneMutation = useMutation({
     mutationFn: (dossier: Dossier) =>
-      dossierApi.clone(dossier.id, dossier.relationshipId, 'Nhân bản từ hồ sơ đã kết thúc'),
+      send(dossier, {action:'CLONE', relationshipId:dossier.relationshipId, reason:'Nhân bản từ hồ sơ đã kết thúc'}),
     onSuccess: (cloned) => {
+      commandIntent.clear();
       queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
       success('Nhân bản hồ sơ thành công', `Hồ sơ DRAFT mới: ${cloned.id.slice(0, 8)}...`);
     },
@@ -234,7 +237,7 @@ export const DossiersPage: React.FC = () => {
 
     const terms: Terms = {
       currency: 'VND',
-      feeVnd: feeVnd.trim() || '0',
+      feeVnd: feeVnd.trim(),
       feePayer,
       pricingMode,
       termKind,
@@ -299,6 +302,9 @@ export const DossiersPage: React.FC = () => {
             size="sm"
             onClick={() => {
               setSelectedRelationshipId('');
+              setRefCode(''); setFeeVnd(''); setStartOn(''); setEndExclusive('');
+              setFeePayer('BENEFICIARY'); setPricingMode('NEGOTIATED_FIXED'); setTermKind('FIXED');
+              relations.first();
               setRepBasisType('LEGAL_REPRESENTATIVE');
               setRepPersonName('');
               setRepTitle('');
@@ -362,7 +368,7 @@ export const DossiersPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -424,6 +430,7 @@ export const DossiersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
 
       {/* ─── Create Modal (B1.3.0 Compliant) ────────────────────────────────── */}
@@ -446,7 +453,7 @@ export const DossiersPage: React.FC = () => {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Quan hệ khách hàng (Relationship) <span className="text-rose-400">*</span>
                 </label>
-                {relLoading ? (
+                {relError ? <p role="alert">Không tải được quan hệ khách hàng.</p> : relLoading ? (
                   <div className="text-xs text-slate-500 py-1.5">Đang tải danh sách quan hệ đối tác...</div>
                 ) : !relData?.items?.length ? (
                   <div className="text-xs text-amber-400 py-2 flex items-center gap-1.5">
@@ -459,13 +466,16 @@ export const DossiersPage: React.FC = () => {
                     onChange={(e) => setSelectedRelationshipId(e.target.value)}
                     className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
+                    <option value="">Chọn quan hệ khách hàng</option>
                     {relData.items.map((rel) => (
                       <option key={rel.id} value={rel.id}>
-                        Quan hệ: {rel.id.slice(0, 8)}... (Đối tác ID: {rel.partyId.slice(0, 8)}...)
+                        {rel.confirmedContact.personName} · {rel.id}
                       </option>
                     ))}
                   </select>
                 )}
+                <CursorPager pages={{...relations,first:()=>{setSelectedRelationshipId('');relations.first();},back:()=>{setSelectedRelationshipId('');relations.back();},next:t=>{setSelectedRelationshipId('');relations.next(t);}}}
+                  next={relData?.nextCursor} busy={relLoading} local={false}/>
               </div>
 
               <Input
@@ -554,7 +564,7 @@ export const DossiersPage: React.FC = () => {
                     </label>
                     <select
                       value={clauseVersion}
-                      onChange={(e) => setClauseVersion(e.target.value as 'NEGOTIATED-VA-1' | 'TARIFF-ACK-7D-1')}
+                      disabled
                       className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200"
                     >
                       <option value="NEGOTIATED-VA-1">NEGOTIATED-VA-1 (Thỏa thuận thu hộ tài khoản ảo)</option>
@@ -667,7 +677,7 @@ export const DossiersPage: React.FC = () => {
                 <FolderGit2 className="w-5 h-5 text-indigo-400" />
                 <h3 className="font-bold text-base text-white">Chi tiết Hồ sơ thu hộ</h3>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedDossier(null)}>
+              <Button variant="ghost" size="sm" onClick={closeDraft}>
                 Đóng
               </Button>
             </div>
@@ -738,6 +748,10 @@ export const DossiersPage: React.FC = () => {
               </div>
             </div>
 
+            {selectedDossier.allowedActions.includes('UPDATE') &&
+              <DraftDocuments key={selectedDossier.id + ':' + selectedDossier.version} draft={selectedDossier}
+                onDirty={setUnsaved} onSaved={draft => { setUnsaved(false); setSelectedDossier(current => current?.id === draft.id ? draft : current); void queryClient.invalidateQueries({queryKey:['dossiers-list']}); }} />}
+            {unsaved && <p role="status" className="text-sm text-amber-300">Hãy lưu nháp trước khi thực hiện quyết định.</p>}
             {/* Server-governed Action Toolbar (B §6 Permission Guards) */}
             <div className="p-4 rounded-xl bg-slate-950/80 border border-indigo-500/20 space-y-3">
               <div className="flex items-center justify-between">
@@ -752,10 +766,11 @@ export const DossiersPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-800">
                 {/* SUBMIT Action */}
                 <ActionButton
+                  disabled={unsaved}
                   action="SUBMIT"
                   allowedActions={selectedDossier.allowedActions}
                   blockedActions={selectedDossier.blockedActions}
-                  onClick={() => setIsSubmitModalOpen(true)}
+                  onClick={() => { setAssessment({}); setSelectedL1Reviewer(''); setSelectedL2Reviewer(''); setIsSubmitModalOpen(true); }}
                   className="gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -777,6 +792,7 @@ export const DossiersPage: React.FC = () => {
 
                 {/* CANCEL Action */}
                 <ActionButton
+                  disabled={unsaved}
                   action="CANCEL"
                   allowedActions={selectedDossier.allowedActions}
                   blockedActions={selectedDossier.blockedActions}
@@ -805,7 +821,7 @@ export const DossiersPage: React.FC = () => {
             </div>
 
             <div className="flex justify-end pt-3 border-t border-slate-800">
-              <Button variant="secondary" size="sm" onClick={() => setSelectedDossier(null)}>
+              <Button variant="secondary" size="sm" onClick={closeDraft}>
                 Đóng
               </Button>
             </div>
@@ -816,7 +832,7 @@ export const DossiersPage: React.FC = () => {
       {/* ─── Submit Reviewer Selection Modal (Item 6.2 Reviewer Options API) ── */}
       {isSubmitModalOpen && selectedDossier && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg max-h-[90dvh] overflow-y-auto w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Send className="w-5 h-5 text-indigo-400" />
@@ -833,7 +849,7 @@ export const DossiersPage: React.FC = () => {
                 <code className="text-indigo-400 font-mono">/reviewer-options</code> nhằm bảo đảm nguyên tắc phân tách nhiệm vụ (SoD) và thẩm quyền xét duyệt.
               </div>
 
-              {reviewerLoading ? (
+              {reviewerError ? <p role="alert">Không tải được danh sách người duyệt. Mở lại sau khi kiểm tra hồ sơ.</p> : reviewerLoading ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-400">
                   <RefreshCw className="w-5 h-5 animate-spin text-indigo-500" />
                   <span>Đang tải danh sách Kiểm soát viên đủ điều kiện...</span>
@@ -864,7 +880,7 @@ export const DossiersPage: React.FC = () => {
                   {/* L2 Reviewer Dropdown */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                      Lãnh đạo phê duyệt L2 (Manager - Không bắt buộc)
+                      Lãnh đạo phê duyệt L2 (theo chính sách áp dụng)
                     </label>
                     <select
                       value={selectedL2Reviewer}
@@ -882,26 +898,8 @@ export const DossiersPage: React.FC = () => {
                     </select>
                   </div>
 
-                  {/* Mandatory Checks confirmation */}
-                  <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl space-y-1.5">
-                    <span className="font-semibold text-slate-400 block uppercase text-[10px] tracking-wider">
-                      Các tiêu chí kiểm soát bắt buộc (Mandatory Checks - 3/3 PASS)
-                    </span>
-                    <div className="space-y-1 text-[11px] text-slate-300">
-                      <div className="flex items-center gap-1.5 text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>AUTHORITY_CURRENT: Thẩm quyền đại diện còn hiệu lực</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>LEGAL_CONDITION: Đầy đủ điều kiện pháp lý hợp đồng</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>SERVICE_READINESS: Sẵn sàng kích hoạt dịch vụ thu hộ</span>
-                      </div>
-                    </div>
-                  </div>
+                  <MandatoryFields value={assessment} onChange={setAssessment} sources={sourceFiles(selectedDossier)}
+                    required={selectedDossier.mandatoryChecks.map(c => c.code)} />
                 </>
               )}
 
@@ -911,7 +909,7 @@ export const DossiersPage: React.FC = () => {
                 </Button>
                 <Button
                   size="sm"
-                  disabled={!selectedL1Reviewer || submitMutation.isPending}
+                  disabled={!!reviewerError || !selectedL1Reviewer || selectedL1Reviewer === selectedL2Reviewer || submitMutation.isPending}
                   isLoading={submitMutation.isPending}
                   onClick={() => submitMutation.mutate()}
                 >

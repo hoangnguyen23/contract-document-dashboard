@@ -4,7 +4,6 @@ import type {
   RoundPage,
   RoundSnapshot,
   RoundCommand,
-  EvidenceCheck,
   Notice,
   NoticePage,
   NoticeCapture,
@@ -12,7 +11,6 @@ import type {
   BranchPage,
   AuditEventPage,
 } from '@/types/governance';
-import type { MandatoryCheck } from '@/types/business';
 
 export const approvalApi = {
   listRounds: async (params?: Record<string, string>): Promise<RoundPage> => {
@@ -30,61 +28,11 @@ export const approvalApi = {
     return res.data;
   },
 
-  command: async (id: string, cmd: RoundCommand): Promise<Round> => {
-    const res = await apiClient.post<Round>(`/api/v1/rounds/${id}/commands`, cmd);
+  command: async (round: Round, cmd: RoundCommand, key: string): Promise<Round> => {
+    const res = await apiClient.post<Round>(`/api/v1/rounds/${round.id}/commands`, cmd, {
+      headers: { 'If-Match': `"r-${round.version}"`, 'Idempotency-Key': key },
+    });
     return res.data;
-  },
-
-  approve: async (id: string, level: 'L1' | 'L2', reason: string): Promise<Round> => {
-    return approvalApi.command(id, {
-      action: 'APPROVE',
-      level,
-      reason,
-    });
-  },
-
-  returnRound: async (id: string, level: 'L1' | 'L2', reason: string): Promise<Round> => {
-    return approvalApi.command(id, {
-      action: 'RETURN',
-      level,
-      reason,
-    });
-  },
-
-  reject: async (id: string, level: 'L1' | 'L2', reason: string): Promise<Round> => {
-    return approvalApi.command(id, {
-      action: 'REJECT',
-      level,
-      reason,
-    });
-  },
-
-  verifyEvidence: async (
-    id: string,
-    checks: EvidenceCheck[],
-    mandatoryChecks: MandatoryCheck[],
-    authorityChecked = true
-  ): Promise<Round> => {
-    return approvalApi.command(id, {
-      action: 'VERIFY_EVIDENCE',
-      authorityChecked,
-      checks,
-      mandatoryChecks,
-    });
-  },
-
-  reassign: async (
-    id: string,
-    level: 'L1' | 'L2',
-    reviewerId: string,
-    reason: string
-  ): Promise<Round> => {
-    return approvalApi.command(id, {
-      action: 'REASSIGN',
-      level,
-      reviewerId,
-      reason,
-    });
   },
 };
 
@@ -104,54 +52,18 @@ export const noticeApi = {
     return res.data;
   },
 
-  command: async (id: string, cmd: Record<string, unknown>): Promise<Notice> => {
-    const res = await apiClient.post<Notice>(`/api/v1/notices/${id}/commands`, cmd);
+  command: async (notice: Notice, cmd: NoticeCommand, key: string): Promise<Notice> => {
+    const res = await apiClient.post<Notice>(`/api/v1/notices/${notice.id}/commands`, cmd, {
+      headers: { 'If-Match': `"r-${notice.version}"`, 'Idempotency-Key':key },
+    });
     return res.data;
   },
-
-  dispatch: async (id: string): Promise<Notice> => {
-    return noticeApi.command(id, {
-      action: 'DISPATCH',
-    });
-  },
-
-  recordAck: async (
-    id: string,
-    data: {
-      artifactHash: string;
-      recipientSnapshotHash: string;
-      acknowledgedAt: string;
-      evidenceFileIds: string[];
-      basis: string;
-    }
-  ): Promise<Notice> => {
-    return noticeApi.command(id, {
-      action: 'RECORD_ACK',
-      ...data,
-    });
-  },
-
-  verifyAck: async (
-    id: string,
-    candidateId: string,
-    decision: 'ACCEPT' | 'RETURN',
-    reason: string
-  ): Promise<Notice> => {
-    return noticeApi.command(id, {
-      action: 'VERIFY_ACK',
-      candidateId,
-      decision,
-      reason,
-    });
-  },
-
-  cancel: async (id: string, reason: string): Promise<Notice> => {
-    return noticeApi.command(id, {
-      action: 'CANCEL',
-      reason,
-    });
-  },
 };
+
+export type NoticeCommand =
+  | { action:'DISPATCH'|'CANCEL'; reason:string }
+  | { action:'RECORD_ACK'; artifactHash:string; recipientSnapshotHash:string; acknowledgedAt:string; evidenceFileIds:string[]; basis:string }
+  | { action:'VERIFY_ACK'; candidateId:string; decision:'ACCEPT'|'RETURN'; reason:string };
 
 export const identityApi = {
   listUsers: async (params?: Record<string, string>): Promise<UserPage> => {

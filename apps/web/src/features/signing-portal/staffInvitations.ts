@@ -23,7 +23,7 @@ export function useStaffInvitations(contractId: string) {
   const secure = window.location.protocol === 'https:' && window.isSecureContext;
   const canList = !!user?.roles.some(role => role === 'MAKER' || role === 'CHECKER');
   const list = useQuery({
-    queryKey, enabled: secure && canList, retry: false,
+    queryKey, enabled: !!contractId && secure && canList, retry: false,
     queryFn: async ({ signal }) => z.object({ items: z.array(invitationSchema) }).parse((await apiClient.get(resource, { signal })).data).items,
   });
   return { resource, queryKey, secure, canList, list };

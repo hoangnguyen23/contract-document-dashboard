@@ -55,6 +55,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
   className = '',
   children,
   onClick,
+  disabled,
   ...rest
 }) => {
   return (
@@ -100,7 +101,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
         return (
           <button
             type="button"
-            disabled={isLoading || !isAllowed}
+            disabled={disabled || isLoading || !isAllowed}
             onClick={onClick}
             className={`${baseStyle} ${variants[variant]} ${isLoading ? 'opacity-70 cursor-wait' : ''} ${className}`}
             {...rest}

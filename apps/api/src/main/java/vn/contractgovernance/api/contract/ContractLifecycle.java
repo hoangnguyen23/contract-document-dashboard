@@ -195,7 +195,8 @@ public class ContractLifecycle {
         }
         var input = json.parse(rows.getFirst().getFirst());
         for (var field : List.of("targetKind", "targetId", "artifactId", "artifactHash", "signedCopyIds", "signingMethod", "authority", "bankSignedAt", "beneficiarySignedAt")) {
-            if (!input.path(field).equals(packet.path(field))) throw ApiException.of("STORAGE_INTEGRITY", "Packet khác immutable input.");
+            // Legacy packets may retain decomposed Vietnamese characters while their frozen input is NFC.
+            if (!input.path(field).equals(json.nfc(packet.path(field)))) throw ApiException.of("STORAGE_INTEGRITY", "Packet khác immutable input.");
         }
         if (!evidence.manifest(contract, evidence.packetFiles(packet), null).equals(json.parse(rows.getFirst().get(2)))) {
             throw ApiException.of("STORAGE_INTEGRITY", "Bytes packet khác nguồn đã chốt.");
@@ -238,7 +239,12 @@ public class ContractLifecycle {
     }
 
     private boolean hasSignature(UUID id) {
-        return store.jdbc().queryForObject("select count(*) from cg_signing_input where contract_id=?", Long.class, id) != 0L;
+        // A portal submission precedes the maker's packet. Expiry of the invitation
+        // or a pending file scan cannot turn the submitted evidence back into an unsigned case.
+        return Boolean.TRUE.equals(store.jdbc().queryForObject("""
+                select exists(select 1 from cg_signing_input where contract_id=?)
+                    or exists(select 1 from cg_signing_invitation where contract_id=? and submitted_at is not null)
+                """, Boolean.class, id, id));
     }
 
     private void cancel(EntityStore.Entity contract, ObjectNode body, JsonNode request, Actor actor) {
@@ -289,6 +295,18 @@ public class ContractLifecycle {
         }
     }
 
+    public static void requireSigningOpen(JsonNode body) {
+        if (!body.path("state").asString().equals("PREPARED")) {
+            throw ApiException.of("STATE_CONFLICT", "Chỉ tạo hồ sơ ký cho hợp đồng PREPARED.");
+        }
+        if (unresolvedRisk(body) || body.path("readiness").asString().equals("REVIEW_REQUIRED")) {
+            throw ApiException.of("READINESS_BLOCKED", "Cần rà soát điều kiện và giải tỏa rủi ro trước khi ký.");
+        }
+        if (!body.hasNonNull("approvedArtifactId") || !body.hasNonNull("approvedArtifactHash")) {
+            throw ApiException.of("READINESS_BLOCKED", "Chưa có bản hợp đồng đã duyệt và quét sạch.");
+        }
+    }
+
     public JsonNode project(JsonNode raw, Actor actor) {
         var body = (ObjectNode) raw.deepCopy();
         var actions = json.array(); var blocked = json.array();
@@ -298,7 +316,7 @@ public class ContractLifecycle {
             try {
                 var contract = require(SigningEvidence.uuid(body, "id"), actor);
                 customers.authorizeAssignedMaker(SigningEvidence.uuid(body, "relationshipId"), users.actor(actor.id()));
-                if (!body.hasNonNull("approvedArtifactId")) throw ApiException.of("READINESS_BLOCKED", "Chưa có approved artifact.");
+                requireSigningOpen(body);
                 if (!evidence.materialUnchanged(contract, false)) throw ApiException.of("READINESS_BLOCKED", "Material source đã thay đổi.");
                 actions.add("SIGN");
             } catch (ApiException exception) {
@@ -319,9 +337,6 @@ public class ContractLifecycle {
                 actions.add(action);
             }
             catch (ApiException exception) { if (!actor.hasRole("AUDITOR")) blocked.add(json.object().put("action", action).put("code", exception.code()).put("reason", "Cần actor độc lập, đúng vai trò và scope hiện hành.")); }
-        }
-        if (body.path("readiness").asString().equals("REVIEW_REQUIRED") && !actor.hasRole("AUDITOR")) {
-            blocked.add(json.object().put("action", "SIGN").put("code", "READINESS_BLOCKED").put("reason", "Có risk hoặc material source thay đổi; cần đánh giá lại."));
         }
         if (actor.hasRole("AUDITOR") && !fullBusiness(body, actor) && !actor.hasPermission("SENSITIVE_READ")) {
             for (var check : body.path("mandatoryChecks")) ((ObjectNode) check).put("basis", "[REDACTED]");

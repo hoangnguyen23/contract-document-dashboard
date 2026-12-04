@@ -1,3 +1,7 @@
+import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { auditApi } from '@/lib/governanceApi';
@@ -16,17 +20,21 @@ export const AuditLogsPage: React.FC = () => {
   const [actionFilter, setActionFilter] = useState('ALL');
   const [isExporting, setIsExporting] = useState(false);
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['audit-events-list'],
-    queryFn: () => auditApi.listEvents(),
+  const {showApiError} = useToast();
+  const {user} = useAuth();
+  const pages = usePages();
+  const filters:Record<string,string> = actionFilter==='ALL' ? {} : {action:actionFilter};
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['audit-events-list', actionFilter, pages.cursor],
+    queryFn: () => auditApi.listEvents({...filters, ...(pages.cursor && {cursor:pages.cursor})}),
   });
 
   const handleExportCsv = async () => {
     setIsExporting(true);
     try {
-      await auditApi.exportCsv();
-    } catch {
-      alert('Không thể xuất file CSV nhật ký kiểm toán');
+      await auditApi.exportCsv(filters);
+    } catch (error) {
+      showApiError(error);
     } finally {
       setIsExporting(false);
     }
@@ -72,11 +80,12 @@ export const AuditLogsPage: React.FC = () => {
           <Button
             size="sm"
             onClick={handleExportCsv}
-            disabled={isExporting}
+            disabled={isExporting || !user?.permissions.includes('EXPORT') || !!searchTerm.trim()}
+            title="CSV áp dụng bộ lọc hành động trên mọi trang. Xóa từ tìm nhanh để xuất."
             className="gap-1.5"
           >
             <Download className="w-4 h-4" />
-            <span>{isExporting ? 'Đang xuất CSV...' : 'Xuất file CSV'}</span>
+            <span>{isExporting ? 'Đang xuất CSV...' : 'Xuất CSV theo hành động'}</span>
           </Button>
         </div>
       </div>
@@ -98,7 +107,7 @@ export const AuditLogsPage: React.FC = () => {
           <Filter className="w-4 h-4 text-slate-400 shrink-0" />
           <select
             value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
+            onChange={(e) => { pages.first(); setActionFilter(e.target.value); }}
             className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="ALL">Tất cả hành động</option>
@@ -126,7 +135,7 @@ export const AuditLogsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={6} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -174,6 +183,7 @@ export const AuditLogsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
     </div>
   );

@@ -47,6 +47,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       items: [
         { title: 'Hồ sơ thu hộ (Dossiers)',  path: '/dossiers',  icon: <FolderGit2 className="w-5 h-5" />,  show: true },
         { title: 'Hợp đồng (Contracts)',      path: '/contracts', icon: <FileText   className="w-5 h-5" />,  show: true },
+        { title: 'Chính sách xét duyệt', path: '/policies', icon: <ShieldCheck className="w-5 h-5" />, show: !!user?.roles.some(role => role === 'POLICY_AUTHOR' || role === 'POLICY_REVIEWER') },
         { title: 'Quy trình phê duyệt',       path: '/approvals', icon: <CheckSquare className="w-5 h-5" />, show: canApprove || isAdmin },
         { title: 'Quản lý tài liệu (Files)',  path: '/documents', icon: <Files       className="w-5 h-5" />, show: true },
       ],
@@ -138,7 +139,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
             {user?.username?.slice(0, 2) || 'US'}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-white truncate">{user?.fullName || user?.username || 'Người dùng'}</p>
+            <p className="text-xs font-semibold text-white truncate">{user?.displayName || user?.username || 'Người dùng'}</p>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span className="text-[10px] text-slate-400 truncate uppercase font-mono">

@@ -1,3 +1,5 @@
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { identityApi } from '@/lib/governanceApi';
@@ -17,9 +19,10 @@ export const UsersPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['users-list'],
-    queryFn: () => identityApi.listUsers(),
+  const pages = usePages();
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['users-list', pages.cursor],
+    queryFn: () => identityApi.listUsers(pages.cursor ? {cursor:pages.cursor} : {}),
   });
 
   const users = data?.items || [];
@@ -105,7 +108,7 @@ export const UsersPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={6} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -172,6 +175,7 @@ export const UsersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
     </div>
   );

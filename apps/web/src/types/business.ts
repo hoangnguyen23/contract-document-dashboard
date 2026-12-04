@@ -66,6 +66,21 @@ export interface MandatoryCheck {
 
 // ─── Dossier ─────────────────────────────────────────────────────────────────
 
+export interface DossierRevision {
+  id: string;
+  number: number;
+  terms: Terms;
+  representation: Representation & { sourceFileId: string };
+  contact: Contact;
+  documents: DocumentLink[];
+  contributorIds: string[];
+  factsHash: string;
+  evidenceHash: string;
+  evaluation: unknown;
+  submittedAt: string;
+  externalAccountReference: string;
+}
+
 export interface DossierCreate {
   relationshipId: string;
   externalAccountReference: string;
@@ -101,7 +116,7 @@ export interface Dossier {
   bundleVersion: string;
   documents: DocumentLink[];
   contributorIds: string[];
-  revision: number;
+  revision: DossierRevision | null;
   roundId: string | null;
   contractId: string | null;
   mandatoryChecks: MandatoryCheck[];

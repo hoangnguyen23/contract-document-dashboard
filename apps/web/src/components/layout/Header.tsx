@@ -1,7 +1,8 @@
 import React from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { LogOut, Search, Shield, ChevronRight, Menu } from 'lucide-react';
+import { LogOut, Shield, ChevronRight, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useToast } from '@/context/ToastContext';
 import { WorkAlerts } from '@/features/work-inbox/WorkAlerts';
 
 interface HeaderProps {
@@ -11,6 +12,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ breadcrumbs = [{ label: 'Trang chủ' }], onMenuClick }) => {
   const { user, logout } = useAuth();
+  const { showApiError } = useToast();
 
   return (
     <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 md:px-8 z-10 shrink-0">
@@ -40,17 +42,6 @@ export const Header: React.FC<HeaderProps> = ({ breadcrumbs = [{ label: 'Trang c
 
       {/* Right Controls */}
       <div className="flex items-center gap-4">
-        {/* Quick Search */}
-        <div className="relative w-64 hidden md:block">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Tìm kiếm hợp đồng, hồ sơ..."
-            aria-label="Tìm kiếm hợp đồng hoặc hồ sơ"
-            className="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          />
-        </div>
-
         <WorkAlerts />
 
         <div className="h-6 w-px bg-slate-200 dark:bg-slate-800"></div>
@@ -58,7 +49,7 @@ export const Header: React.FC<HeaderProps> = ({ breadcrumbs = [{ label: 'Trang c
         {/* Profile Pill & Logout */}
         <div className="flex items-center gap-3">
           <div className="text-right hidden sm:block">
-            <p className="text-xs font-bold text-slate-900 dark:text-white">{user?.fullName || user?.username}</p>
+            <p className="text-xs font-bold text-slate-900 dark:text-white">{user?.displayName || user?.username}</p>
             <div className="flex items-center justify-end gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
               <Shield className="w-3 h-3" />
               <span>{user?.roles?.[0] || 'User'}</span>
@@ -68,7 +59,7 @@ export const Header: React.FC<HeaderProps> = ({ breadcrumbs = [{ label: 'Trang c
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => logout()}
+            onClick={() => void logout().catch(error => showApiError(error))}
             className="text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
             title="Đăng xuất khỏi hệ thống"
           >

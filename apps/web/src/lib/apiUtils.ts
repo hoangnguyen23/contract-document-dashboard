@@ -28,16 +28,6 @@ export function generateIdempotencyKey(): string {
   return crypto.randomUUID();
 }
 
-// ─── ETag store ────────────────────────────────────────────────────────────
-// Simple in-memory store; maps resourceId → ETag value
-const etagStore = new Map<string, string>();
-
-export const etagCache = {
-  set: (resourceId: string, etag: string) => etagStore.set(resourceId, etag),
-  get: (resourceId: string): string | undefined => etagStore.get(resourceId),
-  delete: (resourceId: string) => etagStore.delete(resourceId),
-};
-
 // ─── Formatted Error Object ────────────────────────────────────────────────
 export interface FormattedError {
   title: string;
@@ -52,7 +42,7 @@ export interface FormattedError {
 // ─── Error formatting helpers ──────────────────────────────────────────────
 export function formatApiError(err: unknown): FormattedError {
   const e = err as Partial<ApiProblem>;
-  const status = e.status || 500;
+  const status = e.status ?? 500;
   const code = e.code || 'UNKNOWN_ERROR';
   const detail = e.detail || (err as Error)?.message || 'Đã xảy ra lỗi không xác định từ máy chủ.';
   const traceId = e.traceId;

@@ -1,8 +1,8 @@
 export interface User {
   id: string;
   username: string;
-  fullName: string;
-  email: string;
+  displayName: string;
+  permissions: ('SENSITIVE_READ' | 'EXPORT')[];
   active: boolean;
   branchIds: string[];
   roles: string[];

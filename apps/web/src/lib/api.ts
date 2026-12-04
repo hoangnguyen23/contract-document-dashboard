@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
-import { generateIdempotencyKey, etagCache } from '@/lib/apiUtils';
+import { generateIdempotencyKey } from '@/lib/apiUtils';
 import type { ApiProblem } from '@/lib/apiUtils';
 
 // ─── CSRF token store (memory-only, never localStorage) ───────────────────
@@ -17,7 +17,7 @@ export const getCsrfToken = (): string | null => currentCsrfToken;
 // without depending on React context (avoids circular deps)
 let onUnauthenticated: (() => void) | null = null;
 
-export const setUnauthenticatedHandler = (handler: () => void) => {
+export const setUnauthenticatedHandler = (handler: (() => void) | null) => {
   onUnauthenticated = handler;
 };
 
@@ -31,7 +31,7 @@ const IDEMPOTENCY_EXEMPT = new Set([
 
 function isIdempotencyExempt(url: string | undefined): boolean {
   if (!url) return false;
-  return IDEMPOTENCY_EXEMPT.has(url) || url.startsWith('/api/v1/exports/');
+  return IDEMPOTENCY_EXEMPT.has(url) || url.endsWith('/simulation') || url.startsWith('/api/v1/exports/');
 }
 
 // ─── Axios instance ───────────────────────────────────────────────────────
@@ -62,27 +62,7 @@ apiClient.interceptors.request.use(
       }
     }
 
-    // 3. Inject If-Match for existing-resource mutations (B §4)
-    // Mutations (PUT, DELETE, and POST /{collection}/{id}/commands) require If-Match
-    if (isMutation && config.url) {
-      const existingIfMatch = config.headers.get('If-Match');
-      if (existingIfMatch) {
-        // Ensure canonical quotation ^"r-[1-9][0-9]*"$
-        const raw = String(existingIfMatch).replace(/^"|"$/g, '');
-        config.headers.set('If-Match', `"${raw}"`);
-      } else {
-        // Auto-lookup ETag from resource ID in URL: /api/v1/{collection}/{id} or /api/v1/{collection}/{id}/commands
-        const match = config.url.match(/\/api\/v1\/[^/]+\/([0-9a-f-]{36})(?:\/|$)/i);
-        if (match) {
-          const resourceId = match[1];
-          const cached = etagCache.get(resourceId);
-          if (cached) {
-            config.headers.set('If-Match', `"${cached.replace(/^"|"$/g, '')}"`);
-          }
-        }
-      }
-    }
-
+    // Commands carry the version the operator reviewed. A later GET must never silently replace it.
     return config;
   },
   (error) => Promise.reject(error)
@@ -96,27 +76,14 @@ apiClient.interceptors.response.use(
       setCsrfToken(response.data.csrfToken);
     }
 
-    // Invitation versions are separate from the parent contract; callers supply the exact tag.
-    if (response.config.url?.includes('/signing-invitations')) return response;
-
-    // Cache ETag from resource responses (B §4: resource detail/create/update/command)
-    const etag = response.headers['etag'];
-    const match = response.config.url?.match(/\/api\/v1\/[^/]+\/([0-9a-f-]{36})/i);
-    const resourceId = match ? match[1] : response.data?.id;
-
-    if (resourceId) {
-      if (etag) {
-        etagCache.set(resourceId, etag.replace(/^"|"$/g, ''));
-      } else if (typeof response.data?.version === 'number' && response.data.version > 0) {
-        etagCache.set(resourceId, `r-${response.data.version}`);
-      }
-    }
-
     return response;
   },
-  (error) => {
+  async (error) => {
     const status: number = error.response?.status;
-    const data = error.response?.data;
+    let data = error.response?.data;
+    if (data instanceof Blob && data.size <= 65536 && data.type.includes('json')) {
+      try { data = JSON.parse(await data.text()); } catch { data = undefined; }
+    }
 
     // Build normalized ApiProblem from RFC9457 response (B §4)
     const problem: ApiProblem = {
@@ -125,7 +92,7 @@ apiClient.interceptors.response.use(
       status: status || 0,
       detail: data?.detail || data?.message || error.message || 'Lỗi kết nối máy chủ',
       instance: data?.instance,
-      code: data?.code ?? (status === 0 ? 'NETWORK_ERROR' : 'UNKNOWN_ERROR'),
+      code: data?.code ?? (status == null || status === 0 ? 'NETWORK_ERROR' : 'UNKNOWN_ERROR'),
       traceId: data?.traceId,
       violations: data?.violations || [],
       currentVersion: data?.currentVersion,

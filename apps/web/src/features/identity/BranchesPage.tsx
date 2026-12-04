@@ -1,3 +1,5 @@
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { identityApi } from '@/lib/governanceApi';
@@ -15,9 +17,10 @@ import {
 export const BranchesPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['branches-list'],
-    queryFn: () => identityApi.listBranches(),
+  const pages = usePages();
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['branches-list', pages.cursor],
+    queryFn: () => identityApi.listBranches(pages.cursor ? {cursor:pages.cursor} : {}),
   });
 
   const branches = data?.items || [];
@@ -84,7 +87,7 @@ export const BranchesPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={5} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -134,6 +137,7 @@ export const BranchesPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
     </div>
   );

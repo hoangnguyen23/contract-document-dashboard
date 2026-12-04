@@ -1,3 +1,10 @@
+import { usePages } from '@/hooks/usePages';
+import { CursorPager, ListError } from '@/components/common/CursorPager';
+import { useIntentKey } from '../approvals/useIntentKey';
+import type { NoticeCommand } from '@/lib/governanceApi';
+import { fileApi } from '@/lib/businessApi';
+import type { StoredFile } from '@/types/business';
+import { formatApiError } from '@/lib/apiUtils';
 import React, { useState } from 'react';
 import { useLinkedRecord } from '@/features/work-inbox/useLinkedRecord';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -40,14 +47,41 @@ export const NoticesPage: React.FC = () => {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
 
   // Action fields
-  const [ackBasis, setAckBasis] = useState('Biên nhận xác nhận thông báo từ doanh nghiệp');
-  const [verifyDecision, setVerifyDecision] = useState<'ACCEPT' | 'RETURN'>('ACCEPT');
-  const [verifyReason, setVerifyReason] = useState('Đã đối soát hợp lệ bằng chứng ký nhận');
+  const [ackBasis, setAckBasis] = useState('');
+  const [ackTime, setAckTime] = useState('');
+  const [ids, setIds] = useState<string[]>([]);
+  const [verifyDecision, setVerifyDecision] = useState<''|'ACCEPT'|'RETURN'>('');
+  const [verifyReason, setVerifyReason] = useState('');
+  const [dispatchReason, setDispatchReason] = useState('');
+  const intent = useIntentKey();
+  const send = (n:Notice, cmd:NoticeCommand) => noticeApi.command(n,cmd,intent.keyFor(n.id,n.version,cmd));
+  const files = useQuery<StoredFile[]>({
+    queryKey:['notice-files',selectedNotice?.id], enabled:!!selectedNotice && (isAckModalOpen || isVerifyAckModalOpen),
+    staleTime:0, retry:false, refetchInterval:q=>q.state.data?.some(f=>f.state==='SCANNING') ? 3500 : false,
+    queryFn:async ({signal}) => {
+      const items:StoredFile[] = [];
+      let cursor:string|null = null;
+      do {
+        const page = await fileApi.list({targetKind:'NOTICE',targetId:selectedNotice!.id,limit:'100',...(cursor && {cursor})});
+        items.push(...page.items.filter(f=>f.targetId===selectedNotice!.id && f.targetKind==='NOTICE'));
+        cursor = page.nextCursor;
+      } while (cursor && !signal.aborted);
+      return items;
+    },
+  });
+  const [uploadInput,setUploadInput] = useState<{file:File;key:string}>();
+  const upload = useMutation({
+    mutationFn:() => fileApi.upload(uploadInput!.file,selectedNotice!.branchId,'NOTICE_EVIDENCE','NOTICE',selectedNotice!.id,uploadInput!.key),
+    onSuccess:() => { setUploadInput(undefined); void files.refetch(); success('Đã tải tệp lên', 'Chờ quét sạch rồi chọn tệp làm bằng chứng.'); },
+    onError:e=>showApiError(e),
+  });
+  const clean = files.data?.filter(f=>f.state==='CLEAN' && f.origin==='UPLOADED' && f.allowedActions.includes('DOWNLOAD_FULL')) ?? [];
   const [cancelReason, setCancelReason] = useState('');
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['notices-list'],
-    queryFn: () => noticeApi.list(),
+  const pages = usePages();
+  const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
+    queryKey: ['notices-list', pages.cursor],
+    queryFn: () => noticeApi.list(pages.cursor ? {cursor:pages.cursor} : {}),
   });
 
   // Query local mailbox capture
@@ -59,11 +93,12 @@ export const NoticesPage: React.FC = () => {
 
   // Mutations
   const dispatchMutation = useMutation({
-    mutationFn: (id: string) => noticeApi.dispatch(id),
+    mutationFn: (n:Notice) => send(n,{action:'DISPATCH',reason:dispatchReason.trim()}),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['notices-list'] });
       setSelectedNotice(updated);
-      success('Chuyển phát thông báo thành công', 'Thông báo đã vào hàng đợi LOCAL_CAPTURE');
+      setDispatchReason('');
+      success('Đã đưa thông báo vào hàng đợi', 'Chờ tác vụ chuyển phát xử lý.');
     },
     onError: (err) => showApiError(err, () => refetch()),
   });
@@ -71,14 +106,12 @@ export const NoticesPage: React.FC = () => {
   const recordAckMutation = useMutation({
     mutationFn: () => {
       if (!selectedNotice) throw new Error('Chưa chọn thông báo');
-      const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, '.000Z');
-      return noticeApi.recordAck(selectedNotice.id, {
-        artifactHash: selectedNotice.artifactHash || '0000000000000000000000000000000000000000000000000000000000000000',
-        recipientSnapshotHash: selectedNotice.recipientSnapshotHash || '0000000000000000000000000000000000000000000000000000000000000000',
-        acknowledgedAt: nowIso,
-        evidenceFileIds: ['00000000-0000-4000-8000-000000000001'],
-        basis: ackBasis.trim() || 'Xác nhận hợp lệ từ khách hàng',
-      });
+      const {artifactHash, recipientSnapshotHash, dispatchAt} = selectedNotice;
+      const when = new Date(ackTime + (ackTime.length === 16 ? ':00' : '') + '+07:00');
+      if (!artifactHash || !recipientSnapshotHash || !dispatchAt || !Number.isFinite(when.getTime()) || when < new Date(dispatchAt) || when.getTime() > Date.now())
+        throw new Error('Kiểm tra bản phát hành, người nhận và thời điểm ký nhận từ lúc phát hành đến hiện tại.');
+      if (!ids.length || ids.length>20 || ids.some(id=>!clean.some(f=>f.id===id))) throw new Error('Chọn từ 1 đến 20 tệp sạch của thông báo.');
+      return send(selectedNotice,{action:'RECORD_ACK',artifactHash,recipientSnapshotHash,acknowledgedAt:when.toISOString(),evidenceFileIds:ids,basis:ackBasis.trim()});
     },
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['notices-list'] });
@@ -92,12 +125,11 @@ export const NoticesPage: React.FC = () => {
   const verifyAckMutation = useMutation({
     mutationFn: () => {
       if (!selectedNotice) throw new Error('Chưa chọn thông báo');
-      return noticeApi.verifyAck(
-        selectedNotice.id,
-        '00000000-0000-4000-8000-000000000001',
-        verifyDecision,
-        verifyReason.trim()
-      );
+      const candidate = selectedNotice.ackCandidate;
+      if (!verifyDecision || !candidate || candidate.noticeId!==selectedNotice.id || candidate.verificationStatus!=='PENDING'
+          || candidate.artifactHash!==selectedNotice.artifactHash || candidate.recipientSnapshotHash!==selectedNotice.recipientSnapshotHash)
+        throw new Error('Biên nhận không còn khớp bản phát hành hoặc chưa chọn quyết định.');
+      return send(selectedNotice,{action:'VERIFY_ACK',candidateId:candidate.id,decision:verifyDecision,reason:verifyReason.trim()});
     },
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['notices-list'] });
@@ -111,7 +143,7 @@ export const NoticesPage: React.FC = () => {
   const cancelMutation = useMutation({
     mutationFn: () => {
       if (!selectedNotice) throw new Error('Chưa chọn thông báo');
-      return noticeApi.cancel(selectedNotice.id, cancelReason.trim() || 'Hủy thông báo');
+      return send(selectedNotice,{action:'CANCEL',reason:cancelReason.trim()});
     },
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['notices-list'] });
@@ -232,7 +264,7 @@ export const NoticesPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
+              {listError ? <ListError error={listError} /> : isLoading ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center gap-2">
@@ -285,7 +317,7 @@ export const NoticesPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setSelectedNotice(n)}
+                        onClick={() => { setDispatchReason(''); setCancelReason(''); setSelectedNotice(n); }}
                         className="text-xs gap-1"
                       >
                         <span>Chi tiết</span>
@@ -298,6 +330,7 @@ export const NoticesPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <CursorPager pages={pages} next={data?.nextCursor} busy={isFetching} />
       </Card>
 
       {/* ─── Detail Modal (Full Notice Workflow - Item 6.6) ──────────────────── */}
@@ -382,12 +415,14 @@ export const NoticesPage: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-800">
                 {/* DISPATCH Button */}
+                {selectedNotice.allowedActions.includes('DISPATCH') && <Input label="Lý do chuyển phát" maxLength={1000} value={dispatchReason} onChange={e=>setDispatchReason(e.target.value)} />}
                 <ActionButton
                   action="DISPATCH"
                   allowedActions={selectedNotice.allowedActions}
                   blockedActions={selectedNotice.blockedActions}
+                  disabled={!dispatchReason.trim()}
                   isLoading={dispatchMutation.isPending}
-                  onClick={() => dispatchMutation.mutate(selectedNotice.id)}
+                  onClick={() => dispatchMutation.mutate(selectedNotice)}
                   className="gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -399,7 +434,7 @@ export const NoticesPage: React.FC = () => {
                   action="RECORD_ACK"
                   allowedActions={selectedNotice.allowedActions}
                   blockedActions={selectedNotice.blockedActions}
-                  onClick={() => setIsAckModalOpen(true)}
+                  onClick={() => {setAckTime(''); setAckBasis(''); setIds([]); setUploadInput(undefined); setIsAckModalOpen(true);}}
                   className="gap-1.5"
                 >
                   <FileCheck className="w-3.5 h-3.5" />
@@ -411,7 +446,7 @@ export const NoticesPage: React.FC = () => {
                   action="VERIFY_ACK"
                   allowedActions={selectedNotice.allowedActions}
                   blockedActions={selectedNotice.blockedActions}
-                  onClick={() => setIsVerifyAckModalOpen(true)}
+                  onClick={() => {setVerifyReason('');setVerifyDecision('');setIsVerifyAckModalOpen(true);}}
                   className="gap-1.5"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
@@ -497,7 +532,7 @@ export const NoticesPage: React.FC = () => {
       {/* ─── Record ACK Modal ──────────────────────────────────────────────── */}
       {isAckModalOpen && selectedNotice && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 space-y-4 shadow-2xl">
             <h3 className="font-bold text-base text-white flex items-center gap-2">
               <FileCheck className="w-5 h-5 text-indigo-400" />
               <span>Ghi nhận Ký nhận Văn bản (RECORD_ACK)</span>
@@ -505,7 +540,18 @@ export const NoticesPage: React.FC = () => {
             <p className="text-xs text-slate-400">
               Cán bộ phụ trách ghi nhận biên nhận bàn giao hoặc phản hồi đồng ý của doanh nghiệp.
             </p>
-            <Input
+            <Input label="Thời điểm ký nhận thực tế (giờ Việt Nam)" type="datetime-local" step={1} value={ackTime} onChange={e=>setAckTime(e.target.value)} />
+            <div className="space-y-2 text-xs text-slate-200">
+              <input type="file" key={upload.data?.id ?? 'empty'} disabled={upload.isPending} aria-label="Tệp biên nhận" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{
+                const file=e.target.files?.[0]; setUploadInput(file?{file,key:crypto.randomUUID()}:undefined);
+              }} />
+              <Button size="sm" disabled={!uploadInput} isLoading={upload.isPending} onClick={()=>upload.mutate()}>Tải bằng chứng để quét</Button>
+              {files.error && <p role="alert">{formatApiError(files.error).message}</p>}
+              {files.data?.filter(f=>f.origin==='UPLOADED').map(f=><label key={f.id} className="block break-all">
+                <input type="checkbox" checked={ids.includes(f.id)} disabled={!clean.includes(f)} onChange={e=>setIds(e.target.checked?[...ids,f.id]:ids.filter(id=>id!==f.id))} /> {f.filename} · {f.state} · {f.purpose}
+              </label>)}
+            </div>
+            <Input maxLength={1000}
               label="Cơ sở biên nhận / Bằng chứng *"
               value={ackBasis}
               onChange={(e) => setAckBasis(e.target.value)}
@@ -517,7 +563,7 @@ export const NoticesPage: React.FC = () => {
               <Button
                 size="sm"
                 isLoading={recordAckMutation.isPending}
-                disabled={!ackBasis.trim()}
+                disabled={!ackBasis.trim() || !ackTime || !ids.length || upload.isPending || !!files.error}
                 onClick={() => recordAckMutation.mutate()}
               >
                 Ghi nhận ACK
@@ -530,11 +576,21 @@ export const NoticesPage: React.FC = () => {
       {/* ─── Verify ACK Modal ──────────────────────────────────────────────── */}
       {isVerifyAckModalOpen && selectedNotice && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 space-y-4 shadow-2xl">
             <h3 className="font-bold text-base text-white flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-400" />
-              <span>Thẩm tra Ký nhận (VERIFY_ACK - Checker)</span>
+              <span>Thẩm tra ký nhận</span>
             </h3>
+            {selectedNotice.ackCandidate && <div className="text-xs text-slate-200 space-y-2 break-all">
+              <p>{selectedNotice.ackCandidate.basis} · {new Date(selectedNotice.ackCandidate.acknowledgedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
+              <p>Người ghi nhận {selectedNotice.ackCandidate.recordedBy}</p>
+              <p>Tài liệu {selectedNotice.ackCandidate.artifactHash}</p>
+              {selectedNotice.ackCandidate.evidenceFileIds.map(id=>{
+                const file = clean.find(f=>f.id===id);
+                return file ? <Button key={id} size="sm" variant="secondary" onClick={()=>void fileApi.download(id,file.filename).catch(e=>showApiError(e))}>Tải {file.filename}</Button>
+                  : <p key={id}>Chưa lấy được tệp {id}</p>;
+              })}
+            </div>}
             <div className="space-y-3 text-xs">
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -545,6 +601,7 @@ export const NoticesPage: React.FC = () => {
                   onChange={(e) => setVerifyDecision(e.target.value as 'ACCEPT' | 'RETURN')}
                   className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
                 >
+                  <option value="">Chọn quyết định</option>
                   <option value="ACCEPT">Chấp nhận biên nhận (ACCEPT → ACKNOWLEDGED)</option>
                   <option value="RETURN">Trả lại yêu cầu làm rõ (RETURN)</option>
                 </select>
@@ -562,7 +619,7 @@ export const NoticesPage: React.FC = () => {
               <Button
                 size="sm"
                 isLoading={verifyAckMutation.isPending}
-                disabled={!verifyReason.trim()}
+                disabled={!verifyReason.trim() || !verifyDecision || !selectedNotice.ackCandidate || (verifyDecision === 'ACCEPT' && (!!files.error || selectedNotice.ackCandidate.evidenceFileIds.some(id => !clean.some(f => f.id === id))))}
                 onClick={() => verifyAckMutation.mutate()}
               >
                 Xác nhận thẩm tra
@@ -575,7 +632,7 @@ export const NoticesPage: React.FC = () => {
       {/* ─── Cancel Notice Modal ───────────────────────────────────────────── */}
       {isCancelModalOpen && selectedNotice && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 space-y-4 shadow-2xl">
             <h3 className="font-bold text-base text-rose-400 flex items-center gap-2">
               <XCircle className="w-5 h-5" />
               <span>Hủy bỏ thông báo</span>

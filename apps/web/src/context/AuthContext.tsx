@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useCallback, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { SessionData, User } from '@/types/auth';
 import { authApi } from '@/features/auth/api';
 import { setCsrfToken, setUnauthenticatedHandler } from '@/lib/api';
@@ -16,10 +17,17 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const client = useQueryClient();
   const [session, setSession] = useState<SessionData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const refreshSession = async (): Promise<SessionData> => {
+  const clearWorkspace = useCallback(() => {
+    client.clear();
+    setCsrfToken(null);
+    setSession(null);
+  }, [client]);
+
+  const refreshSession = useCallback(async (): Promise<SessionData> => {
     try {
       const data = await authApi.getSession();
       setSession(data);
@@ -30,13 +38,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     // Wire 401 handler: when any API call gets 401, redirect to login
     setUnauthenticatedHandler(() => {
-      setSession(null);
-      setCsrfToken(null);
+      clearWorkspace();
       // Use replace to avoid back-button loop
       window.location.replace('/login');
     });
@@ -44,7 +51,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshSession().catch(() => {
       setIsLoading(false);
     });
-  }, []);
+    return () => setUnauthenticatedHandler(null);
+  }, [clearWorkspace, refreshSession]);
 
   const login = async (username: string, password: string): Promise<SessionData> => {
     // If we don't have a session/CSRF token yet, bootstrap it first
@@ -52,6 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await refreshSession();
     }
     const data = await authApi.login(username, password);
+    clearWorkspace();
     setSession(data);
     if (data.csrfToken) {
       setCsrfToken(data.csrfToken);
@@ -62,9 +71,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async (): Promise<void> => {
     try {
       await authApi.logout();
-    } finally {
+    } catch (error) {
       await refreshSession();
+      throw error;
     }
+    clearWorkspace();
+    await refreshSession();
   };
 
   return (

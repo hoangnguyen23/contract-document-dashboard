@@ -1,4 +1,4 @@
-import type { BlockedAction, Contact, MandatoryCheck, PageResponse, Terms } from './business';
+import type { BlockedAction, Contact, MandatoryCheck, PageResponse, DossierRevision } from './business';
 
 // ─── Approval Step & Round ───────────────────────────────────────────────────
 
@@ -86,30 +86,37 @@ export type RoundCommand =
 
 export interface DossierRoundSnapshot {
   targetKind: 'DOSSIER';
-  revision: {
-    id: string;
-    number: number;
-    terms: Terms;
-    representation: unknown;
-    contact: Contact;
-    documents: unknown[];
-    contributorIds: string[];
-    factsHash: string;
-    evidenceHash: string;
-    evaluation: unknown;
-    submittedAt: string;
-    externalAccountReference: string;
-  };
+  revision: DossierRevision;
 }
 
 export interface ChangeRoundSnapshot {
   targetKind: 'CHANGE';
-  revision: unknown;
+  revision: Omit<DossierRevision, 'terms' | 'contact' | 'externalAccountReference'> & {
+    contractId: string;
+    consolidatedTerms: DossierRevision['terms'];
+    baseContractVersionId: string;
+    expectedScheduleVersion: number;
+    effectiveOn: string;
+    target: unknown;
+    reason: string;
+  };
 }
 
 export interface ControlRoundSnapshot {
   targetKind: 'CONTROL_REQUEST';
-  revision: unknown;
+  revision: {
+    id: string;
+    contractId: string;
+    kind: 'ACTIVATE' | 'SUSPEND' | 'RESUME' | 'TERMINATE' | 'STOP';
+    effectOn: string;
+    evidenceFileIds: string[];
+    reason: string;
+    noticeId: string | null;
+    urgent: boolean;
+    requesterId: string | null;
+    contributorIds: string[];
+    submittedAt: string;
+  };
 }
 
 export type RoundSnapshot = DossierRoundSnapshot | ChangeRoundSnapshot | ControlRoundSnapshot;
@@ -156,7 +163,11 @@ export interface Notice {
   artifactHash: string | null;
   artifactJobId: string | null;
   recipientSnapshotHash: string | null;
-  ackCandidate: unknown | null;
+  ackCandidate: {
+    id:string; noticeId:string; artifactHash:string; recipientSnapshotHash:string;
+    acknowledgedAt:string; evidenceFileIds:string[]; basis:string; recordedBy:string;
+    verificationStatus:'PENDING'|'VERIFIED'|'RETURNED';
+  } | null;
 }
 
 export type NoticePage = PageResponse<Notice>;

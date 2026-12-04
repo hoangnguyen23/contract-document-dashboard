@@ -16,6 +16,11 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
+const labels: Record<string,string> = {
+  DRAFT:'Bản nháp', IN_REVIEW:'Đang duyệt', RETURNED:'Chờ bổ sung', APPROVED:'Đã duyệt',
+  COMPLETED:'Hoàn tất', REJECTED:'Từ chối', CANCELLED:'Đã hủy',
+};
+
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
 
@@ -39,7 +44,7 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">Bảng điều hành</span>
           </div>
           <h2 className="text-2xl font-bold text-white tracking-tight">
-            Xin chào, {user?.fullName || user?.username}!
+            Xin chào, {user?.displayName || user?.username}!
           </h2>
           <p className="text-sm text-slate-400">
             Dữ liệu vận hành hồ sơ và hợp đồng được trích xuất trực tiếp từ Backend.
@@ -165,14 +170,14 @@ export const DashboardPage: React.FC = () => {
                 Phân bổ Trạng thái Hồ sơ thu hộ (Dossiers)
               </h3>
             </div>
-            <span className="text-xs text-slate-400">Thời điểm: {metrics?.asOf ? new Date(metrics.asOf).toLocaleTimeString('vi-VN') : '--'}</span>
+            <span className="text-xs text-slate-400">Thời điểm: {metrics?.asOf ? new Date(metrics.asOf).toLocaleString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : '--'}</span>
           </CardHeader>
           <CardContent className="p-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {metrics?.dossiersByState?.map((st) => (
                 <div key={st.state} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    {st.state}
+                    {labels[st.state] ?? st.state}
                   </span>
                   <p className="text-2xl font-extrabold text-slate-900 dark:text-white">{st.count}</p>
                 </div>

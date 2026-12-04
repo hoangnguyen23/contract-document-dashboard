@@ -7,6 +7,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import React, { Suspense, lazy } from 'react';
 
 // Lazy-load all page components for code splitting
+const PoliciesPage = lazy(() => import('./features/policies/PoliciesPage').then(m => ({ default: m.PoliciesPage })));
 const DashboardPage   = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const ContractsPage   = lazy(() => import('./features/contracts/ContractsPage').then(m => ({ default: m.ContractsPage })));
 const DossiersPage    = lazy(() => import('./features/dossiers/DossiersPage').then(m => ({ default: m.DossiersPage })));
@@ -68,7 +69,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppRoutes() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const home = user?.roles.length && user.roles.every(role => role === 'POLICY_AUTHOR' || role === 'POLICY_REVIEWER') ? '/policies' : '/dashboard';
 
   if (isLoading) {
     return (
@@ -88,7 +90,7 @@ function AppRoutes() {
     <Routes>
       <Route
         path="/login"
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+        element={isAuthenticated ? <Navigate to={home} replace /> : <LoginPage />}
       />
 
       <Route
@@ -99,8 +101,9 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard"  element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>} />
+        <Route index element={<Navigate to={home} replace />} />
+        <Route path="policies" element={<Suspense fallback={<PageLoader />}><PoliciesPage /></Suspense>} />
+        <Route path="dashboard"   element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>} />
         <Route path="contracts"  element={<Suspense fallback={<PageLoader />}><ContractsPage /></Suspense>} />
         <Route path="dossiers"   element={<Suspense fallback={<PageLoader />}><DossiersPage /></Suspense>} />
         <Route path="documents"  element={<Suspense fallback={<PageLoader />}><DocumentsPage /></Suspense>} />

@@ -39,8 +39,8 @@ export const LoginPage: React.FC = () => {
     try {
       await login(data.username, data.password);
     } catch (err: unknown) {
-      const error = err as { message?: string; code?: string };
-      setErrorMessage(error.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.');
+      const error = err as { detail?: string; message?: string; code?: string };
+      setErrorMessage(error.detail || error.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.');
     } finally {
       setIsLoading(false);
     }
@@ -59,8 +59,8 @@ export const LoginPage: React.FC = () => {
     try {
       await login(username, demoPassword);
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      setErrorMessage(error.message || 'Đăng nhập tài khoản demo không thành công.');
+      const error = err as { detail?: string; message?: string };
+      setErrorMessage(error.detail || error.message || 'Đăng nhập tài khoản demo không thành công.');
     } finally {
       setIsLoading(false);
     }
@@ -118,54 +118,24 @@ export const LoginPage: React.FC = () => {
               </Button>
             </form>
 
-            {/* Demo Quick Select */}
-            <div className="pt-4 border-t border-slate-800 space-y-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Tài khoản Demo có sẵn (Seed Data):</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setDemoCredentials('demo.admin')}
-                  className="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/60 text-left transition-colors"
-                >
-                  <span className="font-semibold block text-indigo-400">demo.admin</span>
-                  <span className="text-[11px] text-slate-400">Quản trị viên (Admin)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDemoCredentials('demo.maker')}
-                  className="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/60 text-left transition-colors"
-                >
-                  <span className="font-semibold block text-indigo-400">demo.maker</span>
-                  <span className="text-[11px] text-slate-400">Chuyên viên lập (Maker)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDemoCredentials('demo.checker')}
-                  className="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/60 text-left transition-colors"
-                >
-                  <span className="font-semibold block text-indigo-400">demo.checker</span>
-                  <span className="text-[11px] text-slate-400">Kiểm soát viên (Checker)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDemoCredentials('demo.auditor')}
-                  className="px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/60 text-left transition-colors"
-                >
-                  <span className="font-semibold block text-indigo-400">demo.auditor</span>
-                  <span className="text-[11px] text-slate-400">Kiểm toán viên (Auditor)</span>
-                </button>
-              </div>
-
-              <div className="p-3 bg-slate-950/60 rounded-lg border border-slate-800/80 text-[11px] text-slate-400 flex items-start gap-2">
-                <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                <span>
-                  Mật khẩu demo được sinh ngẫu nhiên và bảo mật tại biến <code className="text-slate-300">CG_DEMO_PASSWORD</code> trong file <code className="text-slate-300">.env</code>.
-                </span>
-              </div>
-            </div>
+            {import.meta.env.DEV && import.meta.env.VITE_DEMO_PASSWORD && (
+              <section className="pt-4 border-t border-slate-800 space-y-3">
+                <h2 className="flex gap-2 items-center text-sm"><KeyRound size={16} />Tài khoản mô phỏng</h2>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {Object.entries({
+                    maker: 'Lập hồ sơ', checker: 'Kiểm soát L1', manager: 'Phê duyệt L2',
+                    policyauthor: 'Soạn chính sách', policyreviewer: 'Duyệt chính sách',
+                    admin: 'Quản trị', auditor: 'Kiểm toán', dataofficer: 'Quản trị dữ liệu',
+                  }).map(([id, label]) => (
+                    <button key={id} type="button" disabled={isLoading} onClick={() => void setDemoCredentials('demo.' + id)}
+                      className="p-2 rounded-lg bg-slate-800 text-left hover:bg-slate-700">
+                      <span className="font-semibold block text-indigo-300">{label}</span>demo.{id}
+                    </button>
+                  ))}
+                </div>
+                <p className="flex gap-2 text-xs text-slate-400"><Info size={16} />Chỉ dùng với dữ liệu mô phỏng.</p>
+              </section>
+            )}
           </CardContent>
         </Card>
       </div>

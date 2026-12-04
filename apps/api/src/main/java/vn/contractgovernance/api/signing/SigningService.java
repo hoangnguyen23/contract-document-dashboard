@@ -14,7 +14,7 @@ import vn.contractgovernance.api.files.*;
 import vn.contractgovernance.api.identity.UserDirectory;
 import vn.contractgovernance.api.shared.*;
 
-/** Original CONTRACT adapter. CHANGE is deliberately unavailable until its real source adapter exists. */
+/** Original contract signing and dispatch to the amendment signing adapter. */
 @Service
 public class SigningService {
     private final org.springframework.beans.factory.ObjectProvider<vn.contractgovernance.api.change.ChangeSigning> changes;
@@ -80,9 +80,7 @@ public class SigningService {
                     var contract=lifecycle.lock(contractId);
                     maker(contractId,actor);
                     customers.requireAssignedMaker(SigningEvidence.uuid(contract.body(),"relationshipId"),actor);
-                    if (!contract.body().path("state").asString().equals("PREPARED")) {
-                        throw ApiException.of("STATE_CONFLICT","Chỉ tạo packet cho hợp đồng PREPARED.");
-                    }
+                    ContractLifecycle.requireSigningOpen(contract.body());
                     evidence.requireMaterial(contract);
                     evidence.authority(request);
                     evidence.artifactAndCopies(contract,request,actor);
@@ -92,7 +90,8 @@ public class SigningService {
                     if (ids.size()>50) throw ApiException.validation("/contributorIds","Nguồn vượt quá 50 người đóng góp.");
                     var manifest=evidence.manifest(contract,evidence.packetFiles(request),actor);
                     historical.retain(contract.id(),evidence.packetFiles(request));
-                    var body=(ObjectNode)request.deepCopy();
+                    var input=json.nfc(request);
+                    var body=(ObjectNode)input.deepCopy();
                     var now=JsonSupport.timestamp(clock.instant());
                     body.put("createdAt",now).put("updatedAt",now).put("branchId",contract.branchId().toString())
                             .put("verificationStatus","PENDING");
@@ -102,7 +101,7 @@ public class SigningService {
                     var packet=store.create("SigningPacket",UUID.randomUUID(),contract.branchId(),body);
                     schemas.validateSchema("SigningPacket",packet.body());
                     store.jdbc().update("insert into cg_signing_input(packet_id,contract_id,input,input_hash,file_manifest,submitted_by,created_at) values(?,?,?::jsonb,?,?::jsonb,?,?)",
-                            packet.id(),contract.id(),json.stringify(json.nfc(request)),json.hash(request),json.stringify(manifest),actor.id(),Timestamp.from(clock.instant()));
+                            packet.id(),contract.id(),json.stringify(input),json.hash(input),json.stringify(manifest),actor.id(),Timestamp.from(clock.instant()));
                     var contractBody=(ObjectNode)contract.body().deepCopy();
                     contractBody.put("signingPacketId",packet.id().toString());
                     lifecycle.save(contract,contractBody,actor,"SIGN","Immutable reported signing evidence; pending independent verification");
@@ -125,9 +124,7 @@ public class SigningService {
                             || !packet.body().path("verificationStatus").asString().equals("PENDING")) {
                         throw ApiException.of("STATE_CONFLICT","Packet không còn PENDING.");
                     }
-                    if (!contract.body().path("state").asString().equals("PREPARED")) {
-                        throw ApiException.of("STATE_CONFLICT","Contract không còn PREPARED.");
-                    }
+                    requireCurrentPacket(contract.body(), packet.body());
                     var body=(ObjectNode)packet.body().deepCopy();
                     if (request.path("action").asString().equals("VERIFY_SIGNING")) {
                         var verifiedAt=verify(contract,packet,request,actor);
@@ -144,10 +141,17 @@ public class SigningService {
                 });
     }
 
+    private static void requireCurrentPacket(JsonNode contract, JsonNode packet) {
+        if (!contract.path("state").asString().equals("PREPARED")
+                || !contract.path("signingPacketId").equals(packet.path("id"))) {
+            throw ApiException.of("STATE_CONFLICT", "Hồ sơ ký không còn là bản hiện tại của hợp đồng chờ ký.");
+        }
+    }
+
     private Instant verify(EntityStore.Entity contract, EntityStore.Entity packet, JsonNode request, Actor actor) {
         var start=calendar.startOfDay(LocalDate.parse(contract.body().path("approvedTerms").path("startOn").asString()));
         if (!clock.instant().isBefore(start)) throw ApiException.of("LATE_SIGNING","Readiness phải được server xác minh trước startOn 00:00 Việt Nam.");
-        if (ContractLifecycle.unresolvedRisk(contract.body())) throw ApiException.of("READINESS_BLOCKED","Còn readiness risk chưa giải quyết.");
+        ContractLifecycle.requireSigningOpen(contract.body());
         lifecycle.pendingChangeGuard(contract);
         evidence.requireMaterial(contract);
         lifecycle.verifyFrozenPacket(contract,packet.body());
@@ -205,11 +209,11 @@ public class SigningService {
                 try {
                     checker(SigningEvidence.uuid(body,"id"),actor);
                     var contract=contractForPacket(SigningEvidence.uuid(body,"id"),actor);
-                    if (!contract.body().path("state").asString().equals("PREPARED")) throw ApiException.of("STATE_CONFLICT","Contract không còn PREPARED.");
+                    requireCurrentPacket(contract.body(), body);
                     if (action.equals("VERIFY_SIGNING")) {
                         if (!clock.instant().isBefore(calendar.startOfDay(LocalDate.parse(contract.body().path("approvedTerms").path("startOn").asString()))))
                             throw ApiException.of("LATE_SIGNING","Xác minh ban đầu đã trễ hạn.");
-                        if (ContractLifecycle.unresolvedRisk(contract.body())) throw ApiException.of("READINESS_BLOCKED","Còn risk chưa giải quyết.");
+                        ContractLifecycle.requireSigningOpen(contract.body());
                         if (!evidence.materialUnchanged(contract,false)) throw ApiException.of("READINESS_BLOCKED","Material source thay đổi; cần hồ sơ mới.");
                     }
                     actions.add(action);

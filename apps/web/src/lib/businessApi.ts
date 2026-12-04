@@ -4,13 +4,12 @@ import type {
   Contract,
   ContractPage,
   ContractCommand,
-  ContractVersion,
+  ContractVersion, PageResponse,
   Dossier,
   DossierPage,
   DossierCreate,
   DossierUpdate,
   DossierCommand,
-  DossierCommandSubmit,
   StoredFile,
   FilePage,
   Relationship,
@@ -49,50 +48,23 @@ export const dossierApi = {
     return res.data;
   },
 
-  create: async (data: DossierCreate): Promise<Dossier> => {
-    const res = await apiClient.post<Dossier>('/api/v1/dossiers', data);
+  create: async (data: DossierCreate, key: string): Promise<Dossier> => {
+    const res = await apiClient.post<Dossier>('/api/v1/dossiers', data, {
+      headers: { 'Idempotency-Key': key },
+    });
     return res.data;
   },
 
-  update: async (id: string, data: DossierUpdate): Promise<Dossier> => {
-    const res = await apiClient.put<Dossier>(`/api/v1/dossiers/${id}`, data);
+  update: async (draft: Dossier, data: DossierUpdate, key: string): Promise<Dossier> => {
+    const res = await apiClient.put<Dossier>(`/api/v1/dossiers/${draft.id}`, data, {
+      headers: { 'If-Match': `"r-${draft.version}"`, 'Idempotency-Key': key },
+    });
     return res.data;
   },
 
-  command: async (id: string, cmd: DossierCommand): Promise<Dossier> => {
-    const res = await apiClient.post<Dossier>(`/api/v1/dossiers/${id}/commands`, cmd);
-    return res.data;
-  },
-
-  submit: async (
-    id: string,
-    submitData: Omit<DossierCommandSubmit, 'action'>
-  ): Promise<Dossier> => {
-    return dossierApi.command(id, {
-      action: 'SUBMIT',
-      ...submitData,
-    });
-  },
-
-  withdraw: async (id: string, reason: string): Promise<Dossier> => {
-    return dossierApi.command(id, {
-      action: 'WITHDRAW',
-      reason,
-    });
-  },
-
-  cancel: async (id: string, reason: string): Promise<Dossier> => {
-    return dossierApi.command(id, {
-      action: 'CANCEL',
-      reason,
-    });
-  },
-
-  clone: async (id: string, relationshipId: string, reason: string): Promise<Dossier> => {
-    const res = await apiClient.post<Dossier>(`/api/v1/dossiers/${id}/commands`, {
-      action: 'CLONE',
-      relationshipId,
-      reason,
+  command: async (draft: Dossier, cmd: DossierCommand, key: string): Promise<Dossier> => {
+    const res = await apiClient.post<Dossier>(`/api/v1/dossiers/${draft.id}/commands`, cmd, {
+      headers: { 'If-Match': `"r-${draft.version}"`, 'Idempotency-Key': key },
     });
     return res.data;
   },
@@ -109,48 +81,16 @@ export const contractApi = {
     return res.data;
   },
 
-  getVersions: async (id: string): Promise<ContractVersion[]> => {
-    const res = await apiClient.get<ContractVersion[]>(`/api/v1/contracts/${id}/versions`);
+  getVersions: async (id: string): Promise<PageResponse<ContractVersion>> => {
+    const res = await apiClient.get<PageResponse<ContractVersion>>(`/api/v1/contracts/${id}/versions`);
     return res.data;
   },
 
-  command: async (id: string, cmd: ContractCommand): Promise<Contract> => {
-    const res = await apiClient.post<Contract>(`/api/v1/contracts/${id}/commands`, cmd);
+  command: async (contract: Contract, cmd: ContractCommand, key: string): Promise<Contract> => {
+    const res = await apiClient.post<Contract>(`/api/v1/contracts/${contract.id}/commands`, cmd, {
+      headers: { 'If-Match': `"r-${contract.version}"`, 'Idempotency-Key': key },
+    });
     return res.data;
-  },
-
-  holdReadiness: async (id: string, reason: string, evidenceIds: string[]): Promise<Contract> => {
-    return contractApi.command(id, {
-      action: 'HOLD_READINESS',
-      reason,
-      evidenceIds,
-    });
-  },
-
-  releaseReadiness: async (
-    id: string,
-    riskId: string,
-    basis: string,
-    evidenceIds: string[]
-  ): Promise<Contract> => {
-    return contractApi.command(id, {
-      action: 'RELEASE_READINESS',
-      riskId,
-      basis,
-      evidenceIds,
-    });
-  },
-
-  cancel: async (
-    id: string,
-    reason: string,
-    cancellationEvidenceFileIds: string[] = []
-  ): Promise<Contract> => {
-    return contractApi.command(id, {
-      action: 'CANCEL',
-      reason,
-      cancellationEvidenceFileIds,
-    });
   },
 };
 
@@ -180,7 +120,8 @@ export const fileApi = {
       | 'CONTROL_EVIDENCE'
       | 'DATA_BASIS',
     targetKind: string,
-    targetId: string
+    targetId: string,
+    key?: string
   ): Promise<StoredFile> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -192,6 +133,7 @@ export const fileApi = {
     const res = await apiClient.post<StoredFile>('/api/v1/files', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
+        ...(key && { 'Idempotency-Key': key }),
       },
     });
     return res.data;
