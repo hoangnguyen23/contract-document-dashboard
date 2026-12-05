@@ -4,6 +4,59 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased font-sans;
+    @apply bg-slate-50 text-slate-900 antialiased font-sans dark:bg-slate-950 dark:text-slate-100;
+  }
+}
+
+@media (max-width: 639px), (min-width: 768px) and (max-width: 1023px) {
+  .record-table,
+  .record-table tbody,
+  .record-table tr,
+  .record-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .record-table thead {
+    @apply sr-only;
+  }
+
+  .record-table tr {
+    padding: 0.75rem;
+  }
+
+  .record-table td[data-label] {
+    display: flow-root;
+    padding: 0.35rem 0;
+    text-align: right;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .record-table td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    width: 38%;
+    padding-right: 0.5rem;
+    text-align: left;
+    @apply font-sans font-medium text-slate-600 dark:text-slate-400;
+  }
+
+  .record-table td[data-label] > svg {
+    display: none;
+  }
+
+  .record-table td button {
+    min-height: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 850px) {
+  .branch-navigation {
+    gap: 10px;
+    padding-block: 10px;
+  }
+  .branch-navigation a {
+    padding-block: 6px;
   }
 }

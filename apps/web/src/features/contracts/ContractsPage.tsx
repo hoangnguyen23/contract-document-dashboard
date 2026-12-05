@@ -227,7 +227,6 @@ export const ContractsPage: React.FC = () => {
             size="sm"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-indigo-400' : ''}`} />
             <span>Làm mới</span>
@@ -277,7 +276,7 @@ export const ContractsPage: React.FC = () => {
       {/* Contracts Table */}
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="record-table w-full text-left text-xs">
             <thead className="bg-slate-100/75 dark:bg-slate-800/60 uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-3 px-4">Mã Hợp đồng</th>
@@ -314,21 +313,21 @@ export const ContractsPage: React.FC = () => {
                     key={c.id}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="py-3.5 px-4 font-mono font-semibold text-indigo-400">
+                    <td data-label="Mã Hợp đồng" className="py-3.5 px-4 font-mono font-semibold text-indigo-700 dark:text-indigo-400">
                       {c.id.slice(0, 8)}...
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-300">
+                    <td data-label="Mã Hồ sơ gốc" className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300">
                       {c.dossierId ? `${c.dossierId.slice(0, 8)}...` : '--'}
                     </td>
-                    <td className="py-3.5 px-4">{getStatusBadge(c.state)}</td>
-                    <td className="py-3.5 px-4">{getReadinessBadge(c.readiness)}</td>
-                    <td className="py-3.5 px-4 font-mono text-slate-300">
+                    <td data-label="Trạng thái" className="py-3.5 px-4">{getStatusBadge(c.state)}</td>
+                    <td data-label="Độ sẵn sàng (Readiness)" className="py-3.5 px-4">{getReadinessBadge(c.readiness)}</td>
+                    <td data-label="Dịch vụ" className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300">
                       {c.serviceState}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-400">
+                    <td data-label="Ngày tạo" className="py-3.5 px-4 text-slate-600 dark:text-slate-400">
                       {c.createdAt ? new Date(c.createdAt).toLocaleDateString('vi-VN') : '--'}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td data-label="Thao tác" className="py-3.5 px-4 text-right">
                       <Button
                         variant="ghost"
                         size="sm"

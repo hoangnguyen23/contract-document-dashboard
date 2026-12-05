@@ -34,6 +34,20 @@ function normalise(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 }
 
+function matchWorkQuestion(input: string): WorkIntent | undefined {
+  if (/\b(khong|chua qua han|ngoai tru)\b/.test(input)) return;
+  const late = /\b(qua han|tre han|qua thoi han)\b/.test(input);
+  const matches: WorkIntent[] = [];
+  if (late && /\b(duyet|tham dinh)\b/.test(input)) matches.push('overdue-reviews');
+  if (late && /\bnghia vu\b/.test(input)) matches.push('overdue-obligations');
+  if (/\bhop dong\b/.test(input) && /\bsap het (han|hieu luc)\b/.test(input) &&
+      (!/\d/.test(input) || /\b30 ngay\b/.test(input))) matches.push('expiring-contracts');
+  if (/\bthong bao\b/.test(input) && /\b(gui|phat)\b/.test(input) &&
+      /\b(loi|that bai)\b/.test(input)) matches.push('failed-notices');
+  if (/\bra soat\b/.test(input) && /\bhieu luc\b/.test(input)) matches.push('readiness-review');
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 function detailUrl(view: View, id: string) {
   const path = view.path === '/rounds' ? '/approvals' : view.path;
   return `${path}?${new URLSearchParams({ id })}`;
@@ -86,7 +100,7 @@ export function WorkInbox({ scope, serverTime }: { scope: string; serverTime?: s
     const option = views.find(candidate => [candidate.label, candidate.short].some(label => normalise(label) === input));
     if (option) { select(option); return; }
     if (!aiEnabled || typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') {
-      setDraft({ key, text: question, result: 'unsupported' });
+      setDraft({ key, text: question, result: matchWorkQuestion(input) ?? 'unsupported' });
       return;
     }
     const id = ++requestId.current;
@@ -112,7 +126,7 @@ export function WorkInbox({ scope, serverTime }: { scope: string; serverTime?: s
       const reply = message.data;
       if (reply?.id !== id) return;
       if (reply.kind === 'suggestion' && views.some(candidate => candidate.id === reply.intent)) finish(reply.intent);
-      else finish(reply.kind === 'unsupported' ? 'unsupported' : 'error');
+      else finish(reply.kind === 'unsupported' ? matchWorkQuestion(input) ?? 'unsupported' : 'error');
     };
     timeout.current = window.setTimeout(() => finish('error'), 120_000);
     classifier.postMessage({ id, question } satisfies IntentRequest);

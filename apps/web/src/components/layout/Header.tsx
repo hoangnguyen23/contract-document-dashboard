@@ -1,16 +1,18 @@
+import { useLocation } from 'react-router-dom';
+import { pageTitles } from './pageTitles';
 import React from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { LogOut, Shield, ChevronRight, Menu } from 'lucide-react';
+import { LogOut, Shield, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/context/ToastContext';
 import { WorkAlerts } from '@/features/work-inbox/WorkAlerts';
 
 interface HeaderProps {
-  breadcrumbs?: { label: string; href?: string }[];
   onMenuClick?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ breadcrumbs = [{ label: 'Trang chủ' }], onMenuClick }) => {
+export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
+  const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const { showApiError } = useToast();
 
@@ -27,17 +29,9 @@ export const Header: React.FC<HeaderProps> = ({ breadcrumbs = [{ label: 'Trang c
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          {breadcrumbs.map((crumb, idx) => (
-            <React.Fragment key={idx}>
-              {idx > 0 && <ChevronRight className="w-4 h-4 text-slate-400" />}
-              <span className={idx === breadcrumbs.length - 1 ? 'font-semibold text-slate-900 dark:text-white' : 'hover:text-slate-700'}>
-                {crumb.label}
-              </span>
-            </React.Fragment>
-          ))}
-        </div>
+        <span aria-current="page" className="font-semibold text-sm text-slate-800 dark:text-slate-100">
+          {pageTitles[pathname.replace(/\/$/, '')] ?? 'Trang chủ'}
+        </span>
       </div>
 
       {/* Right Controls */}

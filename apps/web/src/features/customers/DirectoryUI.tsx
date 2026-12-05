@@ -79,7 +79,7 @@ export function DirectoryList<T extends DirectoryRecord>({
       {query.data?.items.length === 0 && <p>Không có bản ghi phù hợp.</p>}
       {!!query.data?.items.length && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="record-table w-full text-left text-sm">
             <thead>
               <tr>
                 {labels.map((label) => (
@@ -93,7 +93,7 @@ export function DirectoryList<T extends DirectoryRecord>({
               {query.data.items.map((item) => (
                 <tr key={item.id} className="border-t border-slate-200 dark:border-slate-700">
                   {row(item).map((cell, index) => (
-                    <td key={index} className="p-2 align-top">
+                    <td key={index} data-label={labels[index]} className="p-2 align-top">
                       {index === 0 ? (
                         <button
                           type="button"

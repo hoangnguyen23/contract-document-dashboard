@@ -78,21 +78,17 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
               <button
                 type="button"
                 disabled
-                className={`${baseStyle} bg-slate-800/60 border border-slate-800 text-slate-500 cursor-not-allowed opacity-60 ${className}`}
+                className={`${baseStyle} bg-slate-800/60 border border-slate-800 text-slate-300 cursor-not-allowed ${className}`}
                 {...rest}
               >
                 {children}
                 <AlertCircle className="w-3 h-3 text-amber-500/80" />
               </button>
 
-              {/* Blocked tooltip */}
               {blocker && (
-                <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col p-2 bg-slate-950 border border-slate-800 rounded-lg shadow-xl text-[10px] text-slate-300 w-56 z-50 pointer-events-none">
-                  <span className="font-semibold text-amber-400 uppercase tracking-wider mb-0.5">
-                    Đang bị chặn ({blocker.code})
-                  </span>
-                  <span className="leading-tight">{blocker.reason}</span>
-                </div>
+                <p className="mt-1 max-w-sm break-words text-xs leading-5 text-amber-300">
+                  {blocker.reason}
+                </p>
               )}
             </div>
           );

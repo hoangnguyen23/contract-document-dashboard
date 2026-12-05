@@ -1,5 +1,6 @@
+import { dateCaption } from './dateCaption';
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/context/ToastContext';
 import { dossierApi, fileApi } from '@/lib/businessApi';
@@ -14,6 +15,13 @@ const purposes = {
   REPRESENTATION_BASIS: 'Căn cứ đại diện',
   SERVICE_TERMS: 'Điều khoản dịch vụ',
   IDENTITY_IMAGE: 'Giấy tờ định danh',
+};
+const scanLabels: Record<StoredFile['state'], string> = {
+  SCANNING: 'Đang quét',
+  CLEAN: 'Đã quét sạch',
+  INFECTED: 'Phát hiện mã độc',
+  DISPOSED: 'Đã loại bỏ',
+  SCAN_FAILED: 'Quét thất bại',
 };
 type Purpose = keyof typeof purposes;
 async function filesFor(id: string, signal: AbortSignal) {
@@ -53,6 +61,8 @@ export function DraftDocuments({
   const [purpose, setPurpose] = useState<Purpose>('SERVICE_APPLICATION');
   const [file, setFile] = useState<File>();
   const [uploadKey, setUploadKey] = useState('');
+  const [editVersion, setEditVersion] = useState(draft.version);
+  const [versionWarning, setVersionWarning] = useState('');
   const intent = useIntentKey();
   const files = useQuery({
     queryKey: ['draft-files', draft.id],
@@ -63,21 +73,36 @@ export function DraftDocuments({
   });
   const upload = useMutation({
     mutationFn: () => fileApi.upload(file!, draft.branchId, purpose, 'DOSSIER', draft.id, uploadKey),
-    onSuccess: (receipt) => {
+    mutationKey: ['draft-upload', draft.id],
+    onSuccess: async () => {
+      onDirty(true);
       setFile(undefined);
       setUploadKey('');
       void files.refetch();
       void client.invalidateQueries({ queryKey: ['files-list'] });
-      success(
-        'Đã nhận tệp',
-        receipt.filename + ' · ' + receipt.state + '. Chỉ gắn vào hồ sơ sau khi quét sạch.'
-      );
+      void client.invalidateQueries({queryKey: ['dossiers-list']});
+      void client.invalidateQueries({queryKey: ['linked-dossier', draft.id]});
+      // An upload records the contributor and advances the dossier once.
+      // Keep form edits, but never adopt a version containing another writer's changes.
+      const current = await dossierApi.getById(draft.id).catch(() => null);
+      if (!current) {
+        setVersionWarning('Đã nhận tệp. Chưa tải được phiên bản hồ sơ mới. Hãy mở lại hồ sơ trước khi lưu.');
+        return;
+      }
+      if (current.version === editVersion + 1 && current.state === draft.state &&
+          current.allowedActions.includes('UPDATE') &&
+          (['terms', 'documents', 'representation', 'externalAccountReference'] as const)
+            .every(key => hashKey([current[key]]) === hashKey([draft[key]]))) {
+        setEditVersion(current.version);
+      } else {
+        setVersionWarning('Hồ sơ đã thay đổi trong lúc tải tệp. Hãy ghi lại các chỉnh sửa rồi mở lại hồ sơ để đối chiếu.');
+      }
     },
     onError: (e) => showApiError(e),
   });
   const save = useMutation({
     mutationFn: (body: DossierUpdate) =>
-      dossierApi.update(draft, body, intent.keyFor(draft.id, draft.version, body)),
+      dossierApi.update({...draft, version: editVersion}, body, intent.keyFor(draft.id, editVersion, body)),
     onSuccess: (next) => {
       onSaved(next);
       success('Đã lưu hồ sơ', 'Phiên bản ' + next.version);
@@ -89,14 +114,15 @@ export function DraftDocuments({
     if (!checked && link.fileId === source) setSource(null);
     onDirty(true);
   }
-  const busy = save.isPending || upload.isPending;
+  const busy = save.isPending || upload.isPending || !!versionWarning;
   return (
-    <section className="space-y-3 rounded-xl bg-slate-950 p-4 text-xs text-slate-200">
+    <section className="space-y-3 rounded-xl bg-slate-950 [color-scheme:dark] p-4 text-xs text-slate-200">
       <h3 className="text-sm font-semibold">Bổ sung bản nháp</h3>
       <p>
         Chọn loại tài liệu trước khi tải. Sau khi quét sạch, đánh dấu các tệp cần lưu và chọn một căn cứ
         đại diện.
       </p>
+      {versionWarning && <p role="alert" className="text-amber-300">{versionWarning}</p>}
       <fieldset disabled={busy} className="space-y-3">
         <label className="block">
           Loại tài liệu
@@ -145,7 +171,7 @@ export function DraftDocuments({
         {files.data?.map((f) => {
           const linked = links.some((l) => l.fileId === f.id);
           return (
-            <div className="rounded-lg bg-slate-800 p-3 break-all space-y-2" key={f.id}>
+            <div className="rounded-lg bg-slate-800 p-3 [overflow-wrap:anywhere] space-y-2" key={f.id}>
               <label className="block">
                 <input
                   type="checkbox"
@@ -155,7 +181,7 @@ export function DraftDocuments({
                     toggle({ fileId: f.id, purpose: f.purpose as Purpose }, e.target.checked)
                   }
                 />{' '}
-                {f.filename} · {purposes[f.purpose as Purpose]} · {f.state}
+                {f.filename} · {purposes[f.purpose as Purpose]} · {scanLabels[f.state]}
               </label>
               {linked && f.purpose === 'REPRESENTATION_BASIS' && (
                 <label className="block">
@@ -229,52 +255,34 @@ export function DraftDocuments({
               <option value="UNAGREED">Chưa thống nhất</option>
             </select>
           </label>
-          <label>
-            Ngày bắt đầu dịch vụ
-            <input
-              className={field}
-              type="date"
-              name="start"
-              required
-              defaultValue={draft.terms.startOn}
-            />
-          </label>
+          <DraftDate label="Ngày bắt đầu dịch vụ" name="start" initial={draft.terms.startOn} />
           {draft.terms.termKind === 'FIXED' && (
-            <label>
-              Ngày hết hạn (loại trừ)
-              <input
-                className={field}
-                type="date"
-                name="end"
-                required
-                defaultValue={draft.terms.endExclusive ?? ''}
-              />
-            </label>
+            <DraftDate label="Ngày hết hạn (loại trừ)" name="end" initial={draft.terms.endExclusive} />
           )}
-          <label>
-            Thẩm quyền từ ngày
-            <input
-              className={field}
-              type="date"
-              name="validFrom"
-              required
-              defaultValue={draft.representation.validFrom}
-            />
-          </label>
-          <label>
-            Hết thẩm quyền (loại trừ)
-            <input
-              className={field}
-              type="date"
-              name="validTo"
-              defaultValue={draft.representation.validTo ?? ''}
-            />
-          </label>
+          <DraftDate label="Thẩm quyền từ ngày" name="validFrom" initial={draft.representation.validFrom} />
+          <DraftDate label="Hết thẩm quyền (loại trừ)" name="validTo" initial={draft.representation.validTo} optional />
           <Button type="submit" size="sm" isLoading={save.isPending}>
             Lưu nháp · {links.length} tài liệu
           </Button>
         </fieldset>
       </form>
     </section>
+  );
+}
+
+function DraftDate({ label, name, initial, optional }: {
+  label: string;
+  name: string;
+  initial?: string | null;
+  optional?: boolean;
+}) {
+  const [date, setDate] = useState(initial ?? '');
+  return (
+    <label>
+      {label}
+      <input className={field} type="date" name={name} required={!optional}
+        defaultValue={initial ?? ''} onChange={(event) => setDate(event.currentTarget.value)} />
+      {date && <span className="mt-1 block text-slate-300">{dateCaption(date)}</span>}
+    </label>
   );
 }

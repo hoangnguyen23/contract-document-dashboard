@@ -1,4 +1,6 @@
+import { dateCaption } from './dateCaption';
 import { useSearchParams } from 'react-router-dom';
+import { usePermission } from '@/hooks/usePermission';
 import { usePages } from '@/hooks/usePages';
 import { CursorPager, ListError } from '@/components/common/CursorPager';
 import { useIntentKey } from '../approvals/useIntentKey';
@@ -7,7 +9,7 @@ import { collectChecks, sourceFiles, type Assessment } from '../approvals/assess
 import { DraftDocuments } from './DraftDocuments';
 import type { DossierCommand } from '@/types/business';
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dossierApi, relationshipApi, reviewerApi } from '@/lib/businessApi';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -42,11 +44,18 @@ import type {
 } from '@/types/business';
 
 export const DossiersPage: React.FC = () => {
+  const [params] = useSearchParams();
+  const state = params.get('state') ?? '';
+  const filter = ['DRAFT', 'IN_REVIEW', 'RETURNED', 'APPROVED', 'COMPLETED', 'REJECTED', 'CANCELLED'].includes(state) ? state : 'ALL';
+  return <DossierList key={JSON.stringify([filter, params.get('relationshipId')])} statusFilter={filter} />;
+};
+
+function DossierList({ statusFilter }: { statusFilter: string }) {
   const queryClient = useQueryClient();
   const { success, showApiError } = useToast();
 
+  const { canCreateDossier } = usePermission();
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedDossier, setSelectedDossier] = useState<Dossier | null>(null);
 
   // Modals
@@ -69,11 +78,7 @@ export const DossiersPage: React.FC = () => {
   const [pricingMode, setPricingMode] = useState<'NEGOTIATED_FIXED' | 'STANDARD_TARIFF'>('NEGOTIATED_FIXED');
   const [termKind, setTermKind] = useState<'FIXED' | 'OPEN_ENDED'>('FIXED');
   const [startOn, setStartOn] = useState('');
-  const [endExclusive, setEndExclusive] = useState(() => {
-    const nextYear = new Date();
-    nextYear.setFullYear(nextYear.getFullYear() + 1);
-    return nextYear.toISOString().slice(0, 10);
-  });
+  const [endExclusive, setEndExclusive] = useState('');
   const clauseVersion = pricingMode === 'STANDARD_TARIFF' ? 'TARIFF-ACK-7D-1' : 'NEGOTIATED-VA-1';
 
   // Representation fields
@@ -85,13 +90,17 @@ export const DossiersPage: React.FC = () => {
   const [repIssuerRef, setRepIssuerRef] = useState('');
 
   // Fetch list of dossiers
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const relationshipId = params.get('relationshipId');
   const dossierId = params.get('id') ?? '';
   const pages = usePages();
   const { data, isLoading, refetch, isFetching, error: listError } = useQuery({
-    queryKey: ['dossiers-list', relationshipId, pages.cursor],
-    queryFn: () => dossierApi.list({ ...(pages.cursor && {cursor:pages.cursor}), ...(relationshipId && {relationshipId}) }),
+    queryKey: ['dossiers-list', relationshipId, statusFilter, pages.cursor],
+    queryFn: () => dossierApi.list({
+      ...(pages.cursor && { cursor: pages.cursor }),
+      ...(relationshipId && { relationshipId }),
+      ...(statusFilter !== 'ALL' && { state: statusFilter }),
+    }),
   });
 
   // Fetch relationships for creation dropdown
@@ -113,10 +122,18 @@ export const DossiersPage: React.FC = () => {
 
   // ─── Mutations ─────────────────────────────────────────────────────────────
 
+  function refreshDossiers() {
+    void queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+    void queryClient.invalidateQueries({ queryKey: ['linked-dossier'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+  }
+
   const createIntent = useIntentKey();
   const commandIntent = useIntentKey();
+  const uploading = useIsMutating({ mutationKey: ['draft-upload', selectedDossier?.id] }) > 0;
   const [unsaved, setUnsaved] = useState(false);
   function closeDraft() {
+    if (uploading) return;
     if (unsaved && !window.confirm('Bỏ các thay đổi chưa lưu của bản nháp?')) return;
     setUnsaved(false);
     setSelectedDossier(null);
@@ -127,7 +144,7 @@ export const DossiersPage: React.FC = () => {
   const createMutation = useMutation({
     mutationFn: (dossierData: DossierCreate) => dossierApi.create(dossierData, createIntent.keyFor(dossierData)),
     onSuccess: (newDossier) => {
-      queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      refreshDossiers();
       createIntent.clear();
       setSelectedDossier(newDossier);
       setIsCreateModalOpen(false);
@@ -152,9 +169,8 @@ export const DossiersPage: React.FC = () => {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      refreshDossiers();
       void queryClient.invalidateQueries({queryKey:['rounds-list']});
-      void queryClient.invalidateQueries({queryKey:['dashboard-metrics']});
       setIsSubmitModalOpen(false);
       setSelectedDossier(null);
       success('Nộp hồ sơ thành công', 'Hồ sơ đã chuyển sang vòng thẩm định L1/L2');
@@ -168,7 +184,7 @@ export const DossiersPage: React.FC = () => {
       return send(selectedDossier, {action: 'WITHDRAW', reason: withdrawReason.trim()});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      refreshDossiers();
       setIsWithdrawModalOpen(false);
       setSelectedDossier(null);
       setWithdrawReason('');
@@ -183,7 +199,7 @@ export const DossiersPage: React.FC = () => {
       return send(selectedDossier, {action: 'CANCEL', reason: cancelReason.trim()});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      refreshDossiers();
       setIsCancelModalOpen(false);
       setSelectedDossier(null);
       setCancelReason('');
@@ -197,7 +213,7 @@ export const DossiersPage: React.FC = () => {
       send(dossier, {action:'CLONE', relationshipId:dossier.relationshipId, reason:'Nhân bản từ hồ sơ đã kết thúc'}),
     onSuccess: (cloned) => {
       commandIntent.clear();
-      queryClient.invalidateQueries({ queryKey: ['dossiers-list'] });
+      refreshDossiers();
       success('Nhân bản hồ sơ thành công', `Hồ sơ DRAFT mới: ${cloned.id.slice(0, 8)}...`);
     },
     onError: (err) => showApiError(err),
@@ -209,8 +225,7 @@ export const DossiersPage: React.FC = () => {
     const matchSearch =
       d.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       d.externalAccountReference?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchStatus = statusFilter === 'ALL' || d.state === statusFilter;
-    return matchSearch && matchStatus;
+    return matchSearch;
   });
 
   const getStatusBadge = (state: string) => {
@@ -236,7 +251,7 @@ export const DossiersPage: React.FC = () => {
 
   const handleCreateDraft = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedRelationshipId) {
+    if (!relData?.items.some(item => item.id === selectedRelationshipId)) {
       showApiError(new Error('Vui lòng chọn Quan hệ khách hàng (Relationship)'));
       return;
     }
@@ -290,10 +305,10 @@ export const DossiersPage: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <FolderGit2 className="w-5 h-5 text-indigo-500" />
-            <span>Hồ sơ Thu hộ Doanh nghiệp (Dossiers)</span>
+            <span>Hồ sơ thu hộ doanh nghiệp</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Khởi tạo hồ sơ thu hộ chuẩn B1.3.0, đính kèm chứng từ và nộp lên các vòng thẩm định L1/L2.
+            Theo dõi hồ sơ từ bản nháp đến quyết định phê duyệt.
           </p>
         </div>
 
@@ -303,16 +318,15 @@ export const DossiersPage: React.FC = () => {
             size="sm"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-indigo-400' : ''}`} />
             <span>Làm mới</span>
           </Button>
 
-          <Button
+          {canCreateDossier && <Button
             size="sm"
             onClick={() => {
-              setSelectedRelationshipId('');
+              setSelectedRelationshipId(relationshipId ?? '');
               setRefCode(''); setFeeVnd(''); setStartOn(''); setEndExclusive('');
               setFeePayer('BENEFICIARY'); setPricingMode('NEGOTIATED_FIXED'); setTermKind('FIXED');
               relations.first();
@@ -328,7 +342,7 @@ export const DossiersPage: React.FC = () => {
           >
             <Plus className="w-4 h-4" />
             <span>Lập hồ sơ mới</span>
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -349,7 +363,13 @@ export const DossiersPage: React.FC = () => {
           <Filter className="w-4 h-4 text-slate-400 shrink-0" />
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Trạng thái hồ sơ"
+            onChange={(e) => {
+              const next = new URLSearchParams(params);
+              if (e.target.value === 'ALL') next.delete('state');
+              else next.set('state', e.target.value);
+              setParams(next);
+            }}
             className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="ALL">Tất cả trạng thái</option>
@@ -357,6 +377,7 @@ export const DossiersPage: React.FC = () => {
             <option value="IN_REVIEW">Đang thẩm định (IN_REVIEW)</option>
             <option value="RETURNED">Yêu cầu bổ sung (RETURNED)</option>
             <option value="APPROVED">Đã duyệt (APPROVED)</option>
+            <option value="COMPLETED">Hoàn tất (COMPLETED)</option>
             <option value="REJECTED">Từ chối (REJECTED)</option>
             <option value="CANCELLED">Đã hủy (CANCELLED)</option>
           </select>
@@ -366,7 +387,7 @@ export const DossiersPage: React.FC = () => {
       {/* Table */}
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="record-table w-full text-left text-xs">
             <thead className="bg-slate-100/75 dark:bg-slate-800/60 uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-3 px-4">Mã Hồ sơ</th>
@@ -391,9 +412,10 @@ export const DossiersPage: React.FC = () => {
               ) : filteredDossiers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
-                    <p className="text-sm font-semibold">Chưa có hồ sơ thu hộ nào</p>
+                    <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Không có hồ sơ phù hợp</p>
                     <p className="text-xs text-slate-500 mt-1">
-                      Nhấn "Lập hồ sơ mới" để tạo hồ sơ thu hộ mẫu và nộp duyệt L1/L2.
+                      {searchTerm || statusFilter !== 'ALL' ? 'Thử đổi trạng thái hoặc xóa từ tìm kiếm.' :
+                        canCreateDossier ? 'Chọn “Lập hồ sơ mới” để bắt đầu.' : 'Hồ sơ trong phạm vi được cấp sẽ xuất hiện tại đây.'}
                     </p>
                   </td>
                 </tr>
@@ -403,28 +425,28 @@ export const DossiersPage: React.FC = () => {
                     key={d.id}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="py-3.5 px-4 font-mono font-semibold text-indigo-400">
+                    <td data-label="Mã Hồ sơ" className="py-3.5 px-4 font-mono font-semibold text-indigo-700 dark:text-indigo-400">
                       {d.id.slice(0, 8)}...
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-300">
+                    <td data-label="Mã TK Đối chiếu" className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300">
                       {d.externalAccountReference || '--'}
                     </td>
-                    <td className="py-3.5 px-4">{getStatusBadge(d.state)}</td>
-                    <td className="py-3.5 px-4 text-slate-300">
+                    <td data-label="Trạng thái" className="py-3.5 px-4">{getStatusBadge(d.state)}</td>
+                    <td data-label="Biểu phí / Kỳ hạn" className="py-3.5 px-4 text-slate-700 dark:text-slate-300">
                       <div className="font-semibold">
                         {parseInt(d.terms.feeVnd, 10).toLocaleString('vi-VN')} VND
                       </div>
-                      <div className="text-[10px] text-slate-400">{d.terms.pricingMode} · {d.terms.termKind}</div>
+                      <div className="text-xs text-slate-600 dark:text-slate-300">{d.terms.pricingMode === 'STANDARD_TARIFF' ? 'Biểu phí chuẩn' : 'Thỏa thuận cố định'} · {d.terms.termKind === 'FIXED' ? 'Có thời hạn' : 'Không kỳ hạn'}</div>
                     </td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-semibold">
+                    <td data-label="Tài liệu" className="py-3.5 px-4">
+                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-100 text-[11px] font-semibold">
                         {d.documents?.length || 0} tệp
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-400">
-                      {d.createdAt ? new Date(d.createdAt).toLocaleDateString('vi-VN') : '--'}
+                    <td data-label="Ngày lập" className="py-3.5 px-4 text-slate-600 dark:text-slate-400">
+                      {d.createdAt ? new Date(d.createdAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }) : '--'}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td data-label="Thao tác" className="py-3.5 px-4 text-right">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -446,14 +468,14 @@ export const DossiersPage: React.FC = () => {
 
       {/* ─── Create Modal (B1.3.0 Compliant) ────────────────────────────────── */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+        <div className="fixed !m-0 inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-label="Lập hồ sơ thu hộ" className="bg-slate-900 [&_input]:[color-scheme:light] dark:[&_input]:[color-scheme:dark] [&_label]:text-slate-300 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <FolderGit2 className="w-5 h-5 text-indigo-400" />
-                <h3 className="font-bold text-base text-white">Khởi tạo Hồ sơ thu hộ mới (Dossier Draft)</h3>
+                <h3 className="font-bold text-base text-white">Lập hồ sơ thu hộ</h3>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setIsCreateModalOpen(false)}>
+              <Button variant="ghost" size="sm" className="!text-slate-200 hover:!bg-slate-800" onClick={() => setIsCreateModalOpen(false)}>
                 Đóng
               </Button>
             </div>
@@ -462,10 +484,10 @@ export const DossiersPage: React.FC = () => {
               {/* Relationship dropdown */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Quan hệ khách hàng (Relationship) <span className="text-rose-400">*</span>
+                  Quan hệ khách hàng <span className="text-rose-400">*</span>
                 </label>
                 {relError ? <p role="alert">Không tải được quan hệ khách hàng.</p> : relLoading ? (
-                  <div className="text-xs text-slate-500 py-1.5">Đang tải danh sách quan hệ đối tác...</div>
+                  <div className="text-xs text-slate-400 py-1.5">Đang tải danh sách quan hệ đối tác...</div>
                 ) : !relData?.items?.length ? (
                   <div className="text-xs text-amber-400 py-2 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" />
@@ -490,7 +512,7 @@ export const DossiersPage: React.FC = () => {
               </div>
 
               <Input
-                label="Mã đối chiếu tài khoản khách hàng (External Ref) *"
+                label="Mã đối chiếu tài khoản khách hàng *"
                 placeholder="VD: ACC-CORP-98821"
                 value={refCode}
                 onChange={(e) => setRefCode(e.target.value)}
@@ -500,78 +522,78 @@ export const DossiersPage: React.FC = () => {
               <div className="pt-2 border-t border-slate-800 space-y-3">
                 <div className="flex items-center gap-2 text-indigo-400 font-bold text-xs uppercase tracking-wider">
                   <Calendar className="w-4 h-4" />
-                  <span>Điều khoản dịch vụ (Terms - B1.3.0)</span>
+                  <span>Điều khoản dịch vụ</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     label="Mức phí dịch vụ (VND) *"
                     type="number"
-                    value={feeVnd}
+                    required value={feeVnd}
                     onChange={(e) => setFeeVnd(e.target.value)}
                   />
 
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Bên chịu phí (Fee Payer) *
+                      Bên chịu phí *
                     </label>
                     <select
                       value={feePayer}
                       onChange={(e) => setFeePayer(e.target.value as 'BENEFICIARY' | 'UNAGREED')}
                       className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200"
                     >
-                      <option value="BENEFICIARY">Bên thụ hưởng (BENEFICIARY)</option>
-                      <option value="UNAGREED">Chưa thỏa thuận (UNAGREED)</option>
+                      <option value="BENEFICIARY">Bên thụ hưởng</option>
+                      <option value="UNAGREED">Chưa thỏa thuận</option>
                     </select>
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Chế độ định giá (Pricing Mode) *
+                      Chế độ định giá *
                     </label>
                     <select
                       value={pricingMode}
                       onChange={(e) => setPricingMode(e.target.value as 'NEGOTIATED_FIXED' | 'STANDARD_TARIFF')}
                       className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200"
                     >
-                      <option value="NEGOTIATED_FIXED">Thỏa thuận cố định (NEGOTIATED_FIXED)</option>
-                      <option value="STANDARD_TARIFF">Biểu phí chuẩn (STANDARD_TARIFF)</option>
+                      <option value="NEGOTIATED_FIXED">Thỏa thuận cố định</option>
+                      <option value="STANDARD_TARIFF">Biểu phí chuẩn</option>
                     </select>
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Loại kỳ hạn (Term Kind) *
+                      Loại kỳ hạn *
                     </label>
                     <select
                       value={termKind}
                       onChange={(e) => setTermKind(e.target.value as 'FIXED' | 'OPEN_ENDED')}
                       className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200"
                     >
-                      <option value="FIXED">Có thời hạn xác định (FIXED)</option>
-                      <option value="OPEN_ENDED">Không xác định thời hạn (OPEN_ENDED)</option>
+                      <option value="FIXED">Có thời hạn xác định</option>
+                      <option value="OPEN_ENDED">Không xác định thời hạn</option>
                     </select>
                   </div>
 
                   <Input
-                    label="Ngày bắt đầu hiệu lực (Start On) *"
+                    label={'Ngày bắt đầu hiệu lực *' + (startOn ? ' · ' + dateCaption(startOn) : '')}
                     type="date"
-                    value={startOn}
+                    required value={startOn}
                     onChange={(e) => setStartOn(e.target.value)}
                   />
 
                   {termKind === 'FIXED' && (
                     <Input
-                      label="Ngày kết thúc độc quyền (End Exclusive) *"
+                      label={'Ngày hết hạn (không bao gồm ngày này) *' + (endExclusive ? ' · ' + dateCaption(endExclusive) : '')}
                       type="date"
-                      value={endExclusive}
+                      required value={endExclusive}
                       onChange={(e) => setEndExclusive(e.target.value)}
                     />
                   )}
 
                   <div className="space-y-1.5 sm:col-span-2">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Phiên bản điều khoản hợp đồng (Clause Version) *
+                      Phiên bản điều khoản hợp đồng *
                     </label>
                     <select
                       value={clauseVersion}
@@ -614,7 +636,7 @@ export const DossiersPage: React.FC = () => {
                       className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200"
                     >
                       <option value="LEGAL_REPRESENTATIVE">Người đại diện theo pháp luật</option>
-                      <option value="POWER_OF_ATTORNEY">Người được ủy quyền (POA)</option>
+                      <option value="POWER_OF_ATTORNEY">Người được ủy quyền</option>
                     </select>
                   </div>
 
@@ -643,7 +665,7 @@ export const DossiersPage: React.FC = () => {
                   />
 
                   <Input
-                    label="Hiệu lực đại diện từ ngày *"
+                    label={'Hiệu lực đại diện từ ngày *' + (repValidFrom ? ' · ' + dateCaption(repValidFrom) : '')}
                     type="date"
                     required
                     value={repValidFrom}
@@ -663,7 +685,7 @@ export const DossiersPage: React.FC = () => {
               </div>
 
               <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800 text-[11px] text-slate-400">
-                Hồ sơ mới sẽ được tạo ở trạng thái <strong>DRAFT</strong> theo đúng chuẩn B1.3.0. Người lập hồ sơ (Maker) có thể tải lên tài liệu chứng minh và nộp duyệt L1/L2.
+                Sau khi tạo bản nháp, hãy tải tài liệu, chọn căn cứ đại diện và lưu trước khi nộp duyệt.
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
@@ -681,14 +703,14 @@ export const DossiersPage: React.FC = () => {
 
       {/* ─── Detail & Actions Modal (Advanced Dossier Actions) ──────────────── */}
       {selectedDossier && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed !m-0 inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <FolderGit2 className="w-5 h-5 text-indigo-400" />
                 <h3 className="font-bold text-base text-white">Chi tiết Hồ sơ thu hộ</h3>
               </div>
-              <Button variant="ghost" size="sm" onClick={closeDraft}>
+              <Button variant="ghost" size="sm" className="!text-slate-200 hover:!bg-slate-800" onClick={closeDraft}>
                 Đóng
               </Button>
             </div>
@@ -696,19 +718,19 @@ export const DossiersPage: React.FC = () => {
             {/* Overview Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-                <span className="text-slate-500 block mb-1">Mã hồ sơ:</span>
+                <span className="text-slate-400 block mb-1">Mã hồ sơ:</span>
                 <span className="font-mono text-indigo-300 select-all font-semibold">{selectedDossier.id.slice(0, 12)}...</span>
               </div>
               <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-                <span className="text-slate-500 block mb-1">Trạng thái:</span>
+                <span className="text-slate-400 block mb-1">Trạng thái:</span>
                 {getStatusBadge(selectedDossier.state)}
               </div>
               <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-                <span className="text-slate-500 block mb-1">Phiên bản (ETag):</span>
-                <span className="font-mono text-amber-300">v{selectedDossier.version} (r-{selectedDossier.version})</span>
+                <span className="text-slate-400 block mb-1">Phiên bản:</span>
+                <span className="font-mono text-amber-300">v{selectedDossier.version}</span>
               </div>
               <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-                <span className="text-slate-500 block mb-1">Vòng duyệt (Round ID):</span>
+                <span className="text-slate-400 block mb-1">Vòng duyệt:</span>
                 <span className="font-mono text-slate-300">{selectedDossier.roundId ? `${selectedDossier.roundId.slice(0, 8)}...` : 'Chưa mở'}</span>
               </div>
             </div>
@@ -720,20 +742,20 @@ export const DossiersPage: React.FC = () => {
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-300">
                 <div>
-                  <span className="text-slate-500 text-[11px] block">Mức phí:</span>
+                  <span className="text-slate-400 text-[11px] block">Mức phí:</span>
                   <span className="font-bold text-white">{parseInt(selectedDossier.terms.feeVnd, 10).toLocaleString('vi-VN')} VND</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[11px] block">Chế độ giá:</span>
-                  <span>{selectedDossier.terms.pricingMode}</span>
+                  <span className="text-slate-400 text-[11px] block">Chế độ giá:</span>
+                  <span>{selectedDossier.terms.pricingMode === 'STANDARD_TARIFF' ? 'Biểu phí chuẩn' : 'Thỏa thuận cố định'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[11px] block">Kỳ hạn:</span>
-                  <span>{selectedDossier.terms.termKind}</span>
+                  <span className="text-slate-400 text-[11px] block">Kỳ hạn:</span>
+                  <span>{selectedDossier.terms.termKind === 'FIXED' ? 'Có thời hạn' : 'Không xác định thời hạn'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[11px] block">Hiệu lực từ:</span>
-                  <span>{selectedDossier.terms.startOn}</span>
+                  <span className="text-slate-400 text-[11px] block">Hiệu lực từ:</span>
+                  <span>{dateCaption(selectedDossier.terms.startOn)}</span>
                 </div>
               </div>
             </div>
@@ -745,39 +767,39 @@ export const DossiersPage: React.FC = () => {
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-slate-300">
                 <div>
-                  <span className="text-slate-500 text-[11px] block">Họ và tên:</span>
+                  <span className="text-slate-400 text-[11px] block">Họ và tên:</span>
                   <span className="font-semibold text-white">{selectedDossier.representation.personName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[11px] block">Chức vụ:</span>
+                  <span className="text-slate-400 text-[11px] block">Chức vụ:</span>
                   <span>{selectedDossier.representation.title}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[11px] block">Căn cứ:</span>
-                  <span>{selectedDossier.representation.basisType} ({selectedDossier.representation.issuerReference})</span>
+                  <span className="text-slate-400 text-[11px] block">Căn cứ:</span>
+                  <span>{selectedDossier.representation.basisType === 'POWER_OF_ATTORNEY' ? 'Ủy quyền' : 'Đại diện theo pháp luật'} ({selectedDossier.representation.issuerReference})</span>
                 </div>
               </div>
             </div>
 
             {selectedDossier.allowedActions.includes('UPDATE') &&
               <DraftDocuments key={selectedDossier.id + ':' + selectedDossier.version} draft={selectedDossier}
-                onDirty={setUnsaved} onSaved={draft => { setUnsaved(false); setSelectedDossier(current => current?.id === draft.id ? draft : current); void queryClient.invalidateQueries({queryKey:['dossiers-list']}); }} />}
+                onDirty={setUnsaved} onSaved={draft => { setUnsaved(false); setSelectedDossier(current => current?.id === draft.id ? draft : current); refreshDossiers(); }} />}
             {unsaved && <p role="status" className="text-sm text-amber-300">Hãy lưu nháp trước khi thực hiện quyết định.</p>}
             {/* Server-governed Action Toolbar (B §6 Permission Guards) */}
             <div className="p-4 rounded-xl bg-slate-950/80 border border-indigo-500/20 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
-                  Thao tác nghiệp vụ theo Hợp đồng B1.3.0
+                  Thao tác hồ sơ
                 </span>
                 <span className="text-[11px] text-slate-500">
-                  Quyền kích hoạt được kiểm duyệt qua máy chủ (allowedActions)
+                  Thao tác phụ thuộc vào trạng thái hồ sơ và quyền hiện tại.
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-800">
                 {/* SUBMIT Action */}
                 <ActionButton
-                  disabled={unsaved}
+                  disabled={unsaved || uploading}
                   action="SUBMIT"
                   allowedActions={selectedDossier.allowedActions}
                   blockedActions={selectedDossier.blockedActions}
@@ -803,7 +825,7 @@ export const DossiersPage: React.FC = () => {
 
                 {/* CANCEL Action */}
                 <ActionButton
-                  disabled={unsaved}
+                  disabled={unsaved || uploading}
                   action="CANCEL"
                   allowedActions={selectedDossier.allowedActions}
                   blockedActions={selectedDossier.blockedActions}
@@ -842,7 +864,7 @@ export const DossiersPage: React.FC = () => {
 
       {/* ─── Submit Reviewer Selection Modal (Item 6.2 Reviewer Options API) ── */}
       {isSubmitModalOpen && selectedDossier && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+        <div className="fixed !m-0 inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg max-h-[90dvh] overflow-y-auto w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -856,8 +878,7 @@ export const DossiersPage: React.FC = () => {
 
             <div className="space-y-4 text-xs">
               <div className="p-3 bg-indigo-950/40 border border-indigo-500/20 rounded-xl text-slate-300 text-[11px] leading-relaxed">
-                Theo Hợp đồng B1.3.0 (§3, §6), danh sách người duyệt được truy vấn theo thời gian thực từ API{' '}
-                <code className="text-indigo-400 font-mono">/reviewer-options</code> nhằm bảo đảm nguyên tắc phân tách nhiệm vụ (SoD) và thẩm quyền xét duyệt.
+                Chỉ những người đủ thẩm quyền và độc lập với người lập hồ sơ mới có thể được chọn.
               </div>
 
               {reviewerError ? <p role="alert">Không tải được danh sách người duyệt. Mở lại sau khi kiểm tra hồ sơ.</p> : reviewerLoading ? (
@@ -934,8 +955,8 @@ export const DossiersPage: React.FC = () => {
 
       {/* ─── Withdraw Confirmation Modal ────────────────────────────────────── */}
       {isWithdrawModalOpen && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed !m-0 inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+          <div className="bg-slate-900 [color-scheme:dark] [&_label]:text-slate-300 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <h3 className="font-bold text-base text-white flex items-center gap-2">
               <Undo2 className="w-5 h-5 text-amber-400" />
               <span>Thu hồi hồ sơ thẩm định</span>
@@ -956,6 +977,7 @@ export const DossiersPage: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
+                disabled={!withdrawReason.trim()}
                 isLoading={withdrawMutation.isPending}
                 onClick={() => withdrawMutation.mutate()}
               >
@@ -968,8 +990,8 @@ export const DossiersPage: React.FC = () => {
 
       {/* ─── Cancel Confirmation Modal ──────────────────────────────────────── */}
       {isCancelModalOpen && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed !m-0 inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+          <div className="bg-slate-900 [color-scheme:dark] [&_label]:text-slate-300 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <h3 className="font-bold text-base text-rose-400 flex items-center gap-2">
               <XCircle className="w-5 h-5" />
               <span>Hủy bỏ hồ sơ thu hộ</span>
@@ -990,6 +1012,7 @@ export const DossiersPage: React.FC = () => {
               <Button
                 variant="danger"
                 size="sm"
+                disabled={!cancelReason.trim()}
                 isLoading={cancelMutation.isPending}
                 onClick={() => cancelMutation.mutate()}
               >

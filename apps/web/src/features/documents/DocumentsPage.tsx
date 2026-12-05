@@ -1,3 +1,4 @@
+import { usePermission } from '@/hooks/usePermission';
 import { FileDetails } from './FileDetails';
 import { Link } from 'react-router-dom';
 import { useIntentKey } from '../approvals/useIntentKey';
@@ -23,6 +24,8 @@ import {
 } from 'lucide-react';
 
 export const DocumentsPage: React.FC = () => {
+  const { isMaker, isChecker, isDataOfficer } = usePermission();
+  const canUpload = isMaker || isChecker || isDataOfficer;
   const queryClient = useQueryClient();
   const { success, showApiError } = useToast();
   const [params, setParams] = useSearchParams();
@@ -31,7 +34,7 @@ export const DocumentsPage: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(hasLinkedContract);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(canUpload && hasLinkedContract);
   const uploadIntent = useIntentKey();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -149,7 +152,7 @@ export const DocumentsPage: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Files className="w-5 h-5 text-indigo-500" />
-            <span>Quản lý Tài liệu & Bằng chứng (Documents)</span>
+            <span>Tài liệu và bằng chứng</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Lưu trữ bằng chứng hợp đồng, kiểm tra an toàn virus ClamAV và áp dụng chính sách bảo mật tệp.
@@ -162,20 +165,19 @@ export const DocumentsPage: React.FC = () => {
             size="sm"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-indigo-400' : ''}`} />
             <span>Làm mới</span>
           </Button>
 
-          <Button
+          {canUpload && <Button
             size="sm"
             onClick={() => setIsUploadModalOpen(true)}
             className="gap-1.5"
           >
             <UploadCloud className="w-4 h-4" />
             <span>Tải lên tài liệu</span>
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -212,7 +214,7 @@ export const DocumentsPage: React.FC = () => {
       {/* Table */}
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="record-table w-full text-left text-xs">
             <thead className="bg-slate-100/75 dark:bg-slate-800/60 uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-3 px-4">Tên tệp</th>
@@ -239,7 +241,7 @@ export const DocumentsPage: React.FC = () => {
                   <td colSpan={7} className="text-center py-12 text-slate-400">
                     <p className="text-sm font-semibold">Chưa có tệp tài liệu nào</p>
                     <p className="text-xs text-slate-500 mt-1">
-                      Nhấn "Tải lên tài liệu" để gửi file đính kèm hồ sơ và quét virus tự động.
+                      {canUpload ? 'Chọn “Tải lên tài liệu” để gửi tệp và quét mã độc.' : 'Tài liệu trong phạm vi được cấp sẽ xuất hiện tại đây.'}
                     </p>
                   </td>
                 </tr>
@@ -249,26 +251,26 @@ export const DocumentsPage: React.FC = () => {
                     key={f.id}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="py-3.5 px-4 font-semibold text-slate-200 flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-indigo-400 shrink-0" />
-                      <span className="truncate max-w-xs"><Link className="underline" to={'?id='+f.id}>{f.filename}</Link></span>
+                    <td data-label="Tên tệp" className="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-indigo-700 dark:text-indigo-400 shrink-0" />
+                      <span className="break-all sm:max-w-xs sm:truncate"><Link className="underline" to={'?id='+f.id}>{f.filename}</Link></span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-400 font-mono text-[11px]">
+                    <td data-label="Định dạng" className="py-3.5 px-4 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
                       {f.mediaType || 'application/octet-stream'}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-300 font-mono text-[11px]">
+                    <td data-label="Kích thước" className="py-3.5 px-4 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
                       {(f.sizeBytes / 1024).toFixed(1)} KB
                     </td>
-                    <td className="py-3.5 px-4">{getScanBadge(f.state)}</td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-slate-300">
+                    <td data-label="Kiểm tra An toàn (ClamAV)" className="py-3.5 px-4">{getScanBadge(f.state)}</td>
+                    <td data-label="Mục đích" className="py-3.5 px-4">
+                      <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-slate-100">
                         {f.purpose}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-400">
+                    <td data-label="Ngày tải lên" className="py-3.5 px-4 text-slate-600 dark:text-slate-400">
                       {f.createdAt ? new Date(f.createdAt).toLocaleDateString('vi-VN') : '--'}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td data-label="Tải về" className="py-3.5 px-4 text-right">
                       <Button
                         variant="ghost"
                         size="sm"

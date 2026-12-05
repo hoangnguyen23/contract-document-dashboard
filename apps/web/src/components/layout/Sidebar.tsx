@@ -1,3 +1,4 @@
+import { pageTitles } from './pageTitles';
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -33,46 +34,46 @@ interface NavGroup {
 
 export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { user } = useAuth();
-  const { canManageUsers, canViewAuditLogs, canApprove, isAdmin } = usePermission();
-
-  const business = !!user?.roles.some(role => ['MAKER', 'CHECKER', 'MANAGER', 'DATA_OFFICER', 'AUDITOR'].includes(role));
+  const { canManageUsers, canViewAuditLogs, canApprove, isAdmin, canViewBusiness: business,
+    isPolicyAuthor, isPolicyReviewer } = usePermission();
+  const policy = isPolicyAuthor || isPolicyReviewer;
   const navigationGroups: NavGroup[] = [
     {
       group: 'Tổng quan & Điều hành',
       items: [
-        { title: 'Bảng điều khiển', path: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, show: true },
+        { title: pageTitles['/dashboard'], path: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, show: business },
       ],
     },
     {
       group: 'Nghiệp vụ Hợp đồng',
       items: [
-        { title: 'Khách hàng và liên hệ', path: '/customers', icon: <Building2 className="w-5 h-5" />, show: business || isAdmin },
-        { title: 'Hồ sơ thu hộ (Dossiers)',  path: '/dossiers',  icon: <FolderGit2 className="w-5 h-5" />,  show: true },
-        { title: 'Hợp đồng (Contracts)',      path: '/contracts', icon: <FileText   className="w-5 h-5" />,  show: true },
-        { title: 'Chính sách xét duyệt', path: '/policies', icon: <ShieldCheck className="w-5 h-5" />, show: !!user?.roles.some(role => role === 'POLICY_AUTHOR' || role === 'POLICY_REVIEWER') },
-        { title: 'Quy trình phê duyệt',       path: '/approvals', icon: <CheckSquare className="w-5 h-5" />, show: canApprove || isAdmin },
-        { title: 'Quản lý tài liệu (Files)',  path: '/documents', icon: <Files       className="w-5 h-5" />, show: true },
+        { title: pageTitles['/customers'], path: '/customers', icon: <Building2 className="w-5 h-5" />, show: business || isAdmin },
+        { title: pageTitles['/dossiers'], path: '/dossiers',  icon: <FolderGit2 className="w-5 h-5" />,  show: business },
+        { title: pageTitles['/contracts'], path: '/contracts', icon: <FileText   className="w-5 h-5" />,  show: business },
+        { title: pageTitles['/policies'], path: '/policies', icon: <ShieldCheck className="w-5 h-5" />, show: policy },
+        { title: pageTitles['/approvals'], path: '/approvals', icon: <CheckSquare className="w-5 h-5" />, show: canApprove },
+        { title: pageTitles['/documents'], path: '/documents', icon: <Files       className="w-5 h-5" />, show: business || policy },
       ],
     },
     {
       group: 'Theo dõi & Giám sát',
       items: [
-        { title: 'Phụ lục và gia hạn', path: '/changes', icon: <Files className="w-5 h-5" />, show: business },
-        { title: 'Kiểm soát dịch vụ', path: '/control-requests', icon: <ShieldCheck className="w-5 h-5" />, show: business },
-        { title: 'Nghĩa vụ', path: '/obligations', icon: <CheckSquare className="w-5 h-5" />, show: business },
-        { title: 'Sự cố và khiếu nại', path: '/incidents', icon: <Bell className="w-5 h-5" />, show: business },
-        { title: 'Yêu cầu dữ liệu', path: '/data-requests', icon: <Lock className="w-5 h-5" />, show: !!user?.roles.some(role => ['MAKER', 'DATA_OFFICER', 'AUDITOR'].includes(role)) },
-        { title: 'Công việc nền', path: '/jobs', icon: <History className="w-5 h-5" />, show: business || isAdmin },
-        { title: 'Thông báo & Văn bản',           path: '/notices',    icon: <Bell    className="w-5 h-5" />, show: true },
-        { title: 'Nhật ký kiểm toán (Audit)',      path: '/audit-logs', icon: <History className="w-5 h-5" />, show: canViewAuditLogs },
+        { title: pageTitles['/changes'], path: '/changes', icon: <Files className="w-5 h-5" />, show: business },
+        { title: pageTitles['/control-requests'], path: '/control-requests', icon: <ShieldCheck className="w-5 h-5" />, show: business },
+        { title: pageTitles['/obligations'], path: '/obligations', icon: <CheckSquare className="w-5 h-5" />, show: business },
+        { title: pageTitles['/incidents'], path: '/incidents', icon: <Bell className="w-5 h-5" />, show: business },
+        { title: pageTitles['/data-requests'], path: '/data-requests', icon: <Lock className="w-5 h-5" />, show: !!user?.roles.some(role => ['MAKER', 'DATA_OFFICER', 'AUDITOR'].includes(role)) },
+        { title: pageTitles['/jobs'], path: '/jobs', icon: <History className="w-5 h-5" />, show: business },
+        { title: pageTitles['/notices'], path: '/notices',    icon: <Bell    className="w-5 h-5" />, show: business },
+        { title: pageTitles['/audit-logs'], path: '/audit-logs', icon: <History className="w-5 h-5" />, show: canViewAuditLogs },
       ],
     },
     {
       group: 'Hệ thống & Tổ chức',
       items: [
-        { title: 'Người dùng & Phân quyền', path: '/users',    icon: <Users     className="w-5 h-5" />, show: canManageUsers },
-        { title: 'Quản trị chi nhánh',  path: '/branches', icon: <Building2 className="w-5 h-5" />, show: canManageUsers },
-        { title: 'Cài đặt hệ thống',        path: '/settings', icon: <Settings  className="w-5 h-5" />, show: true },
+        { title: pageTitles['/users'], path: '/users',    icon: <Users     className="w-5 h-5" />, show: canManageUsers },
+        { title: pageTitles['/branches'], path: '/branches', icon: <Building2 className="w-5 h-5" />, show: canManageUsers },
+        { title: pageTitles['/settings'], path: '/settings', icon: <Settings  className="w-5 h-5" />, show: true },
       ],
     },
   ];
@@ -104,7 +105,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       </div>
 
       {/* Nav Menu */}
-      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 scrollbar-thin scrollbar-thumb-slate-800">
+      <div className="branch-navigation flex flex-col flex-1 overflow-y-auto px-4 py-6 gap-6 [&>div]:shrink-0 scrollbar-thin scrollbar-thumb-slate-800">
         {navigationGroups.map((group, idx) => {
           const visible = group.items.filter((i) => i.show !== false);
           if (visible.length === 0) return null;

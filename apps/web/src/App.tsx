@@ -1,3 +1,4 @@
+import { usePermission } from './hooks/usePermission';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -76,8 +77,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppRoutes() {
-  const { isAuthenticated, isLoading, user } = useAuth();
-  const home = user?.roles.length && user.roles.every(role => role === 'POLICY_AUTHOR' || role === 'POLICY_REVIEWER') ? '/policies' : '/dashboard';
+  const { isAuthenticated, isLoading } = useAuth();
+  const { canViewBusiness, isAdmin } = usePermission();
+  const home = canViewBusiness ? '/dashboard' : isAdmin ? '/users' : '/policies';
 
   if (isLoading) {
     return (

@@ -74,7 +74,6 @@ export const AuditLogsPage: React.FC = () => {
             size="sm"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-indigo-400' : ''}`} />
             <span>Làm mới</span>
@@ -147,7 +146,7 @@ export const AuditLogsPage: React.FC = () => {
       {/* Table */}
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="record-table w-full text-left text-xs">
             <thead className="bg-slate-100/75 dark:bg-slate-800/60 uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-3 px-4">Thời gian sự kiện</th>
@@ -183,22 +182,22 @@ export const AuditLogsPage: React.FC = () => {
                     key={evt.id}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="py-3.5 px-4 text-slate-300 font-mono text-[11px]">
+                    <td data-label="Thời gian sự kiện" className="py-3.5 px-4 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
                       {new Date(evt.occurredAt).toLocaleString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'})}
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-indigo-400">
+                    <td data-label="Hành động" className="py-3.5 px-4 font-mono font-bold text-indigo-700 dark:text-indigo-400">
                       {evt.action}
                     </td>
-                    <td className="py-3.5 px-4 font-semibold text-slate-200">
+                    <td data-label="Tài nguyên" className="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
                       {evt.resourceType}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-400">
+                    <td data-label="Mã tài nguyên" className="py-3.5 px-4 font-mono text-slate-400">
                       {evt.resourceId ? <SourceLink kind={evt.resourceType.replace(/([a-z])([A-Z])/g,'$1_$2').toUpperCase()} id={evt.resourceId}>{evt.resourceId.slice(0,8)}…</SourceLink> : '—'}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-400">
+                    <td data-label="Người thực hiện (Actor ID)" className="py-3.5 px-4 font-mono text-slate-400">
                       {evt.actorId ? `${evt.actorId.slice(0, 8)}...` : 'System'}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px] text-slate-500">
+                    <td data-label="Mã Trace ID" className="py-3.5 px-4 font-mono text-[11px] text-slate-500">
                       <span title={evt.traceId ?? undefined} className="select-all break-all">{evt.traceId || '—'}</span>
                     </td>
                   </tr>

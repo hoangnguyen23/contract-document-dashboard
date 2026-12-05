@@ -42,7 +42,7 @@ export function usePermission() {
     canViewAuditLogs: hasRole('BANK_ADMIN', 'AUDITOR'),
     canApprove:       hasRole('CHECKER', 'MANAGER'),
     canCreateDossier: hasRole('MAKER'),
-    canViewDossiers:  hasRole('MAKER', 'CHECKER', 'MANAGER', 'BANK_ADMIN'),
+    canViewBusiness:  hasRole('MAKER', 'CHECKER', 'MANAGER', 'DATA_OFFICER', 'AUDITOR'),
 
     hasRole,
     roles,

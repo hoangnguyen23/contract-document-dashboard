@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 import vn.contractgovernance.api.smartca.SmartCaPdfEnvelope;
 
 @Repository
-final class PortalDigitalStore {
+class PortalDigitalStore {
     record Work(UUID invite, UUID key, UUID transaction, UUID document, UUID provider, String state, String hash,
                 String digest, String pin, byte[] signer, byte[] issuer, byte[] prepared, int sourceSize, Instant created, Instant pollAfter) {}
     record View(UUID documentId, String state) {}

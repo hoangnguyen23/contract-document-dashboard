@@ -18,7 +18,8 @@ function fetchLocalAsset(input: string | URL, init?: RequestInit) {
 async function loadClassifier() {
   env.allowLocalModels = true;
   env.allowRemoteModels = false;
-  env.localModelPath = new URL('models/', assets).href;
+  // Local metadata discovery skips absolute HTTP URLs, including same-origin ones.
+  env.localModelPath = new URL('models/', assets).pathname;
   env.fetch = fetchLocalAsset;
   env.useWasmCache = false;
 
