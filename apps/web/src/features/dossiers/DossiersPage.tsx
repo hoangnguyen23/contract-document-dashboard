@@ -32,6 +32,7 @@ import {
   AlertTriangle,
   UserCheck,
   Calendar,
+  Sparkles,
 
 } from 'lucide-react';
 import type {
@@ -257,6 +258,32 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
       default:
         return <Badge variant="slate">{state}</Badge>;
     }
+  };
+
+  const fillDemoDossierData = () => {
+    const today = new Date();
+    const nextYear = new Date(today);
+    nextYear.setFullYear(today.getFullYear() + 1);
+    const toIso = (d: Date) => d.toISOString().slice(0, 10);
+    const suffix = Math.floor(1000 + Math.random() * 9000);
+
+    if (!selectedRelationshipId && relData?.items?.length) {
+      setSelectedRelationshipId(relData.items[0].id);
+    }
+    setRefCode(`ACC-DEMO-${suffix}`);
+    setFeeVnd('1500000');
+    setFeePayer('BENEFICIARY');
+    setPricingMode('NEGOTIATED_FIXED');
+    setTermKind('FIXED');
+    setStartOn(toIso(today));
+    setEndExclusive(toIso(nextYear));
+    setRepBasisType('LEGAL_REPRESENTATIVE');
+    setRepPersonName('Nguyễn Văn An');
+    setRepTitle('Tổng Giám đốc');
+    setRepScopeText('Ký kết hợp đồng thu hộ, giao dịch tài khoản và phụ lục phát sinh');
+    setRepValidFrom(toIso(today));
+    setRepIssuerRef(`0101234567-GPKD-${suffix}`);
+    setFormErrors({});
   };
 
   const isValidIsoDate = (val: string) => {
@@ -545,9 +572,21 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                 <FolderGit2 className="w-5 h-5 text-indigo-400" />
                 <h3 className="font-bold text-base text-white">Lập hồ sơ thu hộ</h3>
               </div>
-              <Button variant="ghost" size="sm" className="!text-slate-200 hover:!bg-slate-800" onClick={() => setIsCreateModalOpen(false)}>
-                Đóng
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="!border-indigo-500/40 !text-indigo-300 hover:!bg-indigo-500/10"
+                  onClick={fillDemoDossierData}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Điền dữ liệu mẫu</span>
+                </Button>
+                <Button variant="ghost" size="sm" className="!text-slate-200 hover:!bg-slate-800" onClick={() => setIsCreateModalOpen(false)}>
+                  Đóng
+                </Button>
+              </div>
             </div>
 
             <form onSubmit={handleCreateDraft} noValidate className="space-y-4 text-xs">
