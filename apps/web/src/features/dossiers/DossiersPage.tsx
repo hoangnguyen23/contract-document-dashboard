@@ -88,6 +88,16 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
   const [repScopeText, setRepScopeText] = useState('');
   const [repValidFrom, setRepValidFrom] = useState('');
   const [repIssuerRef, setRepIssuerRef] = useState('');
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (field: string) => {
+    setFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   // Fetch list of dossiers
   const [params, setParams] = useSearchParams();
@@ -249,16 +259,76 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
     }
   };
 
+  const isValidIsoDate = (val: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+    const [y, m, d] = val.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  };
+
   const handleCreateDraft = (e: React.FormEvent) => {
     e.preventDefault();
+    const errors: Record<string, string> = {};
+
     if (!relData?.items.some(item => item.id === selectedRelationshipId)) {
-      showApiError(new Error('Vui lòng chọn Quan hệ khách hàng (Relationship)'));
+      errors.relationshipId = 'Vui lòng chọn Quan hệ khách hàng (Relationship).';
+    }
+
+    const trimmedRef = refCode.trim();
+    if (!trimmedRef || trimmedRef.length > 100) {
+      errors.refCode = 'Mã tài khoản thu hộ phải từ 1 đến 100 ký tự.';
+    }
+
+    const trimmedFee = feeVnd.trim();
+    if (!/^(0|[1-9][0-9]{0,9})$/.test(trimmedFee)) {
+      errors.feeVnd = 'Phí dịch vụ (VND) phải là số nguyên không âm, tối đa 10 chữ số (không có số 0 đứng đầu).';
+    }
+
+    if (!isValidIsoDate(startOn)) {
+      errors.startOn = 'Ngày bắt đầu hiệu lực không hợp lệ (YYYY-MM-DD).';
+    }
+
+    if (termKind === 'FIXED') {
+      if (!endExclusive || !isValidIsoDate(endExclusive)) {
+        errors.endExclusive = 'Ngày hết hạn bắt buộc khi thời hạn là FIXED.';
+      } else if (isValidIsoDate(startOn) && endExclusive <= startOn) {
+        errors.endExclusive = 'Ngày hết hạn phải sau ngày bắt đầu hiệu lực.';
+      }
+    }
+
+    const trimmedPerson = repPersonName.trim();
+    if (!trimmedPerson || trimmedPerson.length > 120) {
+      errors.repPersonName = 'Họ tên người đại diện phải từ 1 đến 120 ký tự.';
+    }
+
+    const trimmedTitle = repTitle.trim();
+    if (!trimmedTitle || trimmedTitle.length > 120) {
+      errors.repTitle = 'Chức danh người đại diện phải từ 1 đến 120 ký tự.';
+    }
+
+    const trimmedScope = repScopeText.trim();
+    if (!trimmedScope || trimmedScope.length > 1000) {
+      errors.repScopeText = 'Phạm vi đại diện phải từ 1 đến 1000 ký tự.';
+    }
+
+    if (!isValidIsoDate(repValidFrom)) {
+      errors.repValidFrom = 'Ngày hiệu lực đại diện không hợp lệ (YYYY-MM-DD).';
+    }
+
+    const trimmedIssuer = repIssuerRef.trim();
+    if (!trimmedIssuer || trimmedIssuer.length > 200) {
+      errors.repIssuerRef = 'Số văn bản / ĐKKD căn cứ phải từ 1 đến 200 ký tự.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
       return;
     }
+    setFormErrors({});
 
     const terms: Terms = {
       currency: 'VND',
-      feeVnd: feeVnd.trim(),
+      feeVnd: trimmedFee,
       feePayer,
       pricingMode,
       termKind,
@@ -269,12 +339,12 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
 
     const representation: Representation = {
       basisType: repBasisType,
-      personName: repPersonName.trim(),
-      title: repTitle.trim(),
-      scopeText: repScopeText.trim(),
+      personName: trimmedPerson,
+      title: trimmedTitle,
+      scopeText: trimmedScope,
       validFrom: repValidFrom,
       validTo: null,
-      issuerReference: repIssuerRef.trim(),
+      issuerReference: trimmedIssuer,
       sourceFileId: null,
       checkedAt: null,
       checkEvidenceFileId: null,
@@ -283,7 +353,7 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
 
     const newDossier: DossierCreate = {
       relationshipId: selectedRelationshipId,
-      externalAccountReference: refCode.trim(),
+      externalAccountReference: trimmedRef,
       linkedFromDossierId: null,
       terms,
       representation,
@@ -480,7 +550,7 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
               </Button>
             </div>
 
-            <form onSubmit={handleCreateDraft} className="space-y-4 text-xs">
+            <form onSubmit={handleCreateDraft} noValidate className="space-y-4 text-xs">
               {/* Relationship dropdown */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -496,8 +566,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                 ) : (
                   <select
                     value={selectedRelationshipId}
-                    onChange={(e) => setSelectedRelationshipId(e.target.value)}
-                    className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    onChange={(e) => { setSelectedRelationshipId(e.target.value); clearFieldError('relationshipId'); }}
+                    className={`w-full text-xs bg-slate-950 border rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${formErrors.relationshipId ? 'border-rose-500/70 focus:ring-rose-500' : 'border-slate-700'}`}
                   >
                     <option value="">Chọn quan hệ khách hàng</option>
                     {relData.items.map((rel) => (
@@ -507,6 +577,9 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                     ))}
                   </select>
                 )}
+                {formErrors.relationshipId && (
+                  <p className="text-xs text-rose-400 font-medium">{formErrors.relationshipId}</p>
+                )}
                 <CursorPager pages={{...relations,first:()=>{setSelectedRelationshipId('');relations.first();},back:()=>{setSelectedRelationshipId('');relations.back();},next:t=>{setSelectedRelationshipId('');relations.next(t);}}}
                   next={relData?.nextCursor} busy={relLoading} local={false}/>
               </div>
@@ -515,7 +588,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                 label="Mã đối chiếu tài khoản khách hàng *"
                 placeholder="VD: ACC-CORP-98821"
                 value={refCode}
-                onChange={(e) => setRefCode(e.target.value)}
+                error={formErrors.refCode}
+                onChange={(e) => { setRefCode(e.target.value); clearFieldError('refCode'); }}
               />
 
               {/* ─── Terms Section ─── */}
@@ -530,7 +604,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                     label="Mức phí dịch vụ (VND) *"
                     type="number"
                     required value={feeVnd}
-                    onChange={(e) => setFeeVnd(e.target.value)}
+                    error={formErrors.feeVnd}
+                    onChange={(e) => { setFeeVnd(e.target.value); clearFieldError('feeVnd'); }}
                   />
 
                   <div className="space-y-1.5">
@@ -579,7 +654,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                     label={'Ngày bắt đầu hiệu lực *' + (startOn ? ' · ' + dateCaption(startOn) : '')}
                     type="date"
                     required value={startOn}
-                    onChange={(e) => setStartOn(e.target.value)}
+                    error={formErrors.startOn}
+                    onChange={(e) => { setStartOn(e.target.value); clearFieldError('startOn'); }}
                   />
 
                   {termKind === 'FIXED' && (
@@ -587,7 +663,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                       label={'Ngày hết hạn (không bao gồm ngày này) *' + (endExclusive ? ' · ' + dateCaption(endExclusive) : '')}
                       type="date"
                       required value={endExclusive}
-                      onChange={(e) => setEndExclusive(e.target.value)}
+                      error={formErrors.endExclusive}
+                      onChange={(e) => { setEndExclusive(e.target.value); clearFieldError('endExclusive'); }}
                     />
                   )}
 
@@ -645,7 +722,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                     required
                     maxLength={200}
                     value={repIssuerRef}
-                    onChange={(e) => setRepIssuerRef(e.target.value)}
+                    error={formErrors.repIssuerRef}
+                    onChange={(e) => { setRepIssuerRef(e.target.value); clearFieldError('repIssuerRef'); }}
                   />
 
                   <Input
@@ -653,7 +731,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                     required
                     maxLength={120}
                     value={repPersonName}
-                    onChange={(e) => setRepPersonName(e.target.value)}
+                    error={formErrors.repPersonName}
+                    onChange={(e) => { setRepPersonName(e.target.value); clearFieldError('repPersonName'); }}
                   />
 
                   <Input
@@ -661,7 +740,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                     required
                     maxLength={120}
                     value={repTitle}
-                    onChange={(e) => setRepTitle(e.target.value)}
+                    error={formErrors.repTitle}
+                    onChange={(e) => { setRepTitle(e.target.value); clearFieldError('repTitle'); }}
                   />
 
                   <Input
@@ -669,7 +749,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                     type="date"
                     required
                     value={repValidFrom}
-                    onChange={(e) => setRepValidFrom(e.target.value)}
+                    error={formErrors.repValidFrom}
+                    onChange={(e) => { setRepValidFrom(e.target.value); clearFieldError('repValidFrom'); }}
                   />
 
                   <div className="sm:col-span-2">
@@ -678,7 +759,8 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
                       required
                       maxLength={1000}
                       value={repScopeText}
-                      onChange={(e) => setRepScopeText(e.target.value)}
+                      error={formErrors.repScopeText}
+                      onChange={(e) => { setRepScopeText(e.target.value); clearFieldError('repScopeText'); }}
                     />
                   </div>
                 </div>

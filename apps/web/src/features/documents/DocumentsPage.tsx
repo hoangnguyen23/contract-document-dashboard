@@ -138,6 +138,19 @@ export const DocumentsPage: React.FC = () => {
       showApiError(new Error('Vui lòng chọn tệp tin cần tải lên'));
       return;
     }
+
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+    if (!allowedTypes.includes(selectedFile.type)) {
+      showApiError(new Error('Định dạng tệp không hợp lệ. Chỉ chấp nhận PDF, JPEG hoặc PNG.'));
+      return;
+    }
+
+    const maxBytes = 10 * 1024 * 1024;
+    if (selectedFile.size < 1 || selectedFile.size > maxBytes) {
+      showApiError(new Error('Dung lượng tệp phải từ 1 byte đến tối đa 10 MiB.'));
+      return;
+    }
+
     uploadMutation.mutate(selectedFile);
   };
 
