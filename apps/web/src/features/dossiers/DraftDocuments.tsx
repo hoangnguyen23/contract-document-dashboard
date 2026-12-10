@@ -9,6 +9,14 @@ import type { DocumentLink, Dossier, DossierUpdate, StoredFile } from '@/types/b
 import { useIntentKey } from '../approvals/useIntentKey';
 import { field } from '../approvals/MandatoryFields';
 
+const MINIMAL_PDF_BYTES =
+  '%PDF-1.4\n' +
+  '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n' +
+  '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n' +
+  '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n' +
+  'xref\n0 4\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \n' +
+  'trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n187\n%%EOF';
+
 const purposes = {
   SERVICE_APPLICATION: 'Đề nghị sử dụng dịch vụ',
   CORPORATE_ID: 'Giấy tờ pháp nhân',
@@ -114,7 +122,41 @@ export function DraftDocuments({
     if (!checked && link.fileId === source) setSource(null);
     onDirty(true);
   }
-  const busy = save.isPending || upload.isPending || !!versionWarning;
+  const uploadDemoFiles = useMutation({
+    mutationFn: async () => {
+      const existing = new Set((files.data ?? []).map((f) => f.purpose));
+      const missing = (Object.keys(purposes) as Purpose[]).filter((p) => !existing.has(p));
+      if (missing.length === 0) return 0;
+      for (const p of missing) {
+        const sampleFile = new File([MINIMAL_PDF_BYTES], `demo-${p.toLowerCase()}.pdf`, {
+          type: 'application/pdf',
+        });
+        await fileApi.upload(sampleFile, draft.branchId, p, 'DOSSIER', draft.id, crypto.randomUUID());
+      }
+      return missing.length;
+    },
+    mutationKey: ['draft-upload', draft.id],
+    onSuccess: async (count) => {
+      if (count === 0) {
+        success('Đã đủ 5 loại tệp', 'Không cần tải thêm tệp mẫu.');
+        return;
+      }
+      onDirty(true);
+      void files.refetch();
+      void client.invalidateQueries({ queryKey: ['files-list'] });
+      void client.invalidateQueries({ queryKey: ['dossiers-list'] });
+      void client.invalidateQueries({ queryKey: ['linked-dossier', draft.id] });
+      const current = await dossierApi.getById(draft.id).catch(() => null);
+      if (current) {
+        setEditVersion(current.version);
+      } else {
+        setVersionWarning('Đã tải tệp mẫu. Hãy mở lại hồ sơ trước khi lưu.');
+      }
+      success('Đã tải tệp mẫu', `Đã tải lên ${count} tệp PDF mẫu. Chờ quét sạch rồi tích chọn & lưu nháp.`);
+    },
+    onError: (e) => showApiError(e),
+  });
+  const busy = save.isPending || upload.isPending || uploadDemoFiles.isPending || !!versionWarning;
   return (
     <section className="space-y-3 rounded-xl bg-slate-950 [color-scheme:dark] p-4 text-xs text-slate-200">
       <h3 className="text-sm font-semibold">Bổ sung bản nháp</h3>
@@ -164,6 +206,16 @@ export function DraftDocuments({
           </Button>
           <Button type="button" size="sm" variant="secondary" onClick={() => void files.refetch()}>
             Cập nhật danh sách
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="!border-indigo-500/40 !text-indigo-300 hover:!bg-indigo-500/10"
+            isLoading={uploadDemoFiles.isPending}
+            onClick={() => uploadDemoFiles.mutate()}
+          >
+            Tải nhanh 5 tệp mẫu (Demo)
           </Button>
         </div>
         {files.isFetching && <p role="status">Đang cập nhật tệp…</p>}

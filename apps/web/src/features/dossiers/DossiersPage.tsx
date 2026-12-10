@@ -262,8 +262,10 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
 
   const fillDemoDossierData = () => {
     const today = new Date();
-    const nextYear = new Date(today);
-    nextYear.setFullYear(today.getFullYear() + 1);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const nextYear = new Date(tomorrow);
+    nextYear.setFullYear(tomorrow.getFullYear() + 1);
     const toIso = (d: Date) => d.toISOString().slice(0, 10);
     const suffix = Math.floor(1000 + Math.random() * 9000);
 
@@ -271,11 +273,11 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
       setSelectedRelationshipId(relData.items[0].id);
     }
     setRefCode(`ACC-DEMO-${suffix}`);
-    setFeeVnd('1500000');
+    setFeeVnd('1500');
     setFeePayer('BENEFICIARY');
     setPricingMode('NEGOTIATED_FIXED');
     setTermKind('FIXED');
-    setStartOn(toIso(today));
+    setStartOn(toIso(tomorrow));
     setEndExclusive(toIso(nextYear));
     setRepBasisType('LEGAL_REPRESENTATIVE');
     setRepPersonName('Nguyễn Văn An');
@@ -918,6 +920,11 @@ function DossierList({ statusFilter }: { statusFilter: string }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-800">
+                {!(selectedDossier.allowedActions?.length || selectedDossier.blockedActions?.length) && (
+                  <p className="text-xs text-amber-400/90">
+                    Không có thao tác khả dụng (kiểm tra đúng tài khoản MAKER được gán cho Relationship và trạng thái hoạt động của Relationship).
+                  </p>
+                )}
                 {/* SUBMIT Action */}
                 <ActionButton
                   disabled={unsaved || uploading}
