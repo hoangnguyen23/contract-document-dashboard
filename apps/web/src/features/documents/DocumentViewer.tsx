@@ -13,6 +13,7 @@ import type { DocumentMetadata } from '@/types/archive';
 import { DocumentFields, normalizeMetadata } from './DocumentFields';
 import { checkFile, FilePicker } from './UploadDialog';
 import { FilePreview, FindBar, TextPanel, VersionCompare } from './DocumentPanels';
+import { SignaturePanel } from './SignaturePanel';
 import { queryWords } from '@/lib/text';
 
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -110,6 +111,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
                 note={tab === 'file' && version.contentType !== 'application/pdf' && words.length
                   ? 'Ảnh không có lớp chữ để tô sáng; xem tab Nội dung chữ để thấy chữ máy đã đọc được.' : undefined} />
             )}
+            {tab === 'file' && <SignaturePanel doc={doc} version={version} />}
             {tab === 'file' && <FilePreview doc={doc} version={version} words={words} onMatches={setMarks} />}
             {tab === 'text' && <TextPanel doc={doc} version={version} words={words} onMatches={setMarks} />}
             {tab === 'compare' && <VersionCompare key={doc.id} doc={doc} versions={data.versions} />}

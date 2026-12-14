@@ -293,6 +293,24 @@ public class DocumentController {
         return new VersionText(versionNo, version[1], version[2]);
     }
 
+    /** The digital signatures in a PDF version and whether each still holds. Part of viewing the file, so not logged again. */
+    @GetMapping("/documents/{id}/versions/{versionNo}/signatures")
+    List<SignatureInspector.Signature> signatures(Actor actor, @PathVariable UUID id, @PathVariable int versionNo) {
+        find(actor, id);
+        var version = jdbc.sql("select id, content_type, scan_status from document_versions where document_id = ? and version_no = ?")
+                .params(id, versionNo)
+                .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)})
+                .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy phiên bản tài liệu."));
+        if (version[2].equals("INFECTED")) throw ApiException.conflict("FILE_INFECTED", "Tệp bị phát hiện mã độc nên không thể mở.");
+        if (version[2].equals("PENDING")) throw ApiException.conflict("FILE_SCANNING", "Tệp đang được quét virus. Hãy thử lại sau ít giây.");
+        if (!version[1].equals("application/pdf")) return List.of();
+        try {
+            return SignatureInspector.inspect(blobs.read(UUID.fromString(version[0])));
+        } catch (IOException ex) {
+            return List.of();
+        }
+    }
+
     @GetMapping("/documents/{id}/versions/{versionNo}/content")
     ResponseEntity<byte[]> content(Actor actor, @PathVariable UUID id, @PathVariable int versionNo,
                                    @RequestParam(defaultValue = "false") boolean download) {

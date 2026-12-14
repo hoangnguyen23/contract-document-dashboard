@@ -243,6 +243,7 @@ Trang **Tra cứu** tìm trên toàn bộ tài liệu trong phạm vi chi nhánh
 
 **Xem tài liệu:** bấm vào một dòng để mở tài liệu:
 - **Xem tệp:** PDF hiện ngay trên trang và **từ khóa được tô sáng trong chính trang PDF**; ô "Tìm trong tài liệu" đếm số kết quả và nhảy giữa chúng (Enter / Shift+Enter).
+- **Chữ ký số:** nếu PDF có chữ ký số, phía trên bản xem hiện một dải màu: xanh (**hợp lệ**, tệp không bị sửa sau khi ký), vàng (**chữ ký còn khớp nhưng tệp được bổ sung sau khi ký**, ví dụ thêm chữ ký thứ hai hoặc chỉnh sửa), đỏ (**nội dung đã bị sửa**, chữ ký không còn khớp). Bấm vào để xem người ký, tổ chức, thời điểm ký, lý do, nơi ký, nhà cung cấp chứng thư, thời hạn chứng thư (có ghi chú nếu chứng thư hết hạn lúc ký) và số sê-ri. Hệ thống **không đối chiếu** nhà cung cấp chứng thư với danh sách được cấp phép; người xem tự đánh giá qua tên nhà cung cấp. Đây là một phần của việc xem tệp nên không ghi nhật ký riêng.
 - **Nội dung chữ:** chữ hệ thống đã đọc được (lớp chữ PDF hoặc OCR), cũng tô sáng; hữu ích với ảnh scan. Mở tab này ghi `DOCUMENT_VIEWED` như mở tệp.
 - **So sánh phiên bản** (khi có từ 2 phiên bản): hai phiên bản cạnh nhau và phần chữ thêm/bớt giữa chúng.
 - Lịch sử phiên bản và tải xuống.
@@ -332,7 +333,7 @@ Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM
 | Quản trị | `GET/POST /users`, `PUT /users/{id}`, `POST /users/{id}/password`, `POST /users/{id}/two-factor/reset`, `GET/POST /branches`, `PUT /branches/{id}`, `GET/POST /document-types`, `PUT /document-types/{code}` |
 | Khách hàng | `GET/POST /customers`, `GET/PUT /customers/{id}` |
 | Hồ sơ | `GET/POST /dossiers`, `GET/PUT /dossiers/{id}`, `POST /dossiers/{id}/status`, `GET /dossiers/{id}/export.zip` |
-| Tài liệu | `POST /dossiers/{id}/documents` (multipart), `POST /dossiers/{id}/documents/check` (đọc trước để điền sẵn), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content`, `GET /documents/{id}/versions/{n}/text`, `GET /documents/export.xlsx`, `GET /documents/recent`, `GET/POST /saved-searches`, `DELETE /saved-searches/{id}` |
+| Tài liệu | `POST /dossiers/{id}/documents` (multipart), `POST /dossiers/{id}/documents/check` (đọc trước để điền sẵn), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content`, `GET /documents/{id}/versions/{n}/text`, `GET /documents/{id}/versions/{n}/signatures`, `GET /documents/export.xlsx`, `GET /documents/recent`, `GET/POST /saved-searches`, `DELETE /saved-searches/{id}` |
 | Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx`, `GET /audit-logs/verify` |
 
 Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.

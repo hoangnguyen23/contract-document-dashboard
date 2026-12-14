@@ -211,6 +211,23 @@ export interface Dashboard {
   byBranch: { branchId: string; branchCode: string; branchName: string; customers: number; dossiers: number; documents: number }[];
 }
 
+/** A digital signature in a PDF version, as the server checked it. */
+export interface PdfSignature {
+  status: 'VALID' | 'MODIFIED_AFTER' | 'INVALID' | 'UNREADABLE';
+  signerName: string | null;
+  organization: string | null;
+  issuer: string | null;
+  serialNumber: string | null;
+  signedAt: string | null;
+  certificateFrom: string | null;
+  certificateTo: string | null;
+  certificateValidAtSigning: boolean | null;
+  coversWholeFile: boolean;
+  reason: string | null;
+  location: string | null;
+  subFilter: string | null;
+}
+
 export interface AuditVerification {
   intact: boolean;
   entries: number;

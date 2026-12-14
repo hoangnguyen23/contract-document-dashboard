@@ -1,6 +1,6 @@
 import { apiClient } from './api';
 import type {
-  AppUser, AuditEntry, AuditVerification, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
+  AppUser, AuditEntry, AuditVerification, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierStatus, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
@@ -89,6 +89,7 @@ export const archiveApi = {
   },
   updateDocument: (id: string, meta: DocumentMetadata) => put<DocumentDetail>(`/api/v1/documents/${id}`, meta),
   deleteDocument: async (id: string) => { await apiClient.delete(`/api/v1/documents/${id}`); },
+  signatures: (id: string, versionNo: number) => get<PdfSignature[]>(`/api/v1/documents/${id}/versions/${versionNo}/signatures`),
   versionText: (id: string, versionNo: number) => get<VersionText>(`/api/v1/documents/${id}/versions/${versionNo}/text`),
   contentUrl: (id: string, versionNo: number, download = false) =>
     `/api/v1/documents/${id}/versions/${versionNo}/content${download ? '?download=true' : ''}`,
