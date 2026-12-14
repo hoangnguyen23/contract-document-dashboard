@@ -138,6 +138,12 @@ export interface DocumentVersion {
   uploadedAt: string;
 }
 
+export interface VersionText {
+  versionNo: number;
+  ocrStatus: OcrStatus;
+  text: string | null;
+}
+
 export interface DocumentDetail {
   document: DocumentSummary;
   versions: DocumentVersion[];

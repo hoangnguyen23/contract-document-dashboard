@@ -60,3 +60,8 @@
     padding-block: 6px;
   }
 }
+
+/* The match the user stepped to with the find bar, in the PDF text layer and in the text view. */
+.textLayer .highlight { --highlight-bg-color: rgb(250 204 21 / 0.45); }
+.textLayer .highlight.selected { --highlight-selected-bg-color: rgb(249 115 22 / 0.55); }
+mark.selected { background-color: rgb(249 115 22 / 0.55); outline: 2px solid rgb(249 115 22); }

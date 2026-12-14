@@ -277,6 +277,22 @@ public class DocumentController {
         return ResponseEntity.noContent().build();
     }
 
+    public record VersionText(int versionNo, String ocrStatus, String text) {}
+
+    /** The searchable text of one version (PDF text layer and/or OCR), for reading and comparing versions. */
+    @GetMapping("/documents/{id}/versions/{versionNo}/text")
+    VersionText text(Actor actor, @PathVariable UUID id, @PathVariable int versionNo) {
+        DocumentSummary document = find(actor, id);
+        var version = jdbc.sql("select scan_status, ocr_status, content_text from document_versions where document_id = ? and version_no = ?")
+                .params(id, versionNo)
+                .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)})
+                .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy phiên bản tài liệu."));
+        if (version[0].equals("INFECTED")) throw ApiException.conflict("FILE_INFECTED", "Tệp bị phát hiện mã độc nên không thể mở.");
+        // Reading the text reveals the content just like opening the file, so it is logged the same way.
+        audit.record(actor, "DOCUMENT_VIEWED", "DOCUMENT", id, document.title() + " – nội dung chữ phiên bản " + versionNo);
+        return new VersionText(versionNo, version[1], version[2]);
+    }
+
     @GetMapping("/documents/{id}/versions/{versionNo}/content")
     ResponseEntity<byte[]> content(Actor actor, @PathVariable UUID id, @PathVariable int versionNo,
                                    @RequestParam(defaultValue = "false") boolean download) {

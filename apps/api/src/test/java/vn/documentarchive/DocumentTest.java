@@ -40,6 +40,11 @@ class DocumentTest extends ApiTest {
         assertThat(detail.path("versions").size()).isEqualTo(2);
         var v1 = staff.get("/api/v1/documents/" + id + "/versions/1/content").expect(200);
         assertThat(new String(v1.body(), StandardCharsets.ISO_8859_1)).contains("Ban dau");
+        // Each version keeps its own text, for reading and comparing versions; other branches cannot read it.
+        assertThat(staff.get("/api/v1/documents/" + id + "/versions/1/text").expect(200).json().path("text").asString()).contains("phienbanmot");
+        assertThat(staff.get("/api/v1/documents/" + id + "/versions/2/text").json().path("text").asString()).contains("Ban sua doi");
+        staff.get("/api/v1/documents/" + id + "/versions/3/text").expect(404);
+        as("t.staff.b").get("/api/v1/documents/" + id + "/versions/1/text").expect(404);
         // Search uses the current version's text only.
         assertThat(search(staff, "sua doi").path("total").asInt()).isEqualTo(1);
         assertThat(search(staff, "phienbanmot").path("total").asInt()).isZero();

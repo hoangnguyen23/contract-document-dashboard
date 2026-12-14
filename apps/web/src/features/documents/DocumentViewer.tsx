@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileWarning, History, Pencil, Trash2, Upload } from 'lucide-react';
+import { Columns2, Download, FileText, History, Pencil, ScanText, Trash2, Upload } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -9,31 +9,19 @@ import { fieldErrors } from '@/components/ui/Form';
 import { useToast } from '@/context/ToastContext';
 import { archiveApi } from '@/lib/archiveApi';
 import { daysUntil, formatDate, formatDateTime, formatSize, ocrLabels, scanLabels, scanVariant } from '@/lib/format';
-import type { DocumentMetadata, DocumentSummary, DocumentVersion } from '@/types/archive';
+import type { DocumentMetadata } from '@/types/archive';
 import { DocumentFields, normalizeMetadata } from './DocumentFields';
 import { checkFile, FilePicker } from './UploadDialog';
+import { FilePreview, FindBar, TextPanel, VersionCompare } from './DocumentPanels';
+import { queryWords } from '@/lib/text';
 
-function Preview({ doc, version }: { doc: DocumentSummary; version: DocumentVersion }) {
-  if (version.scanStatus === 'PENDING')
-    return <PreviewMessage text="Tệp đang được quét virus. Bản xem trước sẽ hiện khi quét xong." />;
-  if (version.scanStatus === 'INFECTED')
-    return <PreviewMessage text="Tệp bị phát hiện mã độc nên không thể mở." danger />;
-  const url = archiveApi.contentUrl(doc.id, version.versionNo);
-  if (version.contentType === 'application/pdf')
-    return <iframe title={version.originalName} src={url} className="w-full h-[70vh] rounded-xl border border-slate-200 dark:border-slate-800 bg-white" />;
+function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center h-[70vh] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 overflow-auto">
-      <img src={url} alt={version.originalName} className="max-w-full max-h-full object-contain" />
-    </div>
-  );
-}
-
-function PreviewMessage({ text, danger }: { text: string; danger?: boolean }) {
-  return (
-    <div className={`flex flex-col items-center justify-center gap-3 h-64 rounded-xl border border-dashed text-sm ${danger ? 'border-rose-300 text-rose-600' : 'border-slate-300 dark:border-slate-700 text-slate-500'}`}>
-      <FileWarning className="w-8 h-8" />
-      <p className="max-w-xs text-center">{text}</p>
-    </div>
+    <button type="button" role="tab" aria-selected={active} onClick={onClick}
+      className={'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px ' + (active
+        ? 'border-indigo-600 text-indigo-700 dark:text-indigo-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200')}>
+      {children}
+    </button>
   );
 }
 
@@ -55,7 +43,7 @@ export function ExpiryBadge({ expiresOn }: { expiresOn: string | null }) {
 }
 
 /** Full view of one document: preview, details, version history and edit actions. */
-export function DocumentViewer({ documentId, onClose }: { documentId: string | null; onClose: () => void }) {
+export function DocumentViewer({ documentId, onClose, highlight = '' }: { documentId: string | null; onClose: () => void; highlight?: string }) {
   const client = useQueryClient();
   const { success, showApiError } = useToast();
   const [versionNo, setVersionNo] = useState<number | null>(null);
@@ -63,6 +51,10 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
   const [meta, setMeta] = useState<DocumentMetadata | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [tab, setTab] = useState<'file' | 'text' | 'compare'>('file');
+  const [find, setFind] = useState(highlight);
+  const [marks, setMarks] = useState<HTMLElement[]>([]);
+  const words = useMemo(() => queryWords(find), [find]);
 
   const detail = useQuery({
     queryKey: ['document', documentId],
@@ -71,7 +63,7 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
     refetchInterval: (query) => (query.state.data?.versions.some((v) => v.scanStatus === 'PENDING' || v.ocrStatus === 'PENDING') ? 3000 : false),
   });
 
-  useEffect(() => { setVersionNo(null); setMode('view'); setErrors({}); }, [documentId]);
+  useEffect(() => { setVersionNo(null); setMode('view'); setErrors({}); setTab('file'); setFind(highlight); setMarks([]); }, [documentId, highlight]);
 
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['documents'] });
@@ -108,7 +100,19 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
       {doc && version && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-3 min-w-0">
-            <Preview doc={doc} version={version} />
+            <div role="tablist" className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800">
+              <Tab active={tab === 'file'} onClick={() => { setTab('file'); setMarks([]); }}><FileText className="w-4 h-4" /> Xem tệp</Tab>
+              <Tab active={tab === 'text'} onClick={() => { setTab('text'); setMarks([]); }}><ScanText className="w-4 h-4" /> Nội dung chữ</Tab>
+              {data.versions.length > 1 && <Tab active={tab === 'compare'} onClick={() => setTab('compare')}><Columns2 className="w-4 h-4" /> So sánh phiên bản</Tab>}
+            </div>
+            {tab !== 'compare' && (
+              <FindBar value={find} onChange={setFind} marks={marks}
+                note={tab === 'file' && version.contentType !== 'application/pdf' && words.length
+                  ? 'Ảnh không có lớp chữ để tô sáng; xem tab Nội dung chữ để thấy chữ máy đã đọc được.' : undefined} />
+            )}
+            {tab === 'file' && <FilePreview doc={doc} version={version} words={words} onMatches={setMarks} />}
+            {tab === 'text' && <TextPanel doc={doc} version={version} words={words} onMatches={setMarks} />}
+            {tab === 'compare' && <VersionCompare key={doc.id} doc={doc} versions={data.versions} />}
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span>{version.originalName} · {formatSize(version.sizeBytes)}</span>
               <Badge variant={scanVariant[version.scanStatus]}>{scanLabels[version.scanStatus]}</Badge>

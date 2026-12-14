@@ -103,7 +103,7 @@ export default function SearchPage() {
           <EmptyState title="Không tìm thấy tài liệu phù hợp" hint={active ? 'Thử bỏ bớt bộ lọc hoặc đổi từ khóa.' : 'Chưa có tài liệu nào trong phạm vi của bạn.'} />
         )}
       </Card>
-      <DocumentViewer documentId={open} onClose={() => setOpen(null)} />
+      <DocumentViewer documentId={open} onClose={() => setOpen(null)} highlight={filters.q} />
     </div>
   );
 }

@@ -80,7 +80,11 @@ test('search finds a document by its content without diacritics and highlights i
   await expect(row).toBeVisible();
   await expect(row.locator('mark').first()).toBeVisible();
   await row.click();
-  await expect(page.getByRole('dialog')).toContainText('Phiên bản');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Phiên bản');
+  // The search words are carried into the viewer and marked inside the PDF itself.
+  await expect(dialog.locator('.textLayer .highlight').first()).toBeVisible();
+  await expect(dialog.getByRole('status')).toContainText('kết quả');
 });
 
 test('another branch cannot see the dossier, the supervisor confirms it', async ({ page }) => {
