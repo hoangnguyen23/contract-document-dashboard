@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useAuth } from '@/context/AuthContext';
-import { ShieldCheck, Lock, User, AlertCircle, KeyRound, Info } from 'lucide-react';
+import { Archive, Lock, User, AlertCircle, KeyRound, Info } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -75,13 +75,13 @@ export const LoginPage: React.FC = () => {
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <div className="inline-flex p-3 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 mb-2">
-            <ShieldCheck className="w-10 h-10" />
+            <Archive className="w-10 h-10" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">
-            Contract Document Dashboard
+            Kho lưu trữ hồ sơ
           </h1>
           <p className="text-sm text-slate-400">
-            Hệ thống quản trị hồ sơ và hợp đồng thu hộ doanh nghiệp
+            Lưu trữ và tra cứu hồ sơ khách hàng doanh nghiệp
           </p>
         </div>
 
@@ -120,20 +120,34 @@ export const LoginPage: React.FC = () => {
 
             {import.meta.env.DEV && import.meta.env.VITE_DEMO_PASSWORD && (
               <section className="pt-4 border-t border-slate-800 space-y-3">
-                <h2 className="flex gap-2 items-center text-sm"><KeyRound size={16} />Tài khoản mô phỏng</h2>
+                <h2 className="flex gap-2 items-center text-sm font-semibold text-slate-200">
+                  <KeyRound size={16} className="text-indigo-400" />
+                  Tài khoản mô phỏng
+                </h2>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  {Object.entries({
-                    maker: 'Lập hồ sơ', checker: 'Kiểm soát L1', manager: 'Phê duyệt L2',
-                    policyauthor: 'Soạn chính sách', policyreviewer: 'Duyệt chính sách',
-                    admin: 'Quản trị', auditor: 'Kiểm toán', dataofficer: 'Quản trị dữ liệu',
-                  }).map(([id, label]) => (
-                    <button key={id} type="button" disabled={isLoading} onClick={() => void setDemoCredentials('demo.' + id)}
-                      className="p-2 rounded-lg bg-slate-800 text-left hover:bg-slate-700">
-                      <span className="font-semibold block text-indigo-300">{label}</span>demo.{id}
+                  {[
+                    ["staff", "Nhân viên · B01"],
+                    ["supervisor", "Kiểm soát viên · B01"],
+                    ["staff2", "Nhân viên · B02"],
+                    ["supervisor2", "Kiểm soát viên · B02"],
+                    ["admin", "Quản trị hệ thống"],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => void setDemoCredentials("demo." + id)}
+                      className="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700/60 text-left text-slate-300 hover:bg-slate-700/80 transition-colors disabled:opacity-50"
+                    >
+                      <span className="font-semibold block text-indigo-300">{label}</span>
+                      <span className="text-slate-400">demo.{id}</span>
                     </button>
                   ))}
                 </div>
-                <p className="flex gap-2 text-xs text-slate-400"><Info size={16} />Chỉ dùng với dữ liệu mô phỏng.</p>
+                <p className="flex gap-2 items-center text-xs text-slate-400">
+                  <Info size={16} className="shrink-0" />
+                  Bấm để đăng nhập nhanh (chỉ dùng với dữ liệu mô phỏng).
+                </p>
               </section>
             )}
           </CardContent>

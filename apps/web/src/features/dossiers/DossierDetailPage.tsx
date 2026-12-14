@@ -1,0 +1,147 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Archive, ArrowLeft, CheckCircle2, Pencil, RotateCcw, Upload } from 'lucide-react';
+import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { EmptyState, LoadingRows, PageHeader } from '@/components/ui/Page';
+import { useToast } from '@/context/ToastContext';
+import { usePermission } from '@/hooks/usePermission';
+import { archiveApi } from '@/lib/archiveApi';
+import { auditActionLabels, dossierStatusLabels, dossierStatusVariant, formatDateTime } from '@/lib/format';
+import type { DossierStatus } from '@/types/archive';
+import { DocumentTable } from '@/features/documents/DocumentTable';
+import { DocumentViewer } from '@/features/documents/DocumentViewer';
+import { UploadDialog } from '@/features/documents/UploadDialog';
+import { DossierForm } from './DossierForm';
+
+const steps: DossierStatus[] = ['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'];
+
+export default function DossierDetailPage() {
+  const { id = '' } = useParams();
+  const client = useQueryClient();
+  const { success, showApiError } = useToast();
+  const { canReview, canViewAudit } = usePermission();
+  const [uploading, setUploading] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const dossier = useQuery({ queryKey: ['dossier', id], queryFn: () => archiveApi.dossier(id) });
+  const documents = useQuery({
+    queryKey: ['documents', { dossierId: id }],
+    queryFn: () => archiveApi.documents({ dossierId: id, size: 100, sort: 'title' }),
+    refetchInterval: (query) => (query.state.data?.items.some((d) => d.scanStatus === 'PENDING') ? 3000 : false),
+  });
+  const history = useQuery({
+    queryKey: ['audit', 'DOSSIER', id],
+    queryFn: () => archiveApi.auditLogs({ targetType: 'DOSSIER', targetId: id, size: 10 }),
+    enabled: canViewAudit,
+  });
+  const changeStatus = useMutation({
+    mutationFn: (status: DossierStatus) => archiveApi.changeDossierStatus(id, status),
+    onSuccess: (d) => {
+      success('Đã cập nhật trạng thái', dossierStatusLabels[d.status]);
+      void client.invalidateQueries({ queryKey: ['dossier', id] });
+      void client.invalidateQueries({ queryKey: ['dossiers'] });
+      void client.invalidateQueries({ queryKey: ['documents'] });
+      void client.invalidateQueries({ queryKey: ['audit', 'DOSSIER', id] });
+    },
+    onError: (error) => showApiError(error),
+  });
+
+  if (dossier.isLoading) return <LoadingRows />;
+  if (!dossier.data) return <EmptyState title="Không tìm thấy hồ sơ" hint="Hồ sơ không tồn tại hoặc thuộc chi nhánh khác." />;
+  const d = dossier.data;
+  const editable = d.status === 'IN_PROGRESS';
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6">
+      <Link to="/dossiers" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600"><ArrowLeft className="w-4 h-4" /> Danh sách hồ sơ</Link>
+      <PageHeader title={d.title} description={`${d.code} · ${d.branchName}`} actions={
+        <>
+          {d.status !== 'ARCHIVED' && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
+          {editable && <Button onClick={() => setUploading(true)}><Upload className="w-4 h-4" /> Tải lên tài liệu</Button>}
+        </>
+      } />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-6 min-w-0">
+          <Card>
+            <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Tài liệu trong hồ sơ ({d.documentCount})</h2></CardHeader>
+            {documents.isLoading ? <LoadingRows /> : documents.data?.items.length
+              ? <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />
+              : <EmptyState title="Hồ sơ chưa có tài liệu" hint={editable ? 'Bấm "Tải lên tài liệu" để thêm.' : undefined} />}
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Trạng thái</span>
+                <Badge variant={dossierStatusVariant[d.status]}>{dossierStatusLabels[d.status]}</Badge>
+              </div>
+              <ol className="flex items-center gap-2 text-[11px] font-semibold">
+                {steps.map((s, i) => (
+                  <li key={s} className={`flex-1 text-center py-1.5 rounded-lg ${steps.indexOf(d.status) >= i ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
+                    {dossierStatusLabels[s]}
+                  </li>
+                ))}
+              </ol>
+              {canReview ? (
+                <div className="flex flex-col gap-2">
+                  {d.status === 'IN_PROGRESS' && (
+                    <Button isLoading={changeStatus.isPending} onClick={() => changeStatus.mutate('COMPLETE')}><CheckCircle2 className="w-4 h-4" /> Xác nhận hồ sơ đã đủ</Button>
+                  )}
+                  {d.status === 'COMPLETE' && (
+                    <>
+                      <Button isLoading={changeStatus.isPending} onClick={() => changeStatus.mutate('ARCHIVED')}><Archive className="w-4 h-4" /> Chuyển vào lưu trữ</Button>
+                      <Button variant="outline" isLoading={changeStatus.isPending} onClick={() => changeStatus.mutate('IN_PROGRESS')}><RotateCcw className="w-4 h-4" /> Mở lại để bổ sung</Button>
+                    </>
+                  )}
+                  {d.status === 'ARCHIVED' && <p className="text-xs text-slate-500">Hồ sơ đã lưu trữ, chỉ xem và tra cứu.</p>}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {d.status === 'IN_PROGRESS' ? 'Khi đủ tài liệu, kiểm soát viên sẽ xác nhận hồ sơ.' : 'Hồ sơ đã chốt, chỉ kiểm soát viên được mở lại.'}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent>
+              <dl className="space-y-3 text-sm">
+                <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Khách hàng</dt>
+                  <dd><Link className="text-indigo-600 dark:text-indigo-400 hover:underline" to={`/customers/${d.customerId}`}>{d.customerName}</Link><span className="block text-xs text-slate-500">MST {d.customerTaxCode}</span></dd></div>
+                {d.note && <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Ghi chú</dt><dd className="text-slate-700 dark:text-slate-300">{d.note}</dd></div>}
+                <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Tạo bởi</dt><dd className="text-slate-700 dark:text-slate-300">{d.createdByName ?? '—'} · {formatDateTime(d.createdAt)}</dd></div>
+                {d.completedAt && <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Xác nhận đủ</dt><dd className="text-slate-700 dark:text-slate-300">{d.completedByName} · {formatDateTime(d.completedAt)}</dd></div>}
+                {d.archivedAt && <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Lưu trữ</dt><dd className="text-slate-700 dark:text-slate-300">{d.archivedByName} · {formatDateTime(d.archivedAt)}</dd></div>}
+              </dl>
+            </CardContent>
+          </Card>
+
+          {canViewAudit && history.data && history.data.items.length > 0 && (
+            <Card>
+              <CardHeader><h3 className="text-sm font-bold text-slate-900 dark:text-white">Lịch sử hồ sơ</h3></CardHeader>
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                {history.data.items.map((e) => (
+                  <li key={e.id} className="px-6 py-2.5 text-xs">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{auditActionLabels[e.action] ?? e.action}</span>
+                    {e.detail && <span className="text-slate-600 dark:text-slate-400"> · {e.detail}</span>}
+                    <span className="block text-slate-500">{e.username} · {formatDateTime(e.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      <UploadDialog dossierId={d.id} open={uploading} onClose={() => setUploading(false)} />
+      <DossierForm open={editing} dossier={d} onClose={() => setEditing(false)} />
+      <DocumentViewer documentId={open} onClose={() => setOpen(null)} />
+    </div>
+  );
+}

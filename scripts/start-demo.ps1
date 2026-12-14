@@ -1,84 +1,96 @@
-#requires -Version 7.2
-[CmdletBinding()]
+﻿<#
+.SYNOPSIS
+  Starts the document archive demo: PostgreSQL + ClamAV (Docker), the Java API and the Vite web app.
+.EXAMPLE
+  .\scripts\start-demo.ps1 -JavaHome 'C:\Program Files\Java\jdk-25'
+#>
 param(
-    [string] $JavaHome = $env:JAVA_HOME,
-    [string] $LanAddress = '127.0.0.1',
-    [ValidateRange(1024, 65535)] [int] $WebPort = 5173,
-    [ValidateRange(1024, 65535)] [int] $ApiPort = 8081,
-    [ValidateRange(1024, 65535)] [int] $DatabasePort = 56432,
-    [ValidateRange(1024, 65535)] [int] $ScannerPort = 3310,
-    [ValidatePattern('^[a-z0-9][a-z0-9_-]*$')] [string] $ComposeProjectName = 'contract-governance',
-    [ValidateRange(30, 1800)] [int] $StartupTimeoutSeconds = 360,
-    [string] $DemoEnvironmentFile,
-    [switch] $LocalAi
+    [string]$JavaHome = $env:JAVA_HOME,
+    [switch]$SkipBuild,
+    [switch]$NoScanner
 )
-
 $ErrorActionPreference = 'Stop'
-if (-not $IsWindows) { throw 'Use this script on the Windows demo computer.' }
-$ports = @($WebPort, $ApiPort, $DatabasePort, $ScannerPort)
-if (@($ports | Select-Object -Unique).Count -ne $ports.Count) { throw 'Use four distinct demo ports.' }
-if (Get-NetTCPConnection -State Listen -LocalPort $WebPort, $ApiPort -ErrorAction SilentlyContinue) {
-    throw 'The web or API port is in use. Stop a running project using its own stop script or choose new ports.'
+$root = Split-Path -Parent $PSScriptRoot
+$var = Join-Path $root 'var'
+New-Item -ItemType Directory -Force $var | Out-Null
+
+function New-Secret {
+    $bytes = New-Object byte[] 18
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return ([Convert]::ToBase64String($bytes) -replace '[+/=]', 'x')
 }
 
-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-Get-Command node.exe, npm.cmd, docker.exe -ErrorAction Stop | Out-Null
-if (-not $DemoEnvironmentFile) {
-    $DemoEnvironmentFile = (& (Join-Path $PSScriptRoot 'prepare-android-signing-demo.ps1') -LanAddress $LanAddress `
-        -WebPort $WebPort -ApiPort $ApiPort -PassThru).EnvironmentFile
+# 1. Secrets live in the ignored .env file; missing values are generated once and never printed.
+$envFile = Join-Path $root '.env'
+if (-not (Test-Path $envFile)) { New-Item -ItemType File $envFile | Out-Null }
+$values = @{}
+foreach ($line in Get-Content $envFile) {
+    if ($line -match '^\s*([A-Z_]+)\s*=\s*(.*)$') { $values[$Matches[1]] = $Matches[2].Trim().Trim('"').Trim("'") }
 }
-
-$allowed = @('CG_WEB_LAN_HOST', 'CG_WEB_LAN_PORT', 'CG_WEB_TLS_CERT', 'CG_WEB_TLS_KEY', 'CG_WEB_API_HTTPS_ORIGIN',
-    'NODE_EXTRA_CA_CERTS', 'SERVER_SSL_ENABLED', 'SERVER_SSL_CERTIFICATE', 'SERVER_SSL_CERTIFICATE_PRIVATE_KEY',
-    'CG_SIGNING_PORTAL_ENABLED', 'CG_SIGNING_PORTAL_ORIGIN', 'CG_SIGNING_PORTAL_SECRET',
-    'CG_SMARTCA_SANDBOX_ENABLED', 'CG_STAFF_REMINDERS_ENABLED', 'CG_STAFF_REMINDERS_DASHBOARD_ORIGIN')
-$settings = @{}
-foreach ($line in [IO.File]::ReadAllLines((Resolve-Path -LiteralPath $DemoEnvironmentFile).Path)) {
-    if ($line -match '^\s*(#.*)?$') { continue }
-    if ($line -cnotmatch '^([A-Z_][A-Z0-9_]*)=(.+)$' -or $allowed -cnotcontains $Matches[1] -or $settings.ContainsKey($Matches[1])) {
-        throw 'Invalid demo environment file. Use the file produced by prepare-android-signing-demo.ps1.'
+$demoPassword = $values['CG_DEMO_PASSWORD']
+if (-not $demoPassword -or $demoPassword -like 'replace-with*') { $demoPassword = New-Secret }
+$wanted = [ordered]@{
+    CG_DATABASE_PASSWORD   = $(if ($values['CG_DATABASE_PASSWORD']) { $values['CG_DATABASE_PASSWORD'] } else { New-Secret })
+    CG_DEMO_PASSWORD       = $demoPassword
+    VITE_DEMO_PASSWORD     = $demoPassword
+    SPRING_PROFILES_ACTIVE = 'demo'
+}
+foreach ($key in $wanted.Keys) {
+    if ($values[$key] -ne $wanted[$key]) {
+        $lines = @(Get-Content $envFile | Where-Object { $_ -notmatch "^\s*$key\s*=" })
+        $lines += "$key=$($wanted[$key])"
+        [IO.File]::WriteAllLines($envFile, [string[]]$lines, (New-Object System.Text.UTF8Encoding $false))
     }
-    $settings[$Matches[1]] = $Matches[2]
+    [Environment]::SetEnvironmentVariable($key, $wanted[$key], 'Process')
 }
-$origin = "https://${LanAddress}:${WebPort}"
-if ($settings['CG_WEB_LAN_HOST'] -ne $LanAddress -or ($settings['CG_WEB_LAN_PORT'] ?? '5173') -ne [string] $WebPort -or
-    $settings['CG_SIGNING_PORTAL_ORIGIN'] -ne $origin -or $settings['CG_WEB_API_HTTPS_ORIGIN'] -ne "https://127.0.0.1:$ApiPort" -or
-    $settings['SERVER_SSL_ENABLED'] -ne 'true' -or $settings['CG_SIGNING_PORTAL_ENABLED'] -ne 'true' -or
-    $settings['CG_SMARTCA_SANDBOX_ENABLED'] -ne 'false' -or $settings['CG_STAFF_REMINDERS_ENABLED'] -ne 'false') {
-    throw 'The demo environment must match the selected host/ports, enable TLS and leave SmartCA and email disabled.'
-}
-foreach ($name in 'CG_WEB_TLS_CERT', 'CG_WEB_TLS_KEY', 'NODE_EXTRA_CA_CERTS', 'SERVER_SSL_CERTIFICATE', 'SERVER_SSL_CERTIFICATE_PRIVATE_KEY', 'CG_SIGNING_PORTAL_SECRET') {
-    if (-not $settings.ContainsKey($name)) { throw "The demo environment is missing $name." }
-}
+$env:CG_SCANNER_ENABLED = $(if ($NoScanner) { 'false' } else { 'true' })
 
-$previous = @{}
+# 2. Database and virus scanner.
 Push-Location $root
 try {
-    foreach ($name in $settings.Keys) {
-        $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
-        [Environment]::SetEnvironmentVariable($name, $settings[$name], 'Process')
-    }
-    $previous['VITE_WORK_INBOX_AI'] = [Environment]::GetEnvironmentVariable('VITE_WORK_INBOX_AI', 'Process')
-    [Environment]::SetEnvironmentVariable('VITE_WORK_INBOX_AI', $(if ($LocalAi) { 'true' } else { 'false' }), 'Process')
+    if ($NoScanner) { docker compose up -d postgres } else { docker compose up -d }
+    if ($LASTEXITCODE -ne 0) { throw 'docker compose failed. Is Docker Desktop running?' }
+} finally { Pop-Location }
 
-    & npm.cmd --prefix apps/web ci
-    if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency installation failed.' }
-    if ($LocalAi) {
-        & node.exe apps/web/scripts/install-work-inbox-ai.mjs
-        if ($LASTEXITCODE -ne 0) { throw 'Local AI asset installation failed.' }
-    }
-
-    $backend = @{ Demo = $true; JavaHome = $JavaHome; ApiPort = $ApiPort; DatabasePort = $DatabasePort; ScannerPort = $ScannerPort
-        ComposeProjectName = $ComposeProjectName; StartupTimeoutSeconds = $StartupTimeoutSeconds }
-    & (Join-Path $PSScriptRoot 'start-backend.ps1') @backend
-
-    Write-Host "Demo: $origin"
-    Write-Host "Public CA certificate: $(Join-Path (Split-Path -Parent $DemoEnvironmentFile) 'android-demo-ca.crt')"
-    Write-Host "Reuse this private environment on later starts: $DemoEnvironmentFile"
-    Write-Host 'Enter the demo password privately from the repository .env. Ctrl+C stops Vite. Use scripts/stop-backend.ps1 to stop the Backend.'
-    & npm.cmd --prefix apps/web run dev
-    if ($LASTEXITCODE -ne 0) { throw 'Vite stopped with an error. The managed Backend can be stopped separately.' }
-} finally {
-    foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }
-    Pop-Location
+# 3. API.
+if (-not $JavaHome -or -not (Test-Path (Join-Path $JavaHome 'bin\java.exe'))) {
+    throw 'Pass -JavaHome pointing to a JDK 25 folder (it must contain bin\java.exe).'
 }
+$env:JAVA_HOME = $JavaHome
+$api = Join-Path $root 'apps\api'
+if (-not $SkipBuild) {
+    Push-Location $api
+    try {
+        & .\mvnw.cmd -B -q -DskipTests clean package
+        if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
+    } finally { Pop-Location }
+}
+$pidFile = Join-Path $var 'api.pid'
+if (Test-Path $pidFile) {
+    $old = Get-Process -Id (Get-Content $pidFile) -ErrorAction SilentlyContinue
+    if ($old -and $old.ProcessName -like 'java*') { Stop-Process -Id $old.Id -Force }
+}
+$jar = Get-ChildItem (Join-Path $api 'target') -Filter 'document-archive-api-*.jar' | Select-Object -First 1
+$process = Start-Process -FilePath (Join-Path $JavaHome 'bin\java.exe') -WorkingDirectory $api -WindowStyle Hidden -PassThru `
+    -ArgumentList '-Duser.timezone=UTC', '-jar', "`"$($jar.FullName)`"" `
+    -RedirectStandardOutput (Join-Path $var 'api.log') -RedirectStandardError (Join-Path $var 'api-error.log')
+Set-Content -Path $pidFile -Value $process.Id
+Write-Host "API đang khởi động (PID $($process.Id)), log: var\api.log"
+$ready = $false
+for ($i = 0; $i -lt 90 -and -not $ready; $i++) {
+    Start-Sleep -Seconds 1
+    $ready = Select-String -Path (Join-Path $var 'api.log') -Pattern 'Started DocumentArchiveApplication' -Quiet -ErrorAction SilentlyContinue
+    if ($process.HasExited) { throw 'API stopped while starting. See var\api.log.' }
+}
+if (-not $ready) { throw 'API did not start within 90 seconds. See var\api.log.' }
+
+# 4. Web app (Ctrl+C stops it; the API keeps running until stop-demo.ps1).
+$web = Join-Path $root 'apps\web'
+Push-Location $web
+try {
+    if (-not (Test-Path 'node_modules')) { npm ci }
+    Write-Host ''
+    Write-Host 'Mở http://127.0.0.1:5173 và đăng nhập bằng demo.staff, demo.supervisor, demo.staff2, demo.supervisor2 hoặc demo.admin.'
+    Write-Host 'Mật khẩu demo nằm trong biến CG_DEMO_PASSWORD của tệp .env.'
+    npx vite
+} finally { Pop-Location }

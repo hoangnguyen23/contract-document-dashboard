@@ -1,207 +1,136 @@
-import React from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { WorkInbox } from '@/features/work-inbox/WorkInbox';
-import { useDashboardMetrics } from '@/features/work-inbox/useDashboardMetrics';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import {
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  FileCheck,
-  RefreshCw,
-  BellRing,
-  Layers,
-} from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, Building2, FileText, FolderOpen, ShieldAlert } from 'lucide-react';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { EmptyState, PageHeader, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
+import { useAuth } from '@/context/AuthContext';
+import { archiveApi } from '@/lib/archiveApi';
+import { dossierStatusLabels } from '@/lib/format';
+import { DocumentTable } from '@/features/documents/DocumentTable';
+import { DocumentViewer } from '@/features/documents/DocumentViewer';
+import type { DossierStatus } from '@/types/archive';
 
-const labels: Record<string,string> = {
-  DRAFT:'Bản nháp', IN_REVIEW:'Đang duyệt', RETURNED:'Chờ bổ sung', APPROVED:'Đã duyệt',
-  COMPLETED:'Hoàn tất', REJECTED:'Từ chối', CANCELLED:'Đã hủy',
-};
+function Stat({ icon, label, value, hint, to, tone = 'indigo' }: {
+  icon: React.ReactNode; label: string; value: number | undefined; hint?: string; to: string; tone?: 'indigo' | 'amber' | 'rose';
+}) {
+  const tones = {
+    indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400',
+    amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
+    rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
+  };
+  return (
+    <Link to={to}>
+      <Card hover className="p-5 h-full">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</p>
+            <p className="text-3xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">{value ?? '–'}</p>
+            {hint && <p className="text-xs text-slate-500 mt-1">{hint}</p>}
+          </div>
+          <div className={`p-2.5 rounded-xl ${tones[tone]}`}>{icon}</div>
+        </div>
+      </Card>
+    </Link>
+  );
+}
 
-export const DashboardPage: React.FC = () => {
-
-  const {
-    data,
-    isLoading,
-    isError,
-    refetch,
-    isFetching,
-    canReadMetrics,
-    scope,
-  } = useDashboardMetrics();
-  const metrics = isError ? undefined : data;
+export default function DashboardPage() {
+  const { user } = useAuth();
+  const [open, setOpen] = useState<string | null>(null);
+  const summary = useQuery({ queryKey: ['dashboard'], queryFn: () => archiveApi.dashboard() });
+  const expiring = useQuery({ queryKey: ['documents', 'expiring'], queryFn: () => archiveApi.documents({ expiry: 'EXPIRING', sort: 'expiresOn', size: 8 }) });
+  const recent = useQuery({ queryKey: ['documents', 'recent'], queryFn: () => archiveApi.documents({ size: 8 }) });
+  const s = summary.data;
+  const totalDossiers = s ? Object.values(s.dossiers).reduce((a, b) => a + b, 0) : undefined;
+  const maxType = Math.max(1, ...(s?.byType.map((t) => t.documents) ?? [1]));
 
   return (
-    <div className="space-y-8 lg:space-y-4 2xl:space-y-6 max-w-7xl mx-auto">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Điều hành chi nhánh</h1>
-          {metrics && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {metrics.branchIds.length} chi nhánh trong phạm vi · Cập nhật lúc {new Date(metrics.asOf).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
-          </p>}
-        </div>
-        <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching || !canReadMetrics}>
-          <RefreshCw className={isFetching ? 'size-4 animate-spin' : 'size-4'} /> Làm mới
-        </Button>
-      </header>
+    <div className="max-w-7xl mx-auto space-y-6">
+      <PageHeader title={`Xin chào, ${user?.displayName ?? ''}`} description={user?.branchName ? `Số liệu của ${user.branchName}` : 'Số liệu toàn hệ thống'} />
 
-      {isError && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" />
-            <span>Không thể nạp một phần dữ liệu thống kê hoặc vai trò hiện tại chưa có quyền xem báo cáo chi nhánh.</span>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => refetch()} className="text-xs">
-            Thử lại
-          </Button>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat icon={<Building2 className="w-5 h-5" />} label="Khách hàng" value={s?.customers} to="/customers" />
+        <Stat icon={<FolderOpen className="w-5 h-5" />} label="Hồ sơ" value={totalDossiers}
+          hint={s ? `${s.dossiers.IN_PROGRESS} đang bổ sung · ${s.dossiers.COMPLETE} đã đủ` : undefined} to="/dossiers" />
+        <Stat icon={<FileText className="w-5 h-5" />} label="Tài liệu" value={s?.documents} hint={s ? `${s.documentsThisMonth} tài liệu mới trong tháng` : undefined} to="/search" />
+        <Stat icon={<AlertTriangle className="w-5 h-5" />} label="Sắp hết hạn (30 ngày)" value={s?.expiringSoon}
+          hint={s ? `${s.expired} tài liệu đã hết hạn` : undefined} to="/search?expiry=EXPIRING&sort=expiresOn" tone="amber" />
+      </div>
+
+      {s && s.pendingScan > 0 && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+          <ShieldAlert className="w-4 h-4" /> {s.pendingScan} tài liệu đang chờ quét virus.
         </div>
       )}
 
-      {canReadMetrics && <WorkInbox key={scope} scope={scope} serverTime={metrics?.asOf} />}
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-5">
-        <Card hover>
-          <CardContent className="p-3 sm:p-6 lg:p-4 2xl:p-6">
-            <div className="flex gap-1 items-start justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Hợp đồng hiệu lực</span>
-              <div className="hidden sm:block p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 lg:mt-2 2xl:mt-4 flex flex-wrap items-baseline gap-x-2">
-              <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '…' : (metrics?.activeAgreements ?? '—')}
-              </span>
-              <span className="text-xs text-emerald-500 font-semibold">Đang hoạt động</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card hover>
-          <CardContent className="p-3 sm:p-6 lg:p-4 2xl:p-6">
-            <div className="flex gap-1 items-start justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sắp hết hạn (30 ngày)</span>
-              <div className="hidden sm:block p-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                <Clock className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 lg:mt-2 2xl:mt-4 flex flex-wrap items-baseline gap-x-2">
-              <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '…' : (metrics?.expiring30 ?? '—')}
-              </span>
-              <span className="text-xs text-amber-500 font-semibold">Cần chú ý gia hạn</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card hover>
-          <CardContent className="p-3 sm:p-6 lg:p-4 2xl:p-6">
-            <div className="flex gap-1 items-start justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Thẩm định quá hạn</span>
-              <div className="hidden sm:block p-2.5 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 lg:mt-2 2xl:mt-4 flex flex-wrap items-baseline gap-x-2">
-              <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '…' : (metrics?.reviewOverdue ?? '—')}
-              </span>
-              <span className="text-xs text-rose-500 font-semibold">Vòng duyệt tồn đọng</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card hover>
-          <CardContent className="p-3 sm:p-6 lg:p-4 2xl:p-6">
-            <div className="flex gap-1 items-start justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nghĩa vụ quá hạn</span>
-              <div className="hidden sm:block p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
-                <FileCheck className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 lg:mt-2 2xl:mt-4 flex flex-wrap items-baseline gap-x-2">
-              <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                {isLoading ? '…' : (metrics?.overdueObligations ?? '—')}
-              </span>
-              <span className="text-xs text-indigo-500 font-semibold">Cần đôn đốc</span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Breakdown by Dossier State & Operations */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-indigo-500" />
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                Hồ sơ theo trạng thái
-              </h3>
-            </div>
-            <span className="text-xs text-slate-400">Thời điểm: {metrics?.asOf ? new Date(metrics.asOf).toLocaleString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : '--'}</span>
-          </CardHeader>
-          <CardContent className="p-3 sm:p-6 lg:p-4 2xl:p-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 lg:gap-2 2xl:gap-4">
-              {metrics?.dossiersByState?.map((st) => (
-                <Link key={st.state} to={'/dossiers?state=' + encodeURIComponent(st.state)}
-                  className="p-4 lg:px-3 lg:py-2 2xl:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
-                    {labels[st.state] ?? st.state}
-                  </span>
-                  <p className="text-2xl font-extrabold text-slate-900 dark:text-white">{st.count}</p>
-                </Link>
-              )) || (
-                <div className="col-span-4 text-center py-6 text-xs text-slate-400">
-                  {isLoading ? 'Đang nạp phân bổ hồ sơ...' : 'Chưa có dữ liệu hồ sơ'}
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Operational Indicators */}
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <BellRing className="w-4 h-4 text-indigo-500" />
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Cảnh báo vận hành</h3>
-            </div>
+          <CardHeader className="flex items-center justify-between">
+            <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu sắp hết hạn</h2>
+            <Link to="/search?expiry=EXPIRING&sort=expiresOn" className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Xem tất cả</Link>
           </CardHeader>
-          <CardContent className="p-6 lg:p-4 2xl:p-6 space-y-3.5">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
-              <span className="text-xs text-slate-600 dark:text-slate-300">Sự cố vi phạm lịch sử:</span>
-              <Badge variant={metrics?.historicalBreaches ? 'rose' : 'slate'}>
-                {metrics?.historicalBreaches ?? '—'}
-              </Badge>
+          {expiring.data?.items.length ? <DocumentTable items={expiring.data.items} onOpen={setOpen} />
+            : <EmptyState title="Không có tài liệu sắp hết hạn" />}
+        </Card>
+        <Card>
+          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Hồ sơ theo trạng thái & tài liệu theo loại</h2></CardHeader>
+          <div className="p-6 space-y-6">
+            <div className="grid grid-cols-3 gap-3 text-center">
+              {(Object.keys(dossierStatusLabels) as DossierStatus[]).map((k) => (
+                <Link key={k} to={`/dossiers?status=${k}`} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{s?.dossiers[k] ?? '–'}</p>
+                  <p className="text-xs text-slate-500">{dossierStatusLabels[k]}</p>
+                </Link>
+              ))}
             </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
-              <span className="text-xs text-slate-600 dark:text-slate-300">Thông báo gửi thất bại:</span>
-              <Badge variant={metrics?.noticeFailures ? 'rose' : 'slate'}>
-                {metrics?.noticeFailures ?? '—'}
-              </Badge>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
-              <span className="text-xs text-slate-600 dark:text-slate-300">Yêu cầu kiểm soát đang chờ:</span>
-              <Badge variant={metrics?.pendingServiceControls ? 'amber' : 'slate'}>
-                {metrics?.pendingServiceControls ?? '—'}
-              </Badge>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
-              <span className="text-xs text-slate-600 dark:text-slate-300">Nghĩa vụ thanh lý tồn đọng:</span>
-              <Badge variant={metrics?.unresolvedCloseout ? 'amber' : 'slate'}>
-                {metrics?.unresolvedCloseout ?? '—'}
-              </Badge>
-            </div>
-          </CardContent>
+            <ul className="space-y-2.5">
+              {s?.byType.map((t) => (
+                <li key={t.typeCode}>
+                  <Link to={`/search?typeCode=${t.typeCode}`} className="block group">
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-slate-700 dark:text-slate-300 group-hover:text-indigo-600">{t.typeName}</span>
+                      <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{t.documents}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-full rounded-full bg-indigo-500" style={{ width: `${(t.documents / maxType) * 100}%` }} />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Card>
       </div>
+
+      {s && s.byBranch.length > 0 && (
+        <Card>
+          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Theo chi nhánh</h2></CardHeader>
+          <table className={tableClass}>
+            <thead><tr><th className={thClass}>Chi nhánh</th><th className={thClass}>Khách hàng</th><th className={thClass}>Hồ sơ</th><th className={thClass}>Tài liệu</th></tr></thead>
+            <tbody>
+              {s.byBranch.map((b) => (
+                <tr key={b.branchId} className={rowClass}>
+                  <td className={tdClass} data-label="Chi nhánh"><span className="font-semibold">{b.branchCode}</span> · {b.branchName}</td>
+                  <td className={tdClass} data-label="Khách hàng">{b.customers}</td>
+                  <td className={tdClass} data-label="Hồ sơ">{b.dossiers}</td>
+                  <td className={tdClass} data-label="Tài liệu">{b.documents}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader className="flex items-center justify-between">
+          <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu mới cập nhật</h2>
+          <Link to="/search" className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Tra cứu</Link>
+        </CardHeader>
+        {recent.data?.items.length ? <DocumentTable items={recent.data.items} onOpen={setOpen} />
+          : <EmptyState title="Chưa có tài liệu" hint="Vào Hồ sơ để tải lên tài liệu đầu tiên." />}
+      </Card>
+      <DocumentViewer documentId={open} onClose={() => setOpen(null)} />
     </div>
   );
-};
+}

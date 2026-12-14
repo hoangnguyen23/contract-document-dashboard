@@ -1,66 +1,36 @@
-import { useLocation } from 'react-router-dom';
-import { pageTitles } from './pageTitles';
 import React from 'react';
+import { useLocation } from 'react-router-dom';
+import { LogOut, Menu, Shield } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { LogOut, Shield, Menu } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { useToast } from '@/context/ToastContext';
-import { WorkAlerts } from '@/features/work-inbox/WorkAlerts';
+import { Button } from '@/components/ui/Button';
+import { roleLabels } from '@/lib/format';
+import { titleFor } from './pageTitles';
 
-interface HeaderProps {
-  onMenuClick?: () => void;
-}
-
-export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
+export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) => {
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const { showApiError } = useToast();
-
   return (
     <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 md:px-8 z-10 shrink-0">
-      {/* Left: hamburger (mobile) + breadcrumb */}
       <div className="flex items-center gap-3">
-        {/* Hamburger — mobile only */}
-        <button
-          className="md:hidden p-2 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-colors"
-          onClick={onMenuClick}
-          aria-label="Mở menu"
-        >
+        <button className="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={onMenuClick} aria-label="Mở menu">
           <Menu className="w-5 h-5" />
         </button>
-
-        <span aria-current="page" className="font-semibold text-sm text-slate-800 dark:text-slate-100">
-          {pageTitles[pathname.replace(/\/$/, '')] ?? 'Trang chủ'}
-        </span>
+        <span aria-current="page" className="font-semibold text-sm text-slate-800 dark:text-slate-100">{titleFor(pathname)}</span>
       </div>
-
-      {/* Right Controls */}
-      <div className="flex items-center gap-4">
-        <WorkAlerts />
-
-        <div className="h-6 w-px bg-slate-200 dark:bg-slate-800"></div>
-
-        {/* Profile Pill & Logout */}
-        <div className="flex items-center gap-3">
-          <div className="text-right hidden sm:block">
-            <p className="text-xs font-bold text-slate-900 dark:text-white">{user?.displayName || user?.username}</p>
-            <div className="flex items-center justify-end gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
-              <Shield className="w-3 h-3" />
-              <span>{user?.roles?.[0] || 'User'}</span>
-            </div>
+      <div className="flex items-center gap-3">
+        <div className="text-right hidden sm:block">
+          <p className="text-xs font-bold text-slate-900 dark:text-white">{user?.displayName}</p>
+          <div className="flex items-center justify-end gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+            <Shield className="w-3 h-3" />
+            <span>{user ? roleLabels[user.role] : ''}{user?.branchName ? ` · ${user.branchName}` : ''}</span>
           </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void logout().catch(error => showApiError(error))}
-            className="text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
-            title="Đăng xuất khỏi hệ thống"
-          >
-            <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline">Đăng xuất</span>
-          </Button>
         </div>
+        <Button variant="ghost" size="sm" onClick={() => void logout().catch((error) => showApiError(error))} title="Đăng xuất">
+          <LogOut className="w-4 h-4" />
+          <span className="hidden sm:inline">Đăng xuất</span>
+        </Button>
       </div>
     </header>
   );

@@ -1,0 +1,184 @@
+package vn.documentarchive.dossier;
+
+import java.time.Instant;
+import java.time.Year;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import vn.documentarchive.common.Actor;
+import vn.documentarchive.common.ApiException;
+import vn.documentarchive.common.AuditService;
+import vn.documentarchive.common.PageResult;
+import vn.documentarchive.common.Text;
+
+/**
+ * A dossier groups the documents of one customer for one purpose.
+ * Lifecycle: IN_PROGRESS → COMPLETE → ARCHIVED; a supervisor may reopen a COMPLETE dossier.
+ */
+@RestController
+@RequestMapping("/api/v1/dossiers")
+public class DossierController {
+    public enum Status { IN_PROGRESS, COMPLETE, ARCHIVED }
+
+    public record Dossier(UUID id, String code, UUID customerId, String customerName, String customerTaxCode,
+                          UUID branchId, String branchCode, String branchName, String title, Status status, String note,
+                          long documentCount, String createdByName, Instant createdAt, Instant updatedAt,
+                          String completedByName, Instant completedAt, String archivedByName, Instant archivedAt) {}
+    record DossierRequest(UUID customerId, String title, String note) {}
+    record StatusRequest(Status status) {}
+
+    private static final String SELECT = """
+            select d.id, d.code, d.customer_id, c.name, c.tax_code, d.branch_id, b.code, b.name, d.title, d.status, d.note,
+              (select count(*) from documents doc where doc.dossier_id = d.id and doc.deleted_at is null),
+              cu.display_name, d.created_at, d.updated_at, co.display_name, d.completed_at, ar.display_name, d.archived_at
+            from dossiers d
+              join customers c on c.id = d.customer_id
+              join branches b on b.id = d.branch_id
+              left join users cu on cu.id = d.created_by
+              left join users co on co.id = d.completed_by
+              left join users ar on ar.id = d.archived_by""";
+    private final JdbcClient jdbc;
+    private final AuditService audit;
+
+    public DossierController(JdbcClient jdbc, AuditService audit) {
+        this.jdbc = jdbc;
+        this.audit = audit;
+    }
+
+    @GetMapping
+    PageResult<Dossier> list(Actor actor, @RequestParam(required = false) String q,
+                             @RequestParam(required = false) Status status,
+                             @RequestParam(required = false) UUID customerId,
+                             @RequestParam(required = false) UUID branchId,
+                             @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        List<String> where = new ArrayList<>();
+        List<Object> params = new ArrayList<>();
+        UUID branch = actor.scopeBranch(branchId);
+        if (branch != null) { where.add("d.branch_id = ?"); params.add(branch); }
+        if (status != null) { where.add("d.status = ?"); params.add(status.name()); }
+        if (customerId != null) { where.add("d.customer_id = ?"); params.add(customerId); }
+        if (q != null && !q.isBlank()) {
+            where.add("(unaccent(lower(d.title)) like unaccent(lower(?)) or lower(d.code) like lower(?) "
+                    + "or unaccent(lower(c.name)) like unaccent(lower(?)) or c.tax_code like ?)");
+            String like = Text.likePattern(q);
+            params.addAll(List.of(like, like, like, like));
+        }
+        String filter = where.isEmpty() ? "" : " where " + String.join(" and ", where);
+        int p = PageResult.page(page), s = PageResult.size(size);
+        long total = jdbc.sql("select count(*) from dossiers d join customers c on c.id = d.customer_id" + filter)
+                .params(params).query(Long.class).single();
+        List<Object> paged = new ArrayList<>(params);
+        paged.add(s);
+        paged.add(p * s);
+        var items = jdbc.sql(SELECT + filter + " order by d.updated_at desc limit ? offset ?").params(paged).query(this::map).list();
+        return new PageResult<>(items, total, p, s);
+    }
+
+    @GetMapping("/{id}")
+    Dossier get(Actor actor, @PathVariable UUID id) {
+        Dossier dossier = find(id);
+        actor.requireBranch(dossier.branchId());
+        return dossier;
+    }
+
+    @PostMapping
+    Dossier create(Actor actor, @RequestBody DossierRequest body) {
+        if (body.customerId() == null) throw ApiException.badRequest("customerId", "Hãy chọn khách hàng.");
+        var customer = jdbc.sql("select c.branch_id, b.code from customers c join branches b on b.id = c.branch_id where c.id = ?")
+                .param(body.customerId())
+                .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)})
+                .optional().orElseThrow(() -> ApiException.badRequest("customerId", "Khách hàng không tồn tại."));
+        UUID branch = (UUID) customer[0];
+        actor.requireBranch(branch);
+        long seq = jdbc.sql("select nextval('dossier_code_seq')").query(Long.class).single();
+        String code = "HS-%s-%d-%05d".formatted(customer[1], Year.now().getValue(), seq);
+        UUID id = jdbc.sql("""
+                insert into dossiers (code, customer_id, branch_id, title, note, created_by)
+                values (?, ?, ?, ?, ?, ?) returning id""")
+                .params(code, body.customerId(), branch, Text.required(body.title(), "title", 250, "Tên hồ sơ"),
+                        Text.optional(body.note(), "note", 1000, "Ghi chú"), actor.id())
+                .query(UUID.class).single();
+        audit.record(actor, "DOSSIER_CREATED", "DOSSIER", id, code + " – " + body.title());
+        return find(id);
+    }
+
+    @PutMapping("/{id}")
+    Dossier update(Actor actor, @PathVariable UUID id, @RequestBody DossierRequest body) {
+        Dossier current = get(actor, id);
+        if (current.status() == Status.ARCHIVED) throw ApiException.conflict("DOSSIER_ARCHIVED", "Hồ sơ đã lưu trữ, không thể sửa.");
+        jdbc.sql("update dossiers set title = ?, note = ?, updated_at = now() where id = ?")
+                .params(Text.required(body.title(), "title", 250, "Tên hồ sơ"),
+                        Text.optional(body.note(), "note", 1000, "Ghi chú"), id)
+                .update();
+        audit.record(actor, "DOSSIER_UPDATED", "DOSSIER", id, body.title());
+        return find(id);
+    }
+
+    @PostMapping("/{id}/status")
+    @Transactional
+    Dossier changeStatus(Actor actor, @PathVariable UUID id, @RequestBody StatusRequest body) {
+        actor.requireSupervisor();
+        Dossier current = get(actor, id);
+        Status target = body.status();
+        if (target == null) throw ApiException.badRequest("status", "Trạng thái là bắt buộc.");
+        Status from = current.status();
+        boolean allowed = (from == Status.IN_PROGRESS && target == Status.COMPLETE)
+                || (from == Status.COMPLETE && (target == Status.IN_PROGRESS || target == Status.ARCHIVED));
+        if (!allowed) throw ApiException.conflict("INVALID_TRANSITION", "Không thể chuyển hồ sơ từ " + label(from) + " sang " + label(target) + ".");
+        if (target == Status.COMPLETE) {
+            if (current.documentCount() == 0) throw ApiException.conflict("DOSSIER_EMPTY", "Hồ sơ chưa có tài liệu nào.");
+            long infected = jdbc.sql("""
+                    select count(*) from documents doc join document_versions v
+                      on v.document_id = doc.id and v.version_no = doc.current_version
+                    where doc.dossier_id = ? and doc.deleted_at is null and v.scan_status in ('INFECTED', 'PENDING')""")
+                    .param(id).query(Long.class).single();
+            if (infected > 0) throw ApiException.conflict("DOSSIER_NOT_CLEAN", "Còn tài liệu đang quét virus hoặc bị nhiễm mã độc.");
+            jdbc.sql("update dossiers set status = 'COMPLETE', completed_by = ?, completed_at = now(), updated_at = now() where id = ?")
+                    .params(actor.id(), id).update();
+        } else if (target == Status.ARCHIVED) {
+            jdbc.sql("update dossiers set status = 'ARCHIVED', archived_by = ?, archived_at = now(), updated_at = now() where id = ?")
+                    .params(actor.id(), id).update();
+        } else {
+            jdbc.sql("update dossiers set status = 'IN_PROGRESS', completed_by = null, completed_at = null, updated_at = now() where id = ?")
+                    .param(id).update();
+        }
+        audit.record(actor, "DOSSIER_STATUS", "DOSSIER", id, label(from) + " → " + label(target));
+        return find(id);
+    }
+
+    private static String label(Status status) {
+        return switch (status) {
+            case IN_PROGRESS -> "Đang bổ sung";
+            case COMPLETE -> "Đã đủ";
+            case ARCHIVED -> "Lưu trữ";
+        };
+    }
+
+    private Dossier find(UUID id) {
+        return jdbc.sql(SELECT + " where d.id = ?").param(id).query(this::map).optional()
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ."));
+    }
+
+    private Dossier map(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        return new Dossier(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getString(4),
+                rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getString(8), rs.getString(9),
+                Status.valueOf(rs.getString(10)), rs.getString(11), rs.getLong(12), rs.getString(13),
+                rs.getTimestamp(14).toInstant(), rs.getTimestamp(15).toInstant(), rs.getString(16), instant(rs, 17),
+                rs.getString(18), instant(rs, 19));
+    }
+
+    private static Instant instant(java.sql.ResultSet rs, int column) throws java.sql.SQLException {
+        var value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+}

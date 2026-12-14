@@ -1,0 +1,71 @@
+package vn.documentarchive.report;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import vn.documentarchive.common.Actor;
+
+/** Headline numbers for the home page, limited to the user's branch unless they are an admin. */
+@RestController
+@RequestMapping("/api/v1/dashboard")
+public class DashboardController {
+    public record BranchRow(UUID branchId, String branchCode, String branchName, long customers, long dossiers, long documents) {}
+    public record TypeRow(String typeCode, String typeName, long documents) {}
+
+    private final JdbcClient jdbc;
+
+    public DashboardController(JdbcClient jdbc) { this.jdbc = jdbc; }
+
+    @GetMapping
+    Map<String, Object> summary(Actor actor, @RequestParam(required = false) UUID branchId) {
+        UUID branch = actor.scopeBranch(branchId);
+        String dossierScope = branch == null ? "" : " and d.branch_id = '" + branch + "'";
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("customers", count("select count(*) from customers c where true"
+                + (branch == null ? "" : " and c.branch_id = '" + branch + "'")));
+        Map<String, Long> dossiers = new LinkedHashMap<>();
+        for (String status : List.of("IN_PROGRESS", "COMPLETE", "ARCHIVED"))
+            dossiers.put(status, count("select count(*) from dossiers d where d.status = '" + status + "'" + dossierScope));
+        body.put("dossiers", dossiers);
+        String docs = " from documents doc join dossiers d on d.id = doc.dossier_id where doc.deleted_at is null" + dossierScope;
+        body.put("documents", count("select count(*)" + docs));
+        body.put("documentsThisMonth", count("select count(*)" + docs + " and doc.created_at >= date_trunc('month', now())"));
+        body.put("expiringSoon", count("select count(*)" + docs + " and doc.expires_on between current_date and current_date + 30"));
+        body.put("expired", count("select count(*)" + docs + " and doc.expires_on < current_date"));
+        body.put("pendingScan", count("""
+                select count(*) from documents doc join dossiers d on d.id = doc.dossier_id
+                  join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
+                where doc.deleted_at is null and v.scan_status = 'PENDING'""" + dossierScope));
+        body.put("byType", jdbc.sql("""
+                select t.code, t.name, count(x.id) from document_types t
+                  left join (select doc.id, doc.type_code""" + docs + """
+                  ) x on x.type_code = t.code
+                group by t.code, t.name, t.sort_order order by t.sort_order""")
+                .query((rs, n) -> new TypeRow(rs.getString(1), rs.getString(2), rs.getLong(3))).list());
+        List<BranchRow> branches = new ArrayList<>();
+        if (actor.isAdmin()) {
+            branches = jdbc.sql("""
+                    select b.id, b.code, b.name,
+                      (select count(*) from customers c where c.branch_id = b.id),
+                      (select count(*) from dossiers d where d.branch_id = b.id),
+                      (select count(*) from documents doc join dossiers d on d.id = doc.dossier_id
+                         where d.branch_id = b.id and doc.deleted_at is null)
+                    from branches b order by b.code""")
+                    .query((rs, n) -> new BranchRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
+                            rs.getLong(4), rs.getLong(5), rs.getLong(6))).list();
+        }
+        body.put("byBranch", branches);
+        return body;
+    }
+
+    private long count(String sql) {
+        return jdbc.sql(sql).query(Long.class).single();
+    }
+}

@@ -1,585 +1,82 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Plus, Search } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { useAuth } from '@/context/AuthContext';
-import {
-  ActivityFilter,
-  DirectoryList,
-  RecordActions,
-  RecordStatus,
-  RemotePicker,
-  TextField,
-  field,
-  panel,
-  linkClass,
-  useDirectoryRecord,
-  value,
-} from './DirectoryUI';
-import {
-  ContactDecision,
-  ContactProposal,
-  ContactSummary,
-  PartyEditor,
-  RelationshipEditor,
-  ReloadRecord,
-} from './CustomerForms';
-import type { Branch, ContactRequest, Party, Relationship, Staff } from './directoryApi';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Form';
+import { EmptyState, LoadingRows, PageHeader, Pagination, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
+import { usePermission } from '@/hooks/usePermission';
+import { useDebounced } from '@/hooks/useDebounced';
+import { archiveApi } from '@/lib/archiveApi';
+import { formatDateTime } from '@/lib/format';
+import { CustomerForm } from './CustomerForm';
 
-const statuses = { PENDING: 'Chờ quyết định', APPROVED: 'Đã phê duyệt', REJECTED: 'Đã từ chối' };
-const sections = {
-  relationships: 'Quan hệ chi nhánh',
-  parties: 'Danh bạ pháp nhân',
-  'contact-requests': 'Đề nghị đổi liên hệ',
-};
-type Section = keyof typeof sections;
-
-function activeFilters(active: string): Record<string, string> {
-  return active ? { active } : {};
-}
-
-function Parties({
-  id,
-  presetTax,
-  create,
-  selected,
-}: {
-  id: string | null;
-  presetTax: string;
-  create: () => void;
-  selected: (id: string) => void;
-}) {
-  const [filters, setFilters] = useState<Record<string, string>>(presetTax ? { taxId: presetTax } : {});
-  const party = useDirectoryRecord<Party>('parties', id === 'new' ? null : id);
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const taxId = value(form, 'taxId');
-    const name = value(form, 'name');
-    setFilters({ ...(taxId && { taxId }), ...(name && { name }) });
-  }
-  return (
-    <>
-      <form className={panel} onSubmit={search}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
-            label="Mã số thuế đầy đủ"
-            name="taxId"
-            pattern="[0-9]{10}|[0-9]{13}"
-            maxLength={13}
-            defaultValue={presetTax}
-            required={false}
-          />
-          <TextField label="Tên pháp nhân" name="name" maxLength={200} required={false} />
-        </div>
-        <div className="flex gap-2">
-          <Button type="submit">Tra cứu</Button>
-          <Button type="button" variant="outline" onClick={create}>
-            Thêm pháp nhân
-          </Button>
-        </div>
-      </form>
-      <DirectoryList<Party>
-        key={JSON.stringify(filters)}
-        collection="parties"
-        filters={filters}
-        labels={['Tên pháp nhân', 'Mã số thuế']}
-        selected={id}
-        onSelect={selected}
-        row={(record) => [record.name, record.taxId]}
-      />
-      {id === 'new' ? (
-        <section className={panel}>
-          <h2 className="text-lg font-semibold">Thêm pháp nhân</h2>
-          <PartyEditor saved={(item) => selected(item.id)} />
-        </section>
-      ) : (
-        id && (
-          <section className={panel}>
-            {party.data ? (
-              <>
-                <h2 className="text-lg font-semibold">{party.data.name}</h2>
-                <p>
-                  Mã số thuế {party.data.taxId} · Phiên bản {party.data.version}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Link
-                    className={linkClass}
-                    to={'/customers?section=relationships&partyId=' + party.data.id}
-                  >
-                    Xem quan hệ chi nhánh
-                  </Link>
-                  <Link
-                    className={linkClass}
-                    to={'/customers?section=relationships&id=new&partyId=' + party.data.id}
-                  >
-                    Mở quan hệ mới
-                  </Link>
-                  <ReloadRecord reload={() => void party.refetch()} />
-                </div>
-                <RecordActions record={party.data} />
-                {party.data.allowedActions.includes('UPDATE') && (
-                  <PartyEditor
-                    key={party.data.id + ':' + party.data.version}
-                    record={party.data}
-                    saved={(item) => selected(item.id)}
-                  />
-                )}
-              </>
-            ) : (
-              <RecordStatus id={id} loading={party.isPending} error={party.error} />
-            )}
-          </section>
-        )
-      )}
-    </>
-  );
-}
-
-function Relationships({
-  id,
-  partyId,
-  admin,
-  business,
-  maker,
-  userId,
-  branchIds,
-  create,
-  selected,
-}: {
-  id: string | null;
-  partyId: string;
-  admin: boolean;
-  business: boolean;
-  maker: boolean;
-  userId: string;
-  branchIds: string[];
-  create: () => void;
-  selected: (id: string) => void;
-}) {
-  const [active, setActive] = useState('');
-  const [branchFilter, setBranchFilter] = useState('');
-  const [branchCaption, setBranchCaption] = useState<string>();
-  const [showProposal, setShowProposal] = useState(false);
+export default function CustomersPage() {
   const navigate = useNavigate();
-  const relationship = useDirectoryRecord<Relationship>('relationships', id === 'new' ? null : id);
-  const record = relationship.data;
-  const linkedParty = useDirectoryRecord<Party>(
-    'parties',
-    record?.partyId ?? (admin ? partyId || null : null)
-  );
-  const branch = useDirectoryRecord<Branch>('branches', admin ? (record?.branchId ?? null) : null);
-  const assignment = useDirectoryRecord<Staff>(
-    'users',
-    admin ? (record?.assignedMakerId ?? null) : null
-  );
-  const filters: Record<string, string> = {
-    ...activeFilters(active),
-    ...(partyId && { partyId }),
-    ...(branchFilter && { branchId: branchFilter }),
+  const [params, setParams] = useSearchParams();
+  const { isAdmin } = usePermission();
+  const [creating, setCreating] = useState(false);
+  const qInput = params.get('q') ?? '';
+  const branchId = params.get('branchId') ?? '';
+  const page = Number(params.get('page') ?? 0);
+  const q = useDebounced(qInput);
+  const branches = useQuery({ queryKey: ['branches'], queryFn: archiveApi.branches, enabled: isAdmin });
+  const list = useQuery({
+    queryKey: ['customers', { q, branchId, page }],
+    queryFn: () => archiveApi.customers({ q, branchId, page, size: 20 }),
+    placeholderData: keepPreviousData,
+  });
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    if (key !== 'page') next.delete('page');
+    setParams(next, { replace: true });
   };
-  function openRecord(recordId: string) {
-    setShowProposal(false);
-    selected(recordId);
-  }
+
   return (
-    <>
-      <section className={panel}>
-        {partyId && <p>Pháp nhân {linkedParty.data?.name ?? partyId}</p>}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <ActivityFilter onChange={setActive} />
-          {admin ? (
-            <RemotePicker<Branch>
-              label="Chi nhánh"
-              collection="branches"
-              required={false}
-              emptyLabel="Tất cả chi nhánh"
-              caption={(item) => item.code + ' · ' + item.name}
-              id={branchFilter}
-              selectedCaption={branchCaption}
-              changed={(next, caption) => {
-                setBranchFilter(next);
-                setBranchCaption(caption);
-              }}
-            />
-          ) : (
-            <label className="block text-sm">
-              Chi nhánh
-              <select
-                className={field}
-                value={branchFilter}
-                onChange={(event) => setBranchFilter(event.currentTarget.value)}
-              >
-                <option value="">Tất cả trong phạm vi</option>
-                {branchIds.map((branchId) => (
-                  <option key={branchId} value={branchId}>
-                    {branchId}
-                  </option>
-                ))}
-              </select>
-            </label>
+    <div className="max-w-7xl mx-auto">
+      <PageHeader title="Khách hàng" description="Doanh nghiệp có hồ sơ lưu trữ tại ngân hàng."
+        actions={<Button onClick={() => setCreating(true)}><Plus className="w-4 h-4" /> Thêm khách hàng</Button>} />
+      <Card>
+        <div className="p-4 grid gap-3 sm:grid-cols-[1fr_240px] border-b border-slate-100 dark:border-slate-800">
+          <Input icon={<Search className="w-4 h-4" />} placeholder="Tìm theo tên hoặc mã số thuế" value={qInput} onChange={(e) => set('q', e.target.value)} aria-label="Tìm khách hàng" />
+          {isAdmin && (
+            <Select value={branchId} onChange={(e) => set('branchId', e.target.value)} aria-label="Chi nhánh">
+              <option value="">Tất cả chi nhánh</option>
+              {branches.data?.map((b) => <option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}
+            </Select>
           )}
         </div>
-        {admin && (
-          <Button type="button" variant="outline" onClick={create}>
-            Mở quan hệ chi nhánh
-          </Button>
-        )}
-      </section>
-      <DirectoryList<Relationship>
-        key={JSON.stringify(filters)}
-        collection="relationships"
-        filters={filters}
-        labels={['Đầu mối liên hệ', 'Tình trạng', 'Chi nhánh', 'Phiên bản liên hệ']}
-        selected={id}
-        onSelect={openRecord}
-        row={(item) => [
-          item.confirmedContact.personName,
-          item.active ? 'Đang hoạt động' : 'Đã ngừng',
-          item.branchId,
-          item.contactVersion,
-        ]}
-      />
-      {admin && id === 'new' && (
-        <section className={panel}>
-          <h2 className="text-lg font-semibold">Mở quan hệ chi nhánh</h2>
-          {partyId && !linkedParty.data ? (
-            <RecordStatus id={partyId} loading={linkedParty.isPending} error={linkedParty.error} />
-          ) : (
-            <RelationshipEditor
-              key={partyId}
-              party={linkedParty.data}
-              saved={(result) => openRecord(result.id)}
-            />
-          )}
-        </section>
-      )}
-      {id && id !== 'new' && (
-        <section className={panel}>
-          {record ? (
-            <>
-              <h2 className="text-lg font-semibold">{linkedParty.data?.name ?? 'Quan hệ chi nhánh'}</h2>
-              <dl className="grid gap-2 break-all text-sm md:grid-cols-2">
-                <div>
-                  <dt>Mã quan hệ</dt>
-                  <dd>{record.id}</dd>
-                </div>
-                <div>
-                  <dt>Pháp nhân</dt>
-                  <dd>{linkedParty.data?.taxId ?? record.partyId}</dd>
-                </div>
-                <div>
-                  <dt>Chi nhánh</dt>
-                  <dd>{branch.data ? branch.data.code + ' · ' + branch.data.name : record.branchId}</dd>
-                </div>
-                <div>
-                  <dt>Người lập</dt>
-                  <dd>{assignment.data?.displayName ?? record.assignedMakerId}</dd>
-                </div>
-              </dl>
-              <h3 className="font-semibold">Liên hệ hiện tại · Phiên bản {record.contactVersion}</h3>
-              <ContactSummary contact={record.confirmedContact} />
-              <div className="flex flex-wrap items-center gap-3">
-                {business && (
-                  <>
-                    <Link className={linkClass} to={'/dossiers?relationshipId=' + record.id}>
-                      Hồ sơ của quan hệ
-                    </Link>
-                    <Link className={linkClass} to={'/contracts?relationshipId=' + record.id}>
-                      Hợp đồng của quan hệ
-                    </Link>
-                    <Link
-                      className={linkClass}
-                      to={'/customers?section=contact-requests&relationshipId=' + record.id}
-                    >
-                      Đề nghị cập nhật liên hệ
-                    </Link>
-                  </>
-                )}
-                <ReloadRecord
-                  reload={() => {
-                    setShowProposal(false);
-                    void relationship.refetch();
-                  }}
-                />
-              </div>
-              <RecordActions record={record} />
-              {record.active && maker && record.assignedMakerId === userId && (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowProposal((open) => !open)}
-                  >
-                    {showProposal ? 'Đóng biểu mẫu đề nghị' : 'Đề nghị đổi liên hệ'}
-                  </Button>
-                  {showProposal && (
-                    <ContactProposal
-                      key={record.id + ':' + record.version}
-                      relationship={record}
-                      saved={(result) => {
-                        setShowProposal(false);
-                        navigate(
-                          '/customers?section=contact-requests&id=' +
-                            result.id +
-                            '&relationshipId=' +
-                            record.id
-                        );
-                      }}
-                    />
-                  )}
-                </>
-              )}
-              {record.allowedActions.includes('UPDATE') && (
-                <details>
-                  <summary className="cursor-pointer font-semibold">
-                    Chỉnh phân công và trạng thái
-                  </summary>
-                  <div className="mt-3">
-                    <RelationshipEditor
-                      key={record.id + ':' + record.version}
-                      record={record}
-                      saved={(item) => openRecord(item.id)}
-                    />
-                  </div>
-                </details>
-              )}
-            </>
-          ) : (
-            <RecordStatus id={id} loading={relationship.isPending} error={relationship.error} />
-          )}
-        </section>
-      )}
-    </>
-  );
-}
-
-function ContactRequests({
-  id,
-  relationshipId,
-  branchIds,
-  selected,
-}: {
-  id: string | null;
-  relationshipId: string;
-  branchIds: string[];
-  selected: (id: string) => void;
-}) {
-  const [decision, setDecision] = useState('');
-  const [branchFilter, setBranchFilter] = useState('');
-  const [reviewVersion, setReviewVersion] = useState(0);
-  const proposal = useDirectoryRecord<ContactRequest>('contact-requests', id);
-  const record = proposal.data;
-  const relationship = useDirectoryRecord<Relationship>(
-    'relationships',
-    record?.relationshipId ?? null
-  );
-  const filters: Record<string, string> = {
-    ...(decision && { decision }),
-    ...(relationshipId && { relationshipId }),
-    ...(branchFilter && { branchId: branchFilter }),
-  };
-  return (
-    <>
-      <section className={panel}>
-        {relationshipId && (
-          <Link className={linkClass} to={'/customers?section=relationships&id=' + relationshipId}>
-            Quan hệ đang lọc
-          </Link>
-        )}
-        <label className="block text-sm">
-          Chi nhánh
-          <select
-            className={field}
-            value={branchFilter}
-            onChange={(event) => setBranchFilter(event.currentTarget.value)}
-          >
-            <option value="">Tất cả trong phạm vi</option>
-            {branchIds.map((branchId) => (
-              <option key={branchId} value={branchId}>
-                {branchId}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          Quyết định
-          <select
-            className={field}
-            value={decision}
-            onChange={(event) => setDecision(event.currentTarget.value)}
-          >
-            <option value="">Tất cả</option>
-            {Object.entries(statuses).map(([name, label]) => (
-              <option key={name} value={name}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
-      <DirectoryList<ContactRequest>
-        key={JSON.stringify(filters)}
-        collection="contact-requests"
-        filters={filters}
-        labels={['Liên hệ đề xuất', 'Ngày tiếp nhận', 'Quyết định']}
-        onSelect={selected}
-        selected={id}
-        row={(item) => [
-          item.requestedContact.personName,
-          new Date(item.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
-          statuses[item.decision],
-        ]}
-      />
-      {id && (
-        <section className={panel}>
-          {record ? (
-            <>
-              <h2 className="text-lg font-semibold">{statuses[record.decision]}</h2>
-              <p className="break-all">
-                Đề nghị {record.id} · Phiên bản quan hệ khi đề nghị {record.expectedRelationshipVersion}
-              </p>
-              <div className="grid gap-4 lg:grid-cols-2">
-                <section className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950">
-                  <h3 className="mb-2 font-semibold">Liên hệ đang có hiệu lực</h3>
-                  {relationship.data ? (
-                    <ContactSummary contact={relationship.data.confirmedContact} />
-                  ) : (
-                    <RecordStatus
-                      id={record.relationshipId}
-                      loading={relationship.isPending}
-                      error={relationship.error}
-                    />
-                  )}
-                </section>
-                <section className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950">
-                  <h3 className="mb-2 font-semibold">Nội dung đề nghị</h3>
-                  <ContactSummary contact={record.requestedContact} />
-                </section>
-              </div>
-              <p className="break-all">Người gửi {record.requesterId}</p>
-              {record.decidedBy && <p className="break-all">Người quyết định {record.decidedBy}</p>}
-              {record.reason && <p className="break-words">Lý do quyết định {record.reason}</p>}
-              <RecordActions record={record} />
-              {record.decision === 'PENDING' &&
-                relationship.data &&
-                relationship.data.version !== record.expectedRelationshipVersion && (
-                  <p role="status">
-                    Quan hệ đã đổi kể từ khi lập đề nghị. Cần tạo đề nghị mới trước khi áp dụng liên hệ
-                    khác.
-                  </p>
-                )}
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  className={linkClass}
-                  to={'/customers?section=relationships&id=' + record.relationshipId}
-                >
-                  Mở quan hệ
-                </Link>
-                <ReloadRecord
-                  reload={() => {
-                    setReviewVersion((v) => v + 1);
-                    void proposal.refetch();
-                    void relationship.refetch();
-                  }}
-                />
-              </div>
-              <ContactDecision
-                key={record.id + ':' + record.version + ':' + reviewVersion}
-                record={record}
-                relationship={relationship.data}
-                saved={(item) => selected(item.id)}
-              />
-            </>
-          ) : (
-            <RecordStatus id={id} loading={proposal.isPending} error={proposal.error} />
-          )}
-        </section>
-      )}
-    </>
-  );
-}
-
-export function CustomersPage() {
-  const { user } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const admin = !!user?.roles.includes('BANK_ADMIN');
-  const maker = !!user?.roles.includes('MAKER');
-  const business = !!user?.roles.some((role) =>
-    ['MAKER', 'CHECKER', 'MANAGER', 'DATA_OFFICER', 'AUDITOR'].includes(role)
-  );
-  const allowed: Section[] = [
-    'relationships',
-    ...(admin ? ['parties' as const] : []),
-    ...(business ? ['contact-requests' as const] : []),
-  ];
-  const requested = params.get('section') as Section | null;
-  const section = requested && allowed.includes(requested) ? requested : 'relationships';
-  const id = params.get('id');
-  const taxId = params.get('taxId') ?? '';
-  const partyId = params.get('partyId') ?? '';
-  const relationshipId = params.get('relationshipId') ?? '';
-
-  if (!admin && !business)
-    return <p role="alert">Vai trò hiện tại chưa có quyền quản lý hoặc đọc danh mục khách hàng.</p>;
-
-  function selected(recordId: string) {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('section', section);
-      next.set('id', recordId);
-      return next;
-    });
-  }
-  return (
-    <div className="space-y-5">
-      <h1 className="text-xl font-bold text-slate-900 dark:text-white">Khách hàng doanh nghiệp</h1>
-      <nav aria-label="Nhóm công việc khách hàng" className="flex flex-wrap gap-2">
-        {allowed.map((tab) => (
-          <Link
-            key={tab}
-            to={'/customers?section=' + tab}
-            aria-current={section === tab ? 'page' : undefined}
-            className={
-              'rounded-lg px-3 py-2 text-sm font-medium ' +
-              (section === tab ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800')
-            }
-          >
-            {sections[tab]}
-          </Link>
-        ))}
-      </nav>
-      {section === 'parties' && admin && (
-        <Parties
-          key={taxId}
-          id={id}
-          presetTax={taxId}
-          create={() => selected('new')}
-          selected={selected}
-        />
-      )}
-      {section === 'relationships' && (
-        <Relationships
-          key={partyId}
-          id={id}
-          partyId={partyId}
-          admin={admin}
-          business={business}
-          maker={maker}
-          userId={user?.id ?? ''}
-          branchIds={user?.branchIds ?? []}
-          create={() => selected('new')}
-          selected={selected}
-        />
-      )}
-      {section === 'contact-requests' && business && (
-        <ContactRequests
-          key={relationshipId}
-          id={id}
-          relationshipId={relationshipId}
-          branchIds={user?.branchIds ?? []}
-          selected={selected}
-        />
-      )}
+        {list.isLoading ? <LoadingRows /> : list.data && list.data.items.length > 0 ? (
+          <>
+            <div className="overflow-x-auto">
+              <table className={tableClass}>
+                <thead><tr>
+                  <th className={thClass}>Doanh nghiệp</th><th className={thClass}>Mã số thuế</th><th className={thClass}>Liên hệ</th>
+                  <th className={thClass}>Chi nhánh</th><th className={thClass}>Hồ sơ / Tài liệu</th><th className={thClass}>Cập nhật</th>
+                </tr></thead>
+                <tbody>
+                  {list.data.items.map((c) => (
+                    <tr key={c.id} className={`${rowClass} cursor-pointer`} onClick={() => navigate(`/customers/${c.id}`)}>
+                      <td className={tdClass} data-label="Doanh nghiệp"><span className="font-semibold text-slate-900 dark:text-white">{c.name}</span>
+                        {c.address && <p className="text-xs text-slate-500">{c.address}</p>}</td>
+                      <td className={`${tdClass} font-mono`} data-label="Mã số thuế">{c.taxCode}</td>
+                      <td className={tdClass} data-label="Liên hệ">{c.contactName ?? '—'}{c.contactPhone && <p className="text-xs text-slate-500">{c.contactPhone}</p>}</td>
+                      <td className={tdClass} data-label="Chi nhánh">{c.branchCode}</td>
+                      <td className={tdClass} data-label="Hồ sơ / Tài liệu">{c.dossierCount} / {c.documentCount}</td>
+                      <td className={tdClass} data-label="Cập nhật">{formatDateTime(c.updatedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pagination page={list.data.page} size={list.data.size} total={list.data.total} onChange={(p) => set('page', String(p))} />
+          </>
+        ) : <EmptyState title="Chưa có khách hàng" hint={q ? 'Không có kết quả cho từ khóa này.' : 'Bấm "Thêm khách hàng" để bắt đầu.'} />}
+      </Card>
+      <CustomerForm open={creating} onClose={() => setCreating(false)} onSaved={(c) => navigate(`/customers/${c.id}`)} />
     </div>
   );
 }

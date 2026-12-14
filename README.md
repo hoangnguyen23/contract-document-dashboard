@@ -1,34 +1,43 @@
-# Contract Document Dashboard
+# Kho lưu trữ hồ sơ
 
-Hệ thống quản trị hồ sơ và hợp đồng thu hộ doanh nghiệp, gồm Backend Java và Frontend React. Nhánh `feature/digital-contract-workflows` bổ sung cổng ký tay, OCR tiếng Việt, đối chiếu PDF và nét ký, trợ lý tra cứu cục bộ và cảnh báo công việc.
+Hệ thống lưu trữ và tra cứu hồ sơ khách hàng doanh nghiệp cho ngân hàng. Nhân viên tạo khách hàng, lập hồ sơ, tải lên và phân loại tài liệu. Kiểm soát viên xác nhận hồ sơ đã đủ và chuyển vào lưu trữ. Mọi người tra cứu nhanh theo khách hàng, loại tài liệu, ngày tháng, thẻ hoặc nội dung chữ trong tài liệu. Mọi thao tác xem, tải, sửa, xóa đều được ghi nhật ký.
 
-## Chạy demo từ bản clone trên Windows
+Nghiệp vụ chi tiết: [docs/nghiep-vu.md](docs/nghiep-vu.md).
 
-Chuẩn bị Git, PowerShell 7.2 trở lên (`pwsh`), Node.js 24, Docker Desktop đã bật engine với Docker Compose từ 2.24.4 và **Oracle JDK 25.0.4.1** theo yêu cầu của launcher. Tham số `-JavaHome` nhận đường dẫn thư mục chứa `bin/java.exe`. Có thể bỏ tham số nếu máy đã dùng đúng bản JDK qua `JAVA_HOME` hoặc `PATH`. [Tải Oracle JDK 25.0.4.1 từ kho chính thức](https://www.oracle.com/java/technologies/javase/jdk25-archive-downloads.html)
+## Công nghệ
 
-```powershell
-git clone --branch feature/digital-contract-workflows https://github.com/hoangnguyen23/contract-document-dashboard.git
-cd contract-document-dashboard
-pwsh -File .\scripts\start-demo.ps1 -JavaHome 'C:\path\to\jdk-25.0.4.1' -LocalAi
-```
+- **Backend** `apps/api`: Java 25, Spring Boot 4.1 (Web MVC, JDBC, Flyway), PostgreSQL 18, PDFBox để đọc chữ trong PDF, ClamAV để quét virus.
+- **Frontend** `apps/web`: React 19, Vite 8, TypeScript, Tailwind CSS, TanStack Query, tesseract.js để nhận dạng chữ tiếng Việt trên ảnh và bản scan ngay trong trình duyệt.
+- **Hạ tầng** `compose.yml`: PostgreSQL và ClamAV chạy bằng Docker.
 
-Lệnh cài phụ thuộc Frontend theo lockfile, tải mô hình cục bộ khi có `-LocalAi`, tạo cấu hình HTTPS riêng, build Backend, khởi động PostgreSQL và ClamAV, rồi chạy Frontend. SmartCA và SMTP mặc định tắt trong cấu hình demo. Lần đầu cần mạng để tải Maven, npm, Docker image và tài nguyên AI. Có thể bỏ `-LocalAi` để chạy nhanh hơn với các nhóm tra cứu định sẵn. [Cấu hình AI](apps/web/README.md#trợ-lý-cục-bộ-cho-mục-việc-cần-theo-dõi)
+## Chạy demo trên Windows
 
-1. Mở **URL demo** được in, mặc định `https://127.0.0.1:5173`. Trên máy demo, nhập **tệp CA công khai** mà script in ra vào kho chứng chỉ tin cậy của người dùng. Trình duyệt cần tin cậy chứng chỉ để mở cổng và ký qua HTTPS.
-2. Đăng nhập bằng tài khoản `demo.maker`, `demo.checker` hoặc `demo.admin`. Mật khẩu `CG_DEMO_PASSWORD` được Backend tạo riêng trong `.env` nếu chưa có. Nhập mật khẩu bằng tay. Profile demo chỉ tạo tài khoản, chi nhánh, khách hàng và quan hệ mẫu trên cơ sở dữ liệu chưa có tài khoản. Hợp đồng, hồ sơ ký và kết quả duyệt cần được tạo theo luồng nghiệp vụ. [Chi tiết cấu hình Backend](apps/api/README.md)
-3. Muốn mở bằng Android cùng Wi-Fi, chạy lệnh trên với thêm `-LanAddress '<IPv4 của máy tính>'`. Chuyển riêng tệp CA công khai sang Android, cài vào mục **Chứng chỉ CA**, rồi mở link lời mời trong Chrome. Trên Windows chỉ cần thông cổng web tới mạng demo. Backend vẫn lắng nghe loopback. [Quy trình cổng ký](docs/plan/contract-change-proposals/external-contract-signing.md)
-
-Khi chạy lại, có thể truyền `-DemoEnvironmentFile '<đường dẫn demo.env đã in>'` để dùng lại chứng chỉ và cấu hình hiện có. Giữ nguyên địa chỉ và các cổng khi dùng lại. Nếu cổng bị chiếm, có thể đổi `-WebPort`, `-ApiPort`, `-DatabasePort` hoặc `-ScannerPort`. `Ctrl+C` dừng Frontend. Dùng lệnh sau để dừng API và các container do launcher quản lý, đồng thời giữ dữ liệu.
+Cần Docker Desktop đang chạy, JDK 25 và Node.js 24.
 
 ```powershell
-.\scripts\stop-backend.ps1 -StopServices
+.\scripts\start-demo.ps1 -JavaHome 'C:\Program Files\Java\jdk-25'
 ```
 
-Git chứa mã nguồn và cấu hình mẫu. Mỗi máy tự tạo cơ sở dữ liệu, mật khẩu demo, chứng chỉ và tài nguyên AI. Launcher dùng dữ liệu mô phỏng qua profile `demo`.
+Script tự tạo mật khẩu trong `.env` (không đưa lên Git), bật PostgreSQL và ClamAV, build và chạy API ở `http://127.0.0.1:8081`, rồi chạy giao diện ở `http://127.0.0.1:5173`. Đăng nhập bằng một trong các tài khoản demo, mật khẩu là giá trị `CG_DEMO_PASSWORD` trong `.env`:
 
-## Tài liệu và cấu trúc
+| Tài khoản | Vai trò | Chi nhánh |
+|---|---|---|
+| `demo.staff` | Nhân viên | B01 Hà Nội |
+| `demo.supervisor` | Kiểm soát viên | B01 Hà Nội |
+| `demo.staff2` | Nhân viên | B02 TP. HCM |
+| `demo.supervisor2` | Kiểm soát viên | B02 TP. HCM |
+| `demo.admin` | Quản trị | Toàn hệ thống |
 
-- [Chỉ mục tài liệu và đặc tả A/B](docs/INDEX.md)
-- [Kế hoạch số hóa hợp đồng](docs/plan/digital-contract-workflows.md)
-- [Cấu hình PostgreSQL, ClamAV và Backend](apps/api/README.md)
-- [OpenAPI mở rộng cho cổng ký](contracts/signing-portal-openapi-v1.yaml)
+Thêm `-NoScanner` nếu không muốn chờ ClamAV tải chữ ký virus lần đầu, `-SkipBuild` để dùng lại bản build cũ. `Ctrl+C` dừng giao diện. Dừng API và container (dữ liệu được giữ):
+
+```powershell
+.\scripts\stop-demo.ps1 -StopServices
+```
+
+## Kiểm thử
+
+Khi API đang chạy với dữ liệu demo, chạy kiểm thử end-to-end qua API (tạo khách hàng, hồ sơ, tải tài liệu, tra cứu, phân quyền, nhật ký):
+
+```powershell
+$env:CG_DEMO_PASSWORD = '<mật khẩu demo>'; node apps/web/scripts/smoke-test.mjs
+```

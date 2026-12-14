@@ -1,0 +1,192 @@
+import type { Role } from './auth';
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface Branch {
+  id: string;
+  code: string;
+  name: string;
+  address: string | null;
+  active: boolean;
+  createdAt: string;
+  userCount: number;
+  customerCount: number;
+}
+
+export interface AppUser {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  role: Role;
+  branchId: string | null;
+  branchCode: string | null;
+  branchName: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface DocumentType {
+  code: string;
+  name: string;
+  description: string | null;
+  hasExpiry: boolean;
+  active: boolean;
+  sortOrder: number;
+  documentCount: number;
+}
+
+export interface Customer {
+  id: string;
+  branchId: string;
+  branchCode: string;
+  branchName: string;
+  name: string;
+  taxCode: string;
+  address: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  note: string | null;
+  dossierCount: number;
+  documentCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CustomerInput = Pick<Customer, 'name' | 'taxCode' | 'address' | 'contactName' | 'contactPhone' | 'contactEmail' | 'note'> & {
+  branchId?: string | null;
+};
+
+export type DossierStatus = 'IN_PROGRESS' | 'COMPLETE' | 'ARCHIVED';
+
+export interface Dossier {
+  id: string;
+  code: string;
+  customerId: string;
+  customerName: string;
+  customerTaxCode: string;
+  branchId: string;
+  branchCode: string;
+  branchName: string;
+  title: string;
+  status: DossierStatus;
+  note: string | null;
+  documentCount: number;
+  createdByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  completedByName: string | null;
+  completedAt: string | null;
+  archivedByName: string | null;
+  archivedAt: string | null;
+}
+
+export type ScanStatus = 'PENDING' | 'CLEAN' | 'INFECTED' | 'SKIPPED';
+
+export interface DocumentSummary {
+  id: string;
+  dossierId: string;
+  dossierCode: string;
+  dossierTitle: string;
+  dossierStatus: DossierStatus;
+  customerId: string;
+  customerName: string;
+  customerTaxCode: string;
+  branchId: string;
+  branchCode: string;
+  typeCode: string;
+  typeName: string;
+  title: string;
+  documentNumber: string | null;
+  issuedOn: string | null;
+  expiresOn: string | null;
+  tags: string[];
+  note: string | null;
+  currentVersion: number;
+  originalName: string;
+  contentType: string;
+  sizeBytes: number;
+  scanStatus: ScanStatus;
+  hasText: boolean;
+  createdByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  snippet: string | null;
+}
+
+export interface DocumentVersion {
+  id: string;
+  versionNo: number;
+  originalName: string;
+  contentType: string;
+  sizeBytes: number;
+  sha256: string;
+  scanStatus: ScanStatus;
+  scannedAt: string | null;
+  hasText: boolean;
+  uploadedByName: string | null;
+  uploadedAt: string;
+}
+
+export interface DocumentDetail {
+  document: DocumentSummary;
+  versions: DocumentVersion[];
+}
+
+export interface DocumentMetadata {
+  typeCode: string;
+  title: string;
+  documentNumber: string;
+  issuedOn: string;
+  expiresOn: string;
+  tags: string[];
+  note: string;
+}
+
+export interface DocumentQuery {
+  q?: string;
+  typeCode?: string;
+  branchId?: string;
+  customerId?: string;
+  dossierId?: string;
+  dossierStatus?: string;
+  issuedFrom?: string;
+  issuedTo?: string;
+  expiry?: '' | 'EXPIRING' | 'EXPIRED';
+  days?: number;
+  tag?: string;
+  sort?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface Dashboard {
+  customers: number;
+  dossiers: Record<DossierStatus, number>;
+  documents: number;
+  documentsThisMonth: number;
+  expiringSoon: number;
+  expired: number;
+  pendingScan: number;
+  byType: { typeCode: string; typeName: string; documents: number }[];
+  byBranch: { branchId: string; branchCode: string; branchName: string; customers: number; dossiers: number; documents: number }[];
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  userId: string | null;
+  username: string | null;
+  branchCode: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  detail: string | null;
+  ipAddress: string | null;
+}

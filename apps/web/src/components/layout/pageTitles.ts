@@ -1,20 +1,21 @@
 export const pageTitles: Record<string, string> = {
-  '/dashboard': 'Bảng điều khiển',
-  '/customers': 'Khách hàng và liên hệ',
-  '/dossiers': 'Hồ sơ thu hộ',
-  '/contracts': 'Hợp đồng',
-  '/policies': 'Chính sách xét duyệt',
-  '/approvals': 'Quy trình phê duyệt',
-  '/documents': 'Tài liệu',
-  '/changes': 'Phụ lục và gia hạn',
-  '/control-requests': 'Kiểm soát dịch vụ',
-  '/obligations': 'Nghĩa vụ',
-  '/incidents': 'Sự cố và khiếu nại',
-  '/data-requests': 'Yêu cầu dữ liệu',
-  '/jobs': 'Công việc nền',
-  '/notices': 'Thông báo & Văn bản',
-  '/audit-logs': 'Nhật ký kiểm toán',
-  '/users': 'Người dùng & Phân quyền',
-  '/branches': 'Quản trị chi nhánh',
-  '/settings': 'Phiên làm việc',
+  '/dashboard': 'Tổng quan',
+  '/search': 'Tra cứu tài liệu',
+  '/customers': 'Khách hàng',
+  '/dossiers': 'Hồ sơ',
+  '/audit-logs': 'Nhật ký thao tác',
+  '/users': 'Người dùng',
+  '/branches': 'Chi nhánh',
+  '/document-types': 'Loại tài liệu',
+  '/settings': 'Tài khoản của tôi',
 };
+
+/** Title for the header, including detail pages such as /dossiers/:id. */
+export function titleFor(pathname: string): string {
+  const path = pathname.replace(/\/$/, '');
+  if (pageTitles[path]) return pageTitles[path];
+  const section = '/' + path.split('/')[1];
+  if (section === '/dossiers') return 'Chi tiết hồ sơ';
+  if (section === '/customers') return 'Chi tiết khách hàng';
+  return pageTitles[section] ?? 'Trang chủ';
+}

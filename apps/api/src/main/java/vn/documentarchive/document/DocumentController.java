@@ -1,0 +1,388 @@
+package vn.documentarchive.document;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.text.Normalizer;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import vn.documentarchive.common.Actor;
+import vn.documentarchive.common.ApiException;
+import vn.documentarchive.common.AuditService;
+import vn.documentarchive.common.PageResult;
+import vn.documentarchive.common.Text;
+
+/** Upload, classify, version, search and view documents inside dossiers. */
+@RestController
+@RequestMapping("/api/v1")
+public class DocumentController {
+    public record DocumentSummary(UUID id, UUID dossierId, String dossierCode, String dossierTitle, String dossierStatus,
+                                  UUID customerId, String customerName, String customerTaxCode, UUID branchId,
+                                  String branchCode, String typeCode, String typeName, String title,
+                                  String documentNumber, LocalDate issuedOn, LocalDate expiresOn, List<String> tags,
+                                  String note, int currentVersion, String originalName, String contentType,
+                                  long sizeBytes, String scanStatus, boolean hasText, String createdByName,
+                                  Instant createdAt, Instant updatedAt, String snippet) {}
+    public record Version(UUID id, int versionNo, String originalName, String contentType, long sizeBytes, String sha256,
+                          String scanStatus, Instant scannedAt, boolean hasText, String uploadedByName, Instant uploadedAt) {}
+    public record DocumentDetail(DocumentSummary document, List<Version> versions) {}
+    record MetadataRequest(String typeCode, String title, String documentNumber, String issuedOn, String expiresOn,
+                           List<String> tags, String note) {}
+
+    private static final String SELECT = """
+            select doc.id, d.id, d.code, d.title, d.status, c.id, c.name, c.tax_code, d.branch_id, b.code,
+              doc.type_code, t.name, doc.title, doc.document_number, doc.issued_on, doc.expires_on, doc.tags, doc.note,
+              doc.current_version, v.original_name, v.content_type, v.size_bytes, v.scan_status,
+              v.content_text is not null, cu.display_name, doc.created_at, doc.updated_at, v.content_text
+            from documents doc
+              join dossiers d on d.id = doc.dossier_id
+              join customers c on c.id = d.customer_id
+              join branches b on b.id = d.branch_id
+              join document_types t on t.code = doc.type_code
+              join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
+              left join users cu on cu.id = doc.created_by""";
+    private static final String SEARCHABLE = """
+            unaccent(lower(concat_ws(' ', doc.title, doc.document_number, doc.note, array_to_string(doc.tags, ' '),
+              c.name, c.tax_code, d.code, d.title, v.original_name, v.content_text)))""";
+
+    private final JdbcClient jdbc;
+    private final AuditService audit;
+    private final BlobStore blobs;
+    private final FileInspector inspector;
+    private final boolean scannerEnabled;
+
+    public DocumentController(JdbcClient jdbc, AuditService audit, BlobStore blobs, FileInspector inspector,
+                              @Value("${archive.scanner.enabled}") boolean scannerEnabled) {
+        this.jdbc = jdbc;
+        this.audit = audit;
+        this.blobs = blobs;
+        this.inspector = inspector;
+        this.scannerEnabled = scannerEnabled;
+    }
+
+    /** Search across metadata, customer, dossier and the extracted text of the current version. */
+    @GetMapping("/documents")
+    PageResult<DocumentSummary> search(Actor actor,
+                                       @RequestParam(required = false) String q,
+                                       @RequestParam(required = false) String typeCode,
+                                       @RequestParam(required = false) UUID branchId,
+                                       @RequestParam(required = false) UUID customerId,
+                                       @RequestParam(required = false) UUID dossierId,
+                                       @RequestParam(required = false) String dossierStatus,
+                                       @RequestParam(required = false) String issuedFrom,
+                                       @RequestParam(required = false) String issuedTo,
+                                       @RequestParam(required = false) String expiry,
+                                       @RequestParam(required = false) Integer days,
+                                       @RequestParam(required = false) String tag,
+                                       @RequestParam(required = false) String sort,
+                                       @RequestParam(required = false) Integer page,
+                                       @RequestParam(required = false) Integer size) {
+        List<String> where = new ArrayList<>(List.of("doc.deleted_at is null"));
+        List<Object> params = new ArrayList<>();
+        UUID branch = actor.scopeBranch(branchId);
+        if (branch != null) { where.add("d.branch_id = ?"); params.add(branch); }
+        if (typeCode != null && !typeCode.isBlank()) { where.add("doc.type_code = ?"); params.add(typeCode); }
+        if (customerId != null) { where.add("c.id = ?"); params.add(customerId); }
+        if (dossierId != null) { where.add("d.id = ?"); params.add(dossierId); }
+        if (dossierStatus != null && !dossierStatus.isBlank()) { where.add("d.status = ?"); params.add(dossierStatus); }
+        LocalDate from = Text.date(issuedFrom, "issuedFrom", "Từ ngày");
+        LocalDate to = Text.date(issuedTo, "issuedTo", "Đến ngày");
+        if (from != null) { where.add("doc.issued_on >= ?"); params.add(from); }
+        if (to != null) { where.add("doc.issued_on <= ?"); params.add(to); }
+        if ("EXPIRING".equals(expiry)) {
+            int window = days == null ? 30 : Math.max(1, Math.min(days, 365));
+            where.add("doc.expires_on between current_date and current_date + ?");
+            params.add(window);
+        } else if ("EXPIRED".equals(expiry)) {
+            where.add("doc.expires_on < current_date");
+        }
+        if (tag != null && !tag.isBlank()) { where.add("? = any(doc.tags)"); params.add(tag.strip().toLowerCase()); }
+        if (q != null && !q.isBlank()) {
+            // Every word must appear somewhere, ignoring case and Vietnamese diacritics.
+            for (String word : q.strip().split("\\s+")) {
+                if (word.isEmpty()) continue;
+                where.add(SEARCHABLE + " like unaccent(lower(?))");
+                params.add(Text.likePattern(word));
+            }
+        }
+        String filter = " where " + String.join(" and ", where);
+        String order = switch (sort == null ? "" : sort) {
+            case "expiresOn" -> " order by doc.expires_on asc nulls last, doc.updated_at desc";
+            case "issuedOn" -> " order by doc.issued_on desc nulls last, doc.updated_at desc";
+            case "title" -> " order by doc.title asc";
+            default -> " order by doc.updated_at desc";
+        };
+        int p = PageResult.page(page), s = PageResult.size(size);
+        long total = jdbc.sql("""
+                select count(*) from documents doc join dossiers d on d.id = doc.dossier_id
+                  join customers c on c.id = d.customer_id
+                  join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version""" + filter)
+                .params(params).query(Long.class).single();
+        List<Object> paged = new ArrayList<>(params);
+        paged.add(s);
+        paged.add(p * s);
+        var items = jdbc.sql(SELECT + filter + order + " limit ? offset ?").params(paged)
+                .query((rs, n) -> map(rs, q)).list();
+        return new PageResult<>(items, total, p, s);
+    }
+
+    @GetMapping("/documents/{id}")
+    DocumentDetail get(Actor actor, @PathVariable UUID id) {
+        DocumentSummary document = find(actor, id);
+        var versions = jdbc.sql("""
+                select v.id, v.version_no, v.original_name, v.content_type, v.size_bytes, v.sha256, v.scan_status, v.scanned_at,
+                  v.content_text is not null, u.display_name, v.uploaded_at
+                from document_versions v left join users u on u.id = v.uploaded_by
+                where v.document_id = ? order by v.version_no desc""")
+                .param(id)
+                .query((rs, n) -> new Version(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4),
+                        rs.getLong(5), rs.getString(6), rs.getString(7),
+                        rs.getTimestamp(8) == null ? null : rs.getTimestamp(8).toInstant(), rs.getBoolean(9),
+                        rs.getString(10), rs.getTimestamp(11).toInstant()))
+                .list();
+        return new DocumentDetail(document, versions);
+    }
+
+    @PostMapping(path = "/dossiers/{dossierId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    DocumentDetail upload(Actor actor, @PathVariable UUID dossierId, @RequestPart("file") MultipartFile file,
+                          @RequestParam String typeCode, @RequestParam(required = false) String title,
+                          @RequestParam(required = false) String documentNumber,
+                          @RequestParam(required = false) String issuedOn, @RequestParam(required = false) String expiresOn,
+                          @RequestParam(required = false) String tags, @RequestParam(required = false) String note,
+                          @RequestParam(required = false) String ocrText) {
+        requireEditableDossier(actor, dossierId);
+        String name = originalName(file);
+        var metadata = new MetadataRequest(typeCode, title == null || title.isBlank() ? stripExtension(name) : title,
+                documentNumber, issuedOn, expiresOn, splitTags(tags), note);
+        var clean = validate(metadata);
+        UUID id = jdbc.sql("""
+                insert into documents (dossier_id, type_code, title, document_number, issued_on, expires_on, tags, note, created_by)
+                values (?, ?, ?, ?, ?, ?, coalesce(string_to_array(?, '|'), '{}'), ?, ?) returning id""")
+                .params(dossierId, clean.typeCode(), clean.title(), clean.documentNumber(), clean.issuedOn(), clean.expiresOn(),
+                        clean.tags(), clean.note(), actor.id())
+                .query(UUID.class).single();
+        storeVersion(actor, id, 1, file, name, ocrText);
+        touchDossier(dossierId);
+        audit.record(actor, "DOCUMENT_UPLOADED", "DOCUMENT", id, clean.title() + " (" + name + ")");
+        return get(actor, id);
+    }
+
+    @PostMapping(path = "/documents/{id}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    DocumentDetail newVersion(Actor actor, @PathVariable UUID id, @RequestPart("file") MultipartFile file,
+                              @RequestParam(required = false) String ocrText) {
+        DocumentSummary current = find(actor, id);
+        requireEditableDossier(actor, current.dossierId());
+        int next = current.currentVersion() + 1;
+        String name = originalName(file);
+        storeVersion(actor, id, next, file, name, ocrText);
+        jdbc.sql("update documents set current_version = ?, updated_at = now() where id = ?").params(next, id).update();
+        touchDossier(current.dossierId());
+        audit.record(actor, "DOCUMENT_VERSION_ADDED", "DOCUMENT", id, "Phiên bản " + next + " (" + name + ")");
+        return get(actor, id);
+    }
+
+    @PutMapping("/documents/{id}")
+    DocumentDetail updateMetadata(Actor actor, @PathVariable UUID id, @RequestBody MetadataRequest body) {
+        DocumentSummary current = find(actor, id);
+        requireEditableDossier(actor, current.dossierId());
+        var clean = validate(body);
+        jdbc.sql("""
+                update documents set type_code = ?, title = ?, document_number = ?, issued_on = ?, expires_on = ?,
+                  tags = coalesce(string_to_array(?, '|'), '{}'), note = ?, updated_at = now() where id = ?""")
+                .params(clean.typeCode(), clean.title(), clean.documentNumber(), clean.issuedOn(), clean.expiresOn(),
+                        clean.tags(), clean.note(), id)
+                .update();
+        touchDossier(current.dossierId());
+        audit.record(actor, "DOCUMENT_UPDATED", "DOCUMENT", id, clean.title());
+        return get(actor, id);
+    }
+
+    /** Soft delete: the record and its files stay for audit but disappear from lists and search. */
+    @DeleteMapping("/documents/{id}")
+    ResponseEntity<Void> delete(Actor actor, @PathVariable UUID id) {
+        DocumentSummary current = find(actor, id);
+        requireEditableDossier(actor, current.dossierId());
+        jdbc.sql("update documents set deleted_at = now(), deleted_by = ? where id = ?").params(actor.id(), id).update();
+        touchDossier(current.dossierId());
+        audit.record(actor, "DOCUMENT_DELETED", "DOCUMENT", id, current.title());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/documents/{id}/versions/{versionNo}/content")
+    ResponseEntity<byte[]> content(Actor actor, @PathVariable UUID id, @PathVariable int versionNo,
+                                   @RequestParam(defaultValue = "false") boolean download) {
+        DocumentSummary document = find(actor, id);
+        var version = jdbc.sql("select id, original_name, content_type, scan_status from document_versions where document_id = ? and version_no = ?")
+                .params(id, versionNo)
+                .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)})
+                .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy phiên bản tài liệu."));
+        if (version[3].equals("INFECTED")) throw ApiException.conflict("FILE_INFECTED", "Tệp bị phát hiện mã độc nên không thể mở.");
+        if (version[3].equals("PENDING")) throw ApiException.conflict("FILE_SCANNING", "Tệp đang được quét virus. Hãy thử lại sau ít giây.");
+        byte[] bytes = blobs.read(UUID.fromString(version[0]));
+        audit.record(actor, download ? "DOCUMENT_DOWNLOADED" : "DOCUMENT_VIEWED", "DOCUMENT", id,
+                document.title() + " – phiên bản " + versionNo);
+        var disposition = (download ? ContentDisposition.attachment() : ContentDisposition.inline())
+                .filename(version[1], StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.parseMediaType(version[2]))
+                .body(bytes);
+    }
+
+    private record CleanMetadata(String typeCode, String title, String documentNumber, LocalDate issuedOn,
+                                 LocalDate expiresOn, String tags, String note) {}
+
+    private CleanMetadata validate(MetadataRequest body) {
+        String type = Text.required(body.typeCode(), "typeCode", 40, "Loại tài liệu");
+        Boolean active = jdbc.sql("select active from document_types where code = ?").param(type).query(Boolean.class).optional().orElse(null);
+        if (active == null || !active) throw ApiException.badRequest("typeCode", "Loại tài liệu không tồn tại hoặc đã ngừng sử dụng.");
+        LocalDate issued = Text.date(body.issuedOn(), "issuedOn", "Ngày ban hành");
+        LocalDate expires = Text.date(body.expiresOn(), "expiresOn", "Ngày hết hạn");
+        if (issued != null && expires != null && expires.isBefore(issued))
+            throw ApiException.badRequest("expiresOn", "Ngày hết hạn phải sau ngày ban hành.");
+        var tags = new LinkedHashSet<String>();
+        for (String tag : body.tags() == null ? List.<String>of() : body.tags()) {
+            String clean = tag == null ? "" : tag.strip().toLowerCase().replace("|", "");
+            if (clean.isEmpty()) continue;
+            if (clean.length() > 40) throw ApiException.badRequest("tags", "Mỗi thẻ tối đa 40 ký tự.");
+            tags.add(clean);
+        }
+        if (tags.size() > 10) throw ApiException.badRequest("tags", "Tối đa 10 thẻ cho mỗi tài liệu.");
+        return new CleanMetadata(type, Text.required(body.title(), "title", 250, "Tên tài liệu"),
+                Text.optional(body.documentNumber(), "documentNumber", 100, "Số hiệu"), issued, expires,
+                tags.isEmpty() ? null : String.join("|", tags), Text.optional(body.note(), "note", 1000, "Ghi chú"));
+    }
+
+    private void storeVersion(Actor actor, UUID documentId, int versionNo, MultipartFile file, String name, String ocrText) {
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException ex) {
+            throw ApiException.badRequest("file", "Không đọc được tệp tải lên.");
+        }
+        if (bytes.length == 0) throw ApiException.badRequest("file", "Tệp rỗng.");
+        String type = inspector.contentType(bytes);
+        String text = inspector.searchableText(bytes, type, ocrText);
+        UUID versionId = UUID.randomUUID();
+        blobs.write(versionId, bytes);
+        jdbc.sql("""
+                insert into document_versions (id, document_id, version_no, original_name, content_type, size_bytes, sha256,
+                  scan_status, content_text, uploaded_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(versionId, documentId, versionNo, name, type, (long) bytes.length, sha256(bytes),
+                        scannerEnabled ? "PENDING" : "SKIPPED", text, actor.id())
+                .update();
+    }
+
+    private void requireEditableDossier(Actor actor, UUID dossierId) {
+        var dossier = jdbc.sql("select branch_id, status from dossiers where id = ?").param(dossierId)
+                .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)})
+                .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ."));
+        actor.requireBranch((UUID) dossier[0]);
+        if (!"IN_PROGRESS".equals(dossier[1]))
+            throw ApiException.conflict("DOSSIER_LOCKED", "Chỉ hồ sơ đang bổ sung mới được thêm, sửa hoặc xóa tài liệu. Hãy mở lại hồ sơ trước.");
+    }
+
+    private void touchDossier(UUID dossierId) {
+        jdbc.sql("update dossiers set updated_at = now() where id = ?").param(dossierId).update();
+    }
+
+    private DocumentSummary find(Actor actor, UUID id) {
+        DocumentSummary document = jdbc.sql(SELECT + " where doc.id = ? and doc.deleted_at is null").param(id)
+                .query((rs, n) -> map(rs, null)).optional()
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài liệu."));
+        actor.requireBranch(document.branchId());
+        return document;
+    }
+
+    private DocumentSummary map(java.sql.ResultSet rs, String query) throws java.sql.SQLException {
+        var tagArray = rs.getArray(17);
+        List<String> tags = tagArray == null ? List.of() : Arrays.asList((String[]) tagArray.getArray());
+        return new DocumentSummary(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
+                rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getString(8),
+                rs.getObject(9, UUID.class), rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13),
+                rs.getString(14), rs.getObject(15, LocalDate.class), rs.getObject(16, LocalDate.class), tags,
+                rs.getString(18), rs.getInt(19), rs.getString(20), rs.getString(21), rs.getLong(22), rs.getString(23),
+                rs.getBoolean(24), rs.getString(25), rs.getTimestamp(26).toInstant(), rs.getTimestamp(27).toInstant(),
+                snippet(rs.getString(28), query));
+    }
+
+    /** A short excerpt of the extracted text around the first search word, for the result list. */
+    static String snippet(String text, String query) {
+        if (text == null || query == null || query.isBlank()) return null;
+        String folded = fold(text);
+        for (String word : query.strip().split("\\s+")) {
+            int at = folded.indexOf(fold(word));
+            if (at < 0) continue;
+            int start = Math.max(0, at - 80), end = Math.min(text.length(), at + word.length() + 80);
+            return (start > 0 ? "…" : "") + text.substring(start, end).replaceAll("\\s+", " ").strip()
+                    + (end < text.length() ? "…" : "");
+        }
+        return null;
+    }
+
+    /** Lower-cases and removes Vietnamese diacritics while keeping string length stable. */
+    static String fold(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        for (char ch : value.toCharArray()) {
+            if (ch == 'đ' || ch == 'Đ') { out.append('d'); continue; }
+            String base = Normalizer.normalize(String.valueOf(ch), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+            out.append(base.isEmpty() ? ch : Character.toLowerCase(base.charAt(0)));
+        }
+        return out.toString();
+    }
+
+    private static List<String> splitTags(String tags) {
+        return tags == null ? List.of() : Arrays.asList(tags.split(","));
+    }
+
+    private static String originalName(MultipartFile file) {
+        String name = file.getOriginalFilename();
+        if (name == null || name.isBlank()) name = "tai-lieu";
+        name = name.replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}\"]", "");
+        return name.length() > 255 ? name.substring(name.length() - 255) : name;
+    }
+
+    private static String stripExtension(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+}

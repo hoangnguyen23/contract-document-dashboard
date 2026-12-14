@@ -1,0 +1,64 @@
+import { FileImage, FileText } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
+import { formatDate, formatDateTime, scanLabels, scanVariant } from '@/lib/format';
+import type { DocumentSummary } from '@/types/archive';
+import { ExpiryBadge } from './DocumentViewer';
+
+/** Document rows; `showContext` adds the customer and dossier columns used by search. */
+export function DocumentTable({ items, onOpen, showContext = true }: {
+  items: DocumentSummary[];
+  onOpen: (id: string) => void;
+  showContext?: boolean;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className={tableClass}>
+        <thead>
+          <tr>
+            <th className={thClass}>Tài liệu</th>
+            <th className={thClass}>Loại</th>
+            {showContext && <th className={thClass}>Khách hàng / Hồ sơ</th>}
+            <th className={thClass}>Ngày ban hành</th>
+            <th className={thClass}>Hết hạn</th>
+            <th className={thClass}>Cập nhật</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((doc) => (
+            <tr key={doc.id} className={`${rowClass} cursor-pointer`} onClick={() => onOpen(doc.id)}>
+              <td className={tdClass} data-label="Tài liệu">
+                <div className="flex gap-2.5">
+                  {doc.contentType === 'application/pdf'
+                    ? <FileText className="w-5 h-5 text-rose-500 shrink-0" />
+                    : <FileImage className="w-5 h-5 text-sky-500 shrink-0" />}
+                  <div className="min-w-0">
+                    <button type="button" className="font-semibold text-left text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400">{doc.title}</button>
+                    <p className="text-xs text-slate-500">
+                      {doc.documentNumber ? `Số ${doc.documentNumber} · ` : ''}v{doc.currentVersion}
+                      {doc.scanStatus !== 'CLEAN' && doc.scanStatus !== 'SKIPPED' && <Badge className="ml-2" variant={scanVariant[doc.scanStatus]}>{scanLabels[doc.scanStatus]}</Badge>}
+                    </p>
+                    {doc.tags.length > 0 && <p className="mt-1 flex flex-wrap gap-1">{doc.tags.map((t) => <Badge key={t} variant="indigo">{t}</Badge>)}</p>}
+                    {doc.snippet && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 italic line-clamp-2">“{doc.snippet}”</p>}
+                  </div>
+                </div>
+              </td>
+              <td className={tdClass} data-label="Loại">{doc.typeName}</td>
+              {showContext && (
+                <td className={tdClass} data-label="Khách hàng / Hồ sơ">
+                  <p className="font-medium">{doc.customerName}</p>
+                  <p className="text-xs text-slate-500">{doc.dossierCode} · {doc.branchCode}</p>
+                </td>
+              )}
+              <td className={tdClass} data-label="Ngày ban hành">{formatDate(doc.issuedOn)}</td>
+              <td className={tdClass} data-label="Hết hạn">
+                <span className="flex flex-wrap items-center gap-1.5">{formatDate(doc.expiresOn)} <ExpiryBadge expiresOn={doc.expiresOn} /></span>
+              </td>
+              <td className={tdClass} data-label="Cập nhật">{formatDateTime(doc.updatedAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
