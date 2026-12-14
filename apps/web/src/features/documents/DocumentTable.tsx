@@ -1,7 +1,7 @@
 import { FileImage, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
-import { formatDate, formatDateTime, scanLabels, scanVariant } from '@/lib/format';
+import { formatDate, formatDateTime, ocrLabels, scanLabels, scanVariant } from '@/lib/format';
 import type { DocumentSummary } from '@/types/archive';
 import { Highlight } from '@/components/ui/Highlight';
 import { ExpiryBadge } from './DocumentViewer';
@@ -39,6 +39,7 @@ export function DocumentTable({ items, onOpen, showContext = true, highlight = [
                     <p className="text-xs text-slate-500">
                       {doc.documentNumber && <>Số <Highlight text={doc.documentNumber} words={highlight} /> · </>}v{doc.currentVersion}
                       {doc.scanStatus !== 'CLEAN' && doc.scanStatus !== 'SKIPPED' && <Badge className="ml-2" variant={scanVariant[doc.scanStatus]}>{scanLabels[doc.scanStatus]}</Badge>}
+                      {doc.ocrStatus === 'PENDING' && <Badge className="ml-2" variant="amber">{ocrLabels.PENDING}</Badge>}
                     </p>
                     {doc.tags.length > 0 && <p className="mt-1 flex flex-wrap gap-1">{doc.tags.map((t) => <Badge key={t} variant="indigo">{t}</Badge>)}</p>}
                     {doc.snippet && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 italic line-clamp-2">“<Highlight text={doc.snippet} words={highlight} />”</p>}

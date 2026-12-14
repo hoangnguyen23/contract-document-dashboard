@@ -23,6 +23,10 @@ archive:
   storage-root: ${CG_STORAGE_ROOT:../../var/archive-files}
   session-hours: 8
   demo-password: ${CG_DEMO_PASSWORD:}
+  ocr:
+    # Tesseract reads scans and photos on the server; it needs vie.traineddata in this folder.
+    enabled: ${CG_OCR_ENABLED:true}
+    tessdata: ${CG_TESSDATA:../../var/tessdata}
   scanner:
     # When disabled, uploads are marked SKIPPED instead of waiting for ClamAV.
     enabled: ${CG_SCANNER_ENABLED:true}

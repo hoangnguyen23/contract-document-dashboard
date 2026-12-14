@@ -68,7 +68,6 @@ test('staff registers a customer, opens a dossier and uploads several files', as
   const types = dialog.getByRole('combobox', { name: 'Loại tài liệu' });
   await expect(types.nth(0)).toHaveValue('DKKD');
   await expect(types.nth(1)).toHaveValue('HOP_DONG');
-  await dialog.getByRole('checkbox').uncheck();
   await dialog.getByRole('button', { name: 'Tải lên 2 tệp' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('cell', { name: new RegExp(`Hop dong thu ho ${RUN}`) })).toBeVisible();

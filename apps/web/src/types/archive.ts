@@ -113,12 +113,15 @@ export interface DocumentSummary {
   contentType: string;
   sizeBytes: number;
   scanStatus: ScanStatus;
+  ocrStatus: OcrStatus;
   hasText: boolean;
   createdByName: string | null;
   createdAt: string;
   updatedAt: string;
   snippet: string | null;
 }
+
+export type OcrStatus = 'NONE' | 'PENDING' | 'DONE' | 'FAILED';
 
 export interface DocumentVersion {
   id: string;
@@ -129,6 +132,7 @@ export interface DocumentVersion {
   sha256: string;
   scanStatus: ScanStatus;
   scannedAt: string | null;
+  ocrStatus: OcrStatus;
   hasText: boolean;
   uploadedByName: string | null;
   uploadedAt: string;

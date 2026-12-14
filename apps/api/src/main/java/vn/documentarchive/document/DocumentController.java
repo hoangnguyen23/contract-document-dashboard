@@ -46,10 +46,11 @@ public class DocumentController {
                                   String branchCode, String typeCode, String typeName, String title,
                                   String documentNumber, LocalDate issuedOn, LocalDate expiresOn, List<String> tags,
                                   String note, int currentVersion, String originalName, String contentType,
-                                  long sizeBytes, String scanStatus, boolean hasText, String createdByName,
+                                  long sizeBytes, String scanStatus, String ocrStatus, boolean hasText, String createdByName,
                                   Instant createdAt, Instant updatedAt, String snippet) {}
     public record Version(UUID id, int versionNo, String originalName, String contentType, long sizeBytes, String sha256,
-                          String scanStatus, Instant scannedAt, boolean hasText, String uploadedByName, Instant uploadedAt) {}
+                          String scanStatus, Instant scannedAt, String ocrStatus, boolean hasText, String uploadedByName,
+                          Instant uploadedAt) {}
     public record DocumentDetail(DocumentSummary document, List<Version> versions) {}
     record MetadataRequest(String typeCode, String title, String documentNumber, String issuedOn, String expiresOn,
                            List<String> tags, String note) {}
@@ -58,7 +59,7 @@ public class DocumentController {
             select doc.id, d.id, d.code, d.title, d.status, c.id, c.name, c.tax_code, d.branch_id, b.code,
               doc.type_code, t.name, doc.title, doc.document_number, doc.issued_on, doc.expires_on, doc.tags, doc.note,
               doc.current_version, v.original_name, v.content_type, v.size_bytes, v.scan_status,
-              v.content_text is not null, cu.display_name, doc.created_at, doc.updated_at, v.content_text
+              v.content_text is not null, cu.display_name, doc.created_at, doc.updated_at, v.content_text, v.ocr_status
             from documents doc
               join dossiers d on d.id = doc.dossier_id
               join customers c on c.id = d.customer_id
@@ -71,14 +72,16 @@ public class DocumentController {
     private final AuditService audit;
     private final BlobStore blobs;
     private final FileInspector inspector;
+    private final OcrEngine ocr;
     private final boolean scannerEnabled;
 
-    public DocumentController(JdbcClient jdbc, AuditService audit, BlobStore blobs, FileInspector inspector,
+    public DocumentController(JdbcClient jdbc, AuditService audit, BlobStore blobs, FileInspector inspector, OcrEngine ocr,
                               @Value("${archive.scanner.enabled}") boolean scannerEnabled) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.blobs = blobs;
         this.inspector = inspector;
+        this.ocr = ocr;
         this.scannerEnabled = scannerEnabled;
     }
 
@@ -162,14 +165,14 @@ public class DocumentController {
         DocumentSummary document = find(actor, id);
         var versions = jdbc.sql("""
                 select v.id, v.version_no, v.original_name, v.content_type, v.size_bytes, v.sha256, v.scan_status, v.scanned_at,
-                  v.content_text is not null, u.display_name, v.uploaded_at
+                  v.ocr_status, v.content_text is not null, u.display_name, v.uploaded_at
                 from document_versions v left join users u on u.id = v.uploaded_by
                 where v.document_id = ? order by v.version_no desc""")
                 .param(id)
                 .query((rs, n) -> new Version(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4),
                         rs.getLong(5), rs.getString(6), rs.getString(7),
-                        rs.getTimestamp(8) == null ? null : rs.getTimestamp(8).toInstant(), rs.getBoolean(9),
-                        rs.getString(10), rs.getTimestamp(11).toInstant()))
+                        rs.getTimestamp(8) == null ? null : rs.getTimestamp(8).toInstant(), rs.getString(9),
+                        rs.getBoolean(10), rs.getString(11), rs.getTimestamp(12).toInstant()))
                 .list();
         return new DocumentDetail(document, versions);
     }
@@ -180,8 +183,7 @@ public class DocumentController {
                           @RequestParam String typeCode, @RequestParam(required = false) String title,
                           @RequestParam(required = false) String documentNumber,
                           @RequestParam(required = false) String issuedOn, @RequestParam(required = false) String expiresOn,
-                          @RequestParam(required = false) String tags, @RequestParam(required = false) String note,
-                          @RequestParam(required = false) String ocrText) {
+                          @RequestParam(required = false) String tags, @RequestParam(required = false) String note) {
         requireEditableDossier(actor, dossierId);
         String name = originalName(file);
         var metadata = new MetadataRequest(typeCode, title == null || title.isBlank() ? stripExtension(name) : title,
@@ -193,7 +195,7 @@ public class DocumentController {
                 .params(dossierId, clean.typeCode(), clean.title(), clean.documentNumber(), clean.issuedOn(), clean.expiresOn(),
                         clean.tags(), clean.note(), actor.id())
                 .query(UUID.class).single();
-        storeVersion(actor, id, 1, file, name, ocrText);
+        storeVersion(actor, id, 1, file, name);
         touchDossier(dossierId);
         audit.record(actor, "DOCUMENT_UPLOADED", "DOCUMENT", id, clean.title() + " (" + name + ")");
         return get(actor, id);
@@ -201,13 +203,12 @@ public class DocumentController {
 
     @PostMapping(path = "/documents/{id}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
-    DocumentDetail newVersion(Actor actor, @PathVariable UUID id, @RequestPart("file") MultipartFile file,
-                              @RequestParam(required = false) String ocrText) {
+    DocumentDetail newVersion(Actor actor, @PathVariable UUID id, @RequestPart("file") MultipartFile file) {
         DocumentSummary current = find(actor, id);
         requireEditableDossier(actor, current.dossierId());
         int next = current.currentVersion() + 1;
         String name = originalName(file);
-        storeVersion(actor, id, next, file, name, ocrText);
+        storeVersion(actor, id, next, file, name);
         jdbc.sql("update documents set current_version = ?, updated_at = now() where id = ?").params(next, id).update();
         touchDossier(current.dossierId());
         audit.record(actor, "DOCUMENT_VERSION_ADDED", "DOCUMENT", id, "Phiên bản " + next + " (" + name + ")");
@@ -288,7 +289,7 @@ public class DocumentController {
                 tags.isEmpty() ? null : String.join("|", tags), Text.optional(body.note(), "note", 1000, "Ghi chú"));
     }
 
-    private void storeVersion(Actor actor, UUID documentId, int versionNo, MultipartFile file, String name, String ocrText) {
+    private void storeVersion(Actor actor, UUID documentId, int versionNo, MultipartFile file, String name) {
         byte[] bytes;
         try {
             bytes = file.getBytes();
@@ -297,15 +298,16 @@ public class DocumentController {
         }
         if (bytes.length == 0) throw ApiException.badRequest("file", "Tệp rỗng.");
         String type = inspector.contentType(bytes);
-        String text = inspector.searchableText(bytes, type, ocrText);
+        var inspection = inspector.inspect(bytes, type);
         UUID versionId = UUID.randomUUID();
         blobs.write(versionId, bytes);
         jdbc.sql("""
                 insert into document_versions (id, document_id, version_no, original_name, content_type, size_bytes, sha256,
-                  scan_status, content_text, uploaded_by)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                  scan_status, content_text, ocr_status, uploaded_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(versionId, documentId, versionNo, name, type, (long) bytes.length, sha256(bytes),
-                        scannerEnabled ? "PENDING" : "SKIPPED", text, actor.id())
+                        scannerEnabled ? "PENDING" : "SKIPPED", inspection.text(),
+                        inspection.needsOcr() && ocr.available() ? "PENDING" : "NONE", actor.id())
                 .update();
     }
 
@@ -338,7 +340,7 @@ public class DocumentController {
                 rs.getObject(9, UUID.class), rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13),
                 rs.getString(14), rs.getObject(15, LocalDate.class), rs.getObject(16, LocalDate.class), tags,
                 rs.getString(18), rs.getInt(19), rs.getString(20), rs.getString(21), rs.getLong(22), rs.getString(23),
-                rs.getBoolean(24), rs.getString(25), rs.getTimestamp(26).toInstant(), rs.getTimestamp(27).toInstant(),
+                rs.getString(29), rs.getBoolean(24), rs.getString(25), rs.getTimestamp(26).toInstant(), rs.getTimestamp(27).toInstant(),
                 snippet(rs.getString(28), query));
     }
 

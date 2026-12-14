@@ -54,7 +54,7 @@ export const archiveApi = {
 
   documents: (query: DocumentQuery) => get<Page<DocumentSummary>>('/api/v1/documents', query),
   document: (id: string) => get<DocumentDetail>(`/api/v1/documents/${id}`),
-  uploadDocument: (dossierId: string, file: File, meta: DocumentMetadata, ocrText?: string) => {
+  uploadDocument: (dossierId: string, file: File, meta: DocumentMetadata) => {
     const form = new FormData();
     form.append('file', file);
     form.append('typeCode', meta.typeCode);
@@ -64,13 +64,11 @@ export const archiveApi = {
     form.append('expiresOn', meta.expiresOn);
     form.append('tags', meta.tags.join(','));
     form.append('note', meta.note);
-    if (ocrText) form.append('ocrText', ocrText);
     return post<DocumentDetail>(`/api/v1/dossiers/${dossierId}/documents`, form);
   },
-  uploadVersion: (id: string, file: File, ocrText?: string) => {
+  uploadVersion: (id: string, file: File) => {
     const form = new FormData();
     form.append('file', file);
-    if (ocrText) form.append('ocrText', ocrText);
     return post<DocumentDetail>(`/api/v1/documents/${id}/versions`, form);
   },
   updateDocument: (id: string, meta: DocumentMetadata) => put<DocumentDetail>(`/api/v1/documents/${id}`, meta),

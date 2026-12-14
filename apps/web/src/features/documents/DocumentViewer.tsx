@@ -5,14 +5,13 @@ import { Download, FileWarning, History, Pencil, Trash2, Upload } from 'lucide-r
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Checkbox, fieldErrors } from '@/components/ui/Form';
+import { fieldErrors } from '@/components/ui/Form';
 import { useToast } from '@/context/ToastContext';
 import { archiveApi } from '@/lib/archiveApi';
-import { daysUntil, formatDate, formatDateTime, formatSize, scanLabels, scanVariant } from '@/lib/format';
+import { daysUntil, formatDate, formatDateTime, formatSize, ocrLabels, scanLabels, scanVariant } from '@/lib/format';
 import type { DocumentMetadata, DocumentSummary, DocumentVersion } from '@/types/archive';
 import { DocumentFields, normalizeMetadata } from './DocumentFields';
 import { checkFile, FilePicker } from './UploadDialog';
-import { useOcr } from './useOcr';
 
 function Preview({ doc, version }: { doc: DocumentSummary; version: DocumentVersion }) {
   if (version.scanStatus === 'PENDING')
@@ -63,15 +62,13 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
   const [mode, setMode] = useState<'view' | 'edit' | 'version' | 'delete'>('view');
   const [meta, setMeta] = useState<DocumentMetadata | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [ocr, setOcr] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const reader = useOcr();
 
   const detail = useQuery({
     queryKey: ['document', documentId],
     queryFn: () => archiveApi.document(documentId!),
     enabled: !!documentId,
-    refetchInterval: (query) => (query.state.data?.versions.some((v) => v.scanStatus === 'PENDING') ? 3000 : false),
+    refetchInterval: (query) => (query.state.data?.versions.some((v) => v.scanStatus === 'PENDING' || v.ocrStatus === 'PENDING') ? 3000 : false),
   });
 
   useEffect(() => { setVersionNo(null); setMode('view'); setErrors({}); }, [documentId]);
@@ -89,10 +86,7 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
     onError,
   });
   const addVersion = useMutation({
-    mutationFn: async () => {
-      const text = ocr && file ? await reader.run(file).catch(() => undefined) : undefined;
-      return archiveApi.uploadVersion(documentId!, file!, text);
-    },
+    mutationFn: () => archiveApi.uploadVersion(documentId!, file!),
     onSuccess: () => { success('Đã thêm phiên bản mới'); setMode('view'); setFile(null); setVersionNo(null); refresh(); },
     onError,
   });
@@ -108,7 +102,7 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
   const editable = doc?.dossierStatus === 'IN_PROGRESS';
 
   return (
-    <Modal open={!!documentId} onClose={() => { reader.cancel(); onClose(); }} title={doc?.title ?? 'Tài liệu'} size="xl">
+    <Modal open={!!documentId} onClose={onClose} title={doc?.title ?? 'Tài liệu'} size="xl">
       {detail.isLoading && <p className="text-sm text-slate-500">Đang tải tài liệu…</p>}
       {detail.error && <p className="text-sm text-rose-600">Không tải được tài liệu.</p>}
       {doc && version && (
@@ -118,6 +112,7 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span>{version.originalName} · {formatSize(version.sizeBytes)}</span>
               <Badge variant={scanVariant[version.scanStatus]}>{scanLabels[version.scanStatus]}</Badge>
+              {ocrLabels[version.ocrStatus] && <Badge variant={version.ocrStatus === 'FAILED' ? 'slate' : 'amber'}>{ocrLabels[version.ocrStatus]}</Badge>}
               {version.hasText && <Badge variant="sky">Có nội dung để tìm kiếm</Badge>}
               {(version.scanStatus === 'CLEAN' || version.scanStatus === 'SKIPPED') && (
                 <a href={archiveApi.contentUrl(doc.id, version.versionNo, true)} className="ml-auto inline-flex items-center gap-1.5 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
@@ -154,8 +149,6 @@ export function DocumentViewer({ documentId, onClose }: { documentId: string | n
             {mode === 'version' && (
               <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
                 <FilePicker file={file} onChange={setFile} error={errors.file} />
-                <Checkbox label="Nhận dạng chữ (OCR) cho phiên bản mới" checked={ocr} onChange={setOcr} />
-                {reader.progress && <p role="status" className="text-xs text-indigo-600">{reader.progress}…</p>}
                 <div className="flex gap-2 justify-end">
                   <Button variant="outline" onClick={() => setMode('view')}>Hủy</Button>
                   <Button isLoading={addVersion.isPending} onClick={() => {

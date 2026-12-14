@@ -20,9 +20,14 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      # Server-side OCR uses the system Tesseract on Linux (the -dev package provides the unversioned libtesseract.so).
+      - name: Install Tesseract with Vietnamese
+        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-vie libtesseract-dev
       # The integration tests start their own PostgreSQL container through Testcontainers.
       - name: Test and package API
         working-directory: apps/api
+        env:
+          CG_TESSDATA: /usr/share/tesseract-ocr/5/tessdata
         run: ./mvnw -B verify
 
   web:

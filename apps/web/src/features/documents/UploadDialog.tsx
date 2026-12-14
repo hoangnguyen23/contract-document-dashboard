@@ -4,14 +4,13 @@ import { CheckCircle2, Loader2, Upload, X, XCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Checkbox, Select, fieldErrors } from '@/components/ui/Form';
+import { Select, fieldErrors } from '@/components/ui/Form';
 import { useToast } from '@/context/ToastContext';
 import { archiveApi } from '@/lib/archiveApi';
 import { formatSize } from '@/lib/format';
 import type { DocumentMetadata } from '@/types/archive';
 import { DocumentFields, emptyMetadata, normalizeMetadata, useDocumentTypes } from './DocumentFields';
 import { suggestType, titleFromFile } from './suggestType';
-import { useOcr } from './useOcr';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -84,10 +83,8 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   const types = useDocumentTypes();
   const [items, setItems] = useState<Item[]>([]);
   const [sharedTags, setSharedTags] = useState('');
-  const [ocr, setOcr] = useState(true);
   const [busy, setBusy] = useState(false);
   const [limitError, setLimitError] = useState<string>();
-  const reader = useOcr();
   const nextKey = useRef(1);
   const cancelled = useRef(false);
 
@@ -115,10 +112,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   }
 
   function close() {
-    if (busy) {
-      cancelled.current = true;
-      reader.cancel();
-    }
+    if (busy) cancelled.current = true;
     setItems([]);
     setSharedTags('');
     setLimitError(undefined);
@@ -152,14 +146,9 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
     for (const item of pending) {
       if (cancelled.current) break;
       try {
-        let text: string | undefined;
-        if (ocr) {
-          patch(item.key, { status: 'working', message: 'Đang nhận dạng chữ…' });
-          text = await reader.run(item.file).catch(() => undefined);
-        }
         patch(item.key, { status: 'working', message: 'Đang tải lên…' });
         const meta = normalizeMetadata({ ...item.meta, tags: [...item.meta.tags, ...shared] });
-        await archiveApi.uploadDocument(dossierId, item.file, meta, text);
+        await archiveApi.uploadDocument(dossierId, item.file, meta);
         patch(item.key, { status: 'done', message: 'Đã tải lên', errors: {} });
         ok++;
       } catch (error) {
@@ -239,10 +228,10 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
           <Input label="Thẻ áp dụng cho tất cả tệp (cách nhau bằng dấu phẩy)" value={sharedTags} disabled={busy}
             placeholder="VD: bản gốc, mở tài khoản" onChange={(e) => setSharedTags(e.target.value)} />
         )}
-        <Checkbox label="Nhận dạng chữ (OCR tiếng Việt) để tìm kiếm theo nội dung"
-          hint="Nên bật với ảnh chụp và bản scan. PDF có sẵn chữ sẽ được máy chủ tự đọc. Xử lý ngay trên trình duyệt, PDF tối đa 5 trang."
-          checked={ocr} onChange={setOcr} />
-        {reader.progress && <p role="status" className="text-xs text-indigo-600 dark:text-indigo-400">{reader.progress}…</p>}
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Sau khi quét virus, máy chủ tự đọc chữ (OCR tiếng Việt) trong ảnh chụp và bản scan để tìm kiếm theo nội dung.
+          PDF có sẵn chữ được đọc ngay.
+        </p>
       </div>
     </Modal>
   );

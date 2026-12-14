@@ -10,6 +10,10 @@ import vn.documentarchive.common.ApiException;
 @Component
 class FileInspector {
     static final int MAX_TEXT = 200_000;
+    /** A PDF with less text than this per page is treated as a scan and sent to OCR. */
+    private static final int MIN_CHARS_PER_PAGE = 40;
+
+    record Inspection(String text, boolean needsOcr) {}
 
     String contentType(byte[] bytes) {
         if (bytes.length >= 5 && bytes[0] == '%' && bytes[1] == 'P' && bytes[2] == 'D' && bytes[3] == 'F' && bytes[4] == '-')
@@ -25,24 +29,19 @@ class FileInspector {
         throw ApiException.badRequest("file", "Chỉ chấp nhận tệp PDF, JPEG hoặc PNG.");
     }
 
-    /** Combines the PDF text layer with OCR text the browser produced for scans and photos. */
-    String searchableText(byte[] bytes, String contentType, String ocrText) {
-        StringBuilder text = new StringBuilder();
-        if (contentType.equals("application/pdf")) {
-            try (var pdf = Loader.loadPDF(bytes)) {
-                var stripper = new PDFTextStripper();
-                stripper.setEndPage(50);
-                text.append(stripper.getText(pdf).strip());
-            } catch (IOException ex) {
-                throw ApiException.badRequest("file", "Không đọc được tệp PDF. Tệp có thể bị hỏng hoặc được đặt mật khẩu.");
-            }
+    /** The PDF text layer, and whether the file still needs OCR (images, and PDFs that are mostly scans). */
+    Inspection inspect(byte[] bytes, String contentType) {
+        if (!contentType.equals("application/pdf")) return new Inspection(null, true);
+        try (var pdf = Loader.loadPDF(bytes)) {
+            var stripper = new PDFTextStripper();
+            stripper.setEndPage(50);
+            String text = stripper.getText(pdf).replace('\0', ' ').strip();
+            int pages = Math.min(Math.max(pdf.getNumberOfPages(), 1), 50);
+            boolean scanned = text.replaceAll("\\s+", "").length() < MIN_CHARS_PER_PAGE * pages;
+            if (text.length() > MAX_TEXT) text = text.substring(0, MAX_TEXT);
+            return new Inspection(text.isEmpty() ? null : text, scanned);
+        } catch (IOException ex) {
+            throw ApiException.badRequest("file", "Không đọc được tệp PDF. Tệp có thể bị hỏng hoặc được đặt mật khẩu.");
         }
-        if (ocrText != null && !ocrText.isBlank()) {
-            if (!text.isEmpty()) text.append('\n');
-            text.append(ocrText.strip());
-        }
-        if (text.isEmpty()) return null;
-        String result = text.toString().replace('\0', ' ');
-        return result.length() > MAX_TEXT ? result.substring(0, MAX_TEXT) : result;
     }
 }

@@ -48,6 +48,20 @@ foreach ($key in $wanted.Keys) {
 }
 $env:CG_SCANNER_ENABLED = $(if ($NoScanner) { 'false' } else { 'true' })
 
+# The Vietnamese OCR model (about 7.4 MB) comes from the official Tesseract repository, checked by its SHA-256.
+$tessdata = Join-Path $var 'tessdata'
+$model = Join-Path $tessdata 'vie.traineddata'
+$modelHash = '164D9BED7E5A6444586D39434CC1ADF4DF976CFE23CFFD6468E444C94703640A'
+if (-not (Test-Path $model)) {
+    New-Item -ItemType Directory -Force $tessdata | Out-Null
+    Write-Host 'Đang tải mô hình OCR tiếng Việt (7,4 MB)...'
+    $temp = "$model.download"
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tesseract-ocr/tessdata/raw/4.1.0/vie.traineddata' -OutFile $temp
+    if ((Get-FileHash $temp -Algorithm SHA256).Hash -ne $modelHash) { Remove-Item $temp; throw 'OCR model checksum mismatch.' }
+    Move-Item $temp $model
+}
+$env:CG_TESSDATA = $tessdata
+
 # 2. Database and virus scanner.
 Push-Location $root
 try {

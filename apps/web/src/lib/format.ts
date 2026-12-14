@@ -1,4 +1,4 @@
-import type { DossierStatus, ScanStatus } from '@/types/archive';
+import type { DossierStatus, OcrStatus, ScanStatus } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
 export const roleLabels: Record<Role, string> = {
@@ -24,6 +24,12 @@ export const scanLabels: Record<ScanStatus, string> = {
   CLEAN: 'Sạch',
   INFECTED: 'Có mã độc',
   SKIPPED: 'Không quét',
+};
+
+/** Only the states worth showing; NONE means the file already had text or OCR is not used. */
+export const ocrLabels: Partial<Record<OcrStatus, string>> = {
+  PENDING: 'Đang đọc chữ',
+  FAILED: 'Không đọc được chữ',
 };
 
 export const scanVariant: Record<ScanStatus, 'amber' | 'emerald' | 'rose' | 'slate'> = {

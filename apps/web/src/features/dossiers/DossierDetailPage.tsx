@@ -30,7 +30,7 @@ export default function DossierDetailPage() {
   const documents = useQuery({
     queryKey: ['documents', { dossierId: id }],
     queryFn: () => archiveApi.documents({ dossierId: id, size: 100, sort: 'title' }),
-    refetchInterval: (query) => (query.state.data?.items.some((d) => d.scanStatus === 'PENDING') ? 3000 : false),
+    refetchInterval: (query) => (query.state.data?.items.some((d) => d.scanStatus === 'PENDING' || d.ocrStatus === 'PENDING') ? 3000 : false),
   });
   const history = useQuery({
     queryKey: ['audit', 'DOSSIER', id],
