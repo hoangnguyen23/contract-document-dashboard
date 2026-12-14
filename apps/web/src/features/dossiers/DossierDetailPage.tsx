@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArrowLeft, CheckCircle2, Pencil, RotateCcw, Upload } from 'lucide-react';
+import { Archive, ArrowLeft, CheckCircle2, Pencil, QrCode, RotateCcw, Upload } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -61,6 +61,7 @@ export default function DossierDetailPage() {
       <PageHeader title={d.title} description={`${d.code} · ${d.branchName}`} actions={
         <>
           {d.status !== 'ARCHIVED' && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
+          <Link to={`/dossiers/${d.id}/cover`} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"><QrCode className="w-4 h-4" /> In bìa có mã QR</Link>
           {d.documentCount > 0 && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
           {editable && <Button onClick={() => setUploading(true)}><Upload className="w-4 h-4" /> Tải lên tài liệu</Button>}
         </>

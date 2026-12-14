@@ -261,6 +261,7 @@ Số khách hàng; số hồ sơ theo từng trạng thái; số tài liệu và
 Trong trang hồ sơ, **Tải cả hồ sơ (ZIP)** gói phiên bản hiện hành của mọi tài liệu, đặt tên `01 - <tên tài liệu>.pdf`…, kèm tệp Excel **Danh mục tài liệu** (loại, số hiệu, ngày, thẻ, phiên bản, tên tệp gốc, SHA-256). Tệp đang quét hoặc nhiễm mã độc có trong danh mục nhưng không được đưa vào ZIP. Ghi nhật ký `DOSSIER_EXPORTED` và một dòng `DOCUMENT_DOWNLOADED` cho từng tệp, như khi tải từng tệp.
 
 ### 5.11. Tiện ích giao diện
+- **In bìa có mã QR:** trong trang hồ sơ, **In bìa có mã QR** mở một trang A4 gồm mã hồ sơ, tên hồ sơ, khách hàng, mã số thuế, chi nhánh, trạng thái, ngày lập, **mã QR** và **mục lục tài liệu** (số thứ tự, tên, loại, số hiệu, ngày ban hành, ngày hết hạn). Kẹp trang này lên bìa hồ sơ giấy. Quét mã QR bằng điện thoại sẽ mở đúng hồ sơ trên hệ thống; mã chỉ chứa đường dẫn, người quét **vẫn phải đăng nhập** và chỉ xem được nếu đúng chi nhánh. Sau khi đăng nhập, hệ thống đưa người dùng về đúng trang họ định mở (áp dụng cho mọi đường dẫn trong hệ thống).
 - **Phím tắt:** `/` hoặc `Ctrl+K` để tìm kiếm; `G` rồi `T`/`S`/`K`/`H`/`N` để sang Tổng quan, Tra cứu, Khách hàng, Hồ sơ, Nhật ký; `?` để xem danh sách.
 - **Giao diện sáng/tối:** nút ở đầu trang, chọn sáng, tối hoặc theo hệ điều hành; lưu trên trình duyệt.
 

@@ -65,3 +65,10 @@
 .textLayer .highlight { --highlight-bg-color: rgb(250 204 21 / 0.45); }
 .textLayer .highlight.selected { --highlight-selected-bg-color: rgb(249 115 22 / 0.55); }
 mark.selected { background-color: rgb(249 115 22 / 0.55); outline: 2px solid rgb(249 115 22); }
+
+/* Printing the dossier cover: only the A4 sheet, in light colours, without the browser's page margins doubling ours. */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .no-print { display: none !important; }
+  html.dark .cover-page, .cover-page { color-scheme: light; background: #fff !important; }
+}

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AppLayout } from './components/layout/AppLayout';
@@ -18,6 +18,7 @@ const UsersPage = lazy(() => import('./features/admin/UsersPage'));
 const BranchesPage = lazy(() => import('./features/admin/BranchesPage'));
 const DocumentTypesPage = lazy(() => import('./features/admin/DocumentTypesPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+const DossierCoverPage = lazy(() => import('./features/dossiers/DossierCoverPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15_000 } },
@@ -40,14 +41,29 @@ function Guard({ allow, children }: { allow: boolean; children: React.ReactNode 
   return allow ? <>{children}</> : <Navigate to="/dashboard" replace />;
 }
 
+/** Where to go after signing in: the page that sent the user to the login screen, if it is one of ours. */
+export function nextPath(search: string): string {
+  const next = new URLSearchParams(search).get('next');
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/login') ? next : '/dashboard';
+}
+
+/** Sends a signed-out visitor to the login page and remembers the page they wanted, e.g. a dossier opened from a QR code. */
+function ToLogin() {
+  const location = useLocation();
+  const target = location.pathname + location.search;
+  return <Navigate to={target === '/' ? '/login' : `/login?next=${encodeURIComponent(target)}`} replace />;
+}
+
 function AppRoutes() {
   const { isAuthenticated, isLoading } = useAuth();
   const { canViewAudit, canManageSystem } = usePermission();
+  const location = useLocation();
   if (isLoading) return <div className="min-h-screen bg-slate-950"><Spinner label="Đang nạp phiên làm việc..." /></div>;
   return (
     <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
-      <Route path="/" element={isAuthenticated ? <AppLayout /> : <Navigate to="/login" replace />}>
+      <Route path="/login" element={isAuthenticated ? <Navigate to={nextPath(location.search)} replace /> : <LoginPage />} />
+      <Route path="/dossiers/:id/cover" element={isAuthenticated ? page(<DossierCoverPage />) : <ToLogin />} />
+      <Route path="/" element={isAuthenticated ? <AppLayout /> : <ToLogin />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={page(<DashboardPage />)} />
         <Route path="search" element={page(<SearchPage />)} />
@@ -61,7 +77,7 @@ function AppRoutes() {
         <Route path="document-types" element={<Guard allow={canManageSystem}>{page(<DocumentTypesPage />)}</Guard>} />
         <Route path="settings" element={page(<SettingsPage />)} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={isAuthenticated ? <Navigate to="/" replace /> : <ToLogin />} />
     </Routes>
   );
 }
