@@ -108,3 +108,12 @@ jobs:
             api.log
             web.log
             apps/web/playwright-report/
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the application images
+        env:
+          CG_STORAGE_KEY: build-check-only
+        run: docker compose --profile app build

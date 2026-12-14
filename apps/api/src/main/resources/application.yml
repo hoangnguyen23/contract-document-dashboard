@@ -27,6 +27,8 @@ archive:
   # Signed-in sessions end after this many minutes without activity.
   idle-minutes: ${CG_IDLE_MINUTES:30}
   demo-password: ${CG_DEMO_PASSWORD:}
+  # Creates the user "admin" on the first start of an empty database (see FirstAdmin).
+  admin-password: ${CG_ADMIN_PASSWORD:}
   ocr:
     # Tesseract reads scans and photos on the server; it needs vie.traineddata in this folder.
     enabled: ${CG_OCR_ENABLED:true}

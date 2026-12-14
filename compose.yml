@@ -21,6 +21,38 @@ services:
       - "127.0.0.1:${CG_SCANNER_PORT:-3310}:3310"
     volumes:
       - scanner_signatures:/var/lib/clamav
+
+# The whole application in containers: docker compose --profile app up -d --build
+# Then open http://127.0.0.1:8080 (CG_WEB_PORT). Settings come from .env, see .env.example.
+  api:
+    profiles: [app]
+    build: apps/api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      CG_DATABASE_URL: jdbc:postgresql://postgres:5432/document_archive
+      CG_DATABASE_PASSWORD: ${CG_DATABASE_PASSWORD:-local-development-only}
+      CG_STORAGE_KEY: ${CG_STORAGE_KEY:?Set CG_STORAGE_KEY in .env (32 random bytes in Base64); scripts/start-demo.ps1 creates one}
+      CG_SCANNER_ENABLED: ${CG_SCANNER_ENABLED:-true}
+      CG_SCANNER_HOST: scanner
+      CG_IDLE_MINUTES: ${CG_IDLE_MINUTES:-30}
+      CG_ADMIN_PASSWORD: ${CG_ADMIN_PASSWORD:-}
+      CG_DEMO_PASSWORD: ${CG_DEMO_PASSWORD:-}
+      SPRING_PROFILES_ACTIVE: ${CG_DOCKER_PROFILE:-}
+    volumes:
+      - archive_files:/data/archive-files
+    restart: unless-stopped
+  web:
+    profiles: [app]
+    build: apps/web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CG_WEB_PORT:-8080}:80"
+    restart: unless-stopped
 volumes:
   postgres_data:
   scanner_signatures:
+  archive_files:

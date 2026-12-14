@@ -1,0 +1,7 @@
+node_modules
+dist
+test-results
+playwright-report
+# Left over from an earlier on-device AI feature (about 130 MB); the app no longer uses it.
+public/local-ai
+.env*
