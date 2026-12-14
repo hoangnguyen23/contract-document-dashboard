@@ -44,7 +44,11 @@ public class OcrEngine {
     }
 
     /** Tesseract instances are not thread safe; the single OCR worker is the only caller. */
-    synchronized String read(byte[] bytes, String contentType) throws IOException, TesseractException {
+    String read(byte[] bytes, String contentType) throws IOException, TesseractException {
+        return read(bytes, contentType, MAX_PAGES);
+    }
+
+    synchronized String read(byte[] bytes, String contentType, int maxPages) throws IOException, TesseractException {
         if (tesseract == null) {
             tesseract = new Tesseract();
             tesseract.setDatapath(tessdata.toString());
@@ -56,7 +60,7 @@ public class OcrEngine {
         if (contentType.equals("application/pdf")) {
             try (var pdf = Loader.loadPDF(bytes)) {
                 var renderer = new PDFRenderer(pdf);
-                int pages = Math.min(pdf.getNumberOfPages(), MAX_PAGES);
+                int pages = Math.min(pdf.getNumberOfPages(), maxPages);
                 for (int i = 0; i < pages; i++) {
                     text.append(tesseract.doOCR(renderer.renderImageWithDPI(i, 300, ImageType.GRAY)).strip()).append("\n\n");
                 }

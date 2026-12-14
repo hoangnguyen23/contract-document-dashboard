@@ -139,6 +139,19 @@ export interface DocumentVersion {
   uploadedAt: string;
 }
 
+/** What the server read from a file before upload; every field is a suggestion. */
+export interface UploadCheck {
+  source: 'PDF' | 'OCR' | 'NONE';
+  textStart: string | null;
+  fields: {
+    documentNumber: string | null;
+    issuedOn: string | null;
+    expiresOn: string | null;
+    taxCode: string | null;
+    companyName: string | null;
+  };
+}
+
 export interface SavedSearch {
   id: string;
   name: string;

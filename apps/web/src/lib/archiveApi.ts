@@ -1,7 +1,7 @@
 import { apiClient } from './api';
 import type {
   AppUser, AuditEntry, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
-  DocumentSummary, DocumentType, Dossier, DossierStatus, Page, SavedSearch, VersionText,
+  DocumentSummary, DocumentType, Dossier, DossierStatus, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
@@ -65,6 +65,11 @@ export const archiveApi = {
 
   documents: (query: DocumentQuery) => get<Page<DocumentSummary>>('/api/v1/documents', query),
   document: (id: string) => get<DocumentDetail>(`/api/v1/documents/${id}`),
+  checkUpload: (dossierId: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return post<UploadCheck>(`/api/v1/dossiers/${dossierId}/documents/check`, form);
+  },
   uploadDocument: (dossierId: string, file: File, meta: DocumentMetadata) => {
     const form = new FormData();
     form.append('file', file);

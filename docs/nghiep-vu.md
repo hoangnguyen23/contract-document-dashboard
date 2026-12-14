@@ -181,7 +181,7 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
 
 ### 5.3. Lập hồ sơ và tải giấy tờ lên
 1. Trong trang khách hàng, chọn **Tạo hồ sơ**, nhập tên hồ sơ. Hệ thống sinh mã hồ sơ, trạng thái **Đang bổ sung**.
-2. Trong hồ sơ, chọn **Tải tài liệu lên**, kéo thả hoặc chọn **tối đa 20 tệp một lần**. Hệ thống gợi ý loại và tên theo tên tệp; với từng tệp, người dùng kiểm tra và điền: loại, tên, số hiệu, ngày ban hành, ngày hết hạn; thẻ áp dụng cho cả lượt. Tệp được gửi lần lượt; tệp lỗi ở lại trong danh sách để sửa và gửi lại, tệp đã lên xong không bị gửi trùng.
+2. Trong hồ sơ, chọn **Tải tài liệu lên**, kéo thả hoặc chọn **tối đa 20 tệp một lần**. Hệ thống gợi ý tên theo tên tệp, rồi **đọc nội dung tệp để điền sẵn** (mục 5.3a); với từng tệp, người dùng kiểm tra và điền: loại, tên, số hiệu, ngày ban hành, ngày hết hạn; thẻ áp dụng cho cả lượt. Tệp được gửi lần lượt; tệp lỗi ở lại trong danh sách để sửa và gửi lại, tệp đã lên xong không bị gửi trùng.
 3. Kiểm tra tệp:
    - Chỉ nhận **PDF, JPEG, PNG**, tối đa **10 MB**. Loại tệp được xác định qua nội dung thật (chữ ký đầu tệp), không tin phần mở rộng. Tệp rỗng, PDF hỏng hoặc có mật khẩu bị từ chối.
 4. Trích chữ để tìm kiếm:
@@ -189,6 +189,11 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
    - Ảnh hoặc PDF scan (gần như không có lớp chữ): **máy chủ nhận dạng chữ tiếng Việt (OCR)** sau khi quét virus xong, tối đa 10 trang đầu. Trong lúc đó tài liệu mang nhãn **Đang đọc chữ**; khi xong, nội dung tự vào chỉ mục tìm kiếm.
 5. Tệp được lưu ngoài cơ sở dữ liệu, **mã hóa AES-256** (khóa `CG_STORAGE_KEY`), kèm mã SHA-256 của tệp gốc, trạng thái **Đang quét virus**.
 6. Ghi nhật ký `DOCUMENT_UPLOADED`.
+
+#### 5.3a. Điền sẵn thông tin từ nội dung tệp
+- Ngay khi chọn tệp, máy chủ đọc chữ trong tệp (lớp chữ của PDF, hoặc OCR **trang đầu** với ảnh và bản scan) và tìm: **số hiệu** ("Số: 12/2026/HĐTD"), **ngày ban hành** (ngày có nhãn "ngày cấp", "ký ngày"…, nếu không có thì ngày đầu tiên trong văn bản), **ngày hết hạn** (ngày đi sau "hiệu lực đến", "có giá trị đến", "hết hạn"…), **mã số thuế** và **tên doanh nghiệp**. Loại tài liệu được gợi ý theo phần đầu nội dung nếu tên tệp chưa gợi ý được.
+- Chỉ điền vào ô **còn trống**, không ghi đè thứ người dùng đã nhập. Dưới mỗi tệp ghi rõ những ô nào được điền sẵn; người dùng vẫn phải kiểm tra trước khi bấm tải lên.
+- Đây chỉ là gợi ý theo quy tắc nhận dạng (không dùng AI). Bước đọc trước không lưu tệp, không ghi nhật ký; quyền xem hồ sơ vẫn được kiểm tra. Mã số thuế và tên doanh nghiệp đọc được dùng cho cảnh báo ở mục 5.3b.
 
 ### 5.4. Quét virus
 1. Cứ 5 giây, hệ thống lấy tối đa 20 tệp đang chờ và gửi sang ClamAV.
@@ -313,7 +318,7 @@ Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM
 | Quản trị | `GET/POST /users`, `PUT /users/{id}`, `POST /users/{id}/password`, `POST /users/{id}/two-factor/reset`, `GET/POST /branches`, `PUT /branches/{id}`, `GET/POST /document-types`, `PUT /document-types/{code}` |
 | Khách hàng | `GET/POST /customers`, `GET/PUT /customers/{id}` |
 | Hồ sơ | `GET/POST /dossiers`, `GET/PUT /dossiers/{id}`, `POST /dossiers/{id}/status`, `GET /dossiers/{id}/export.zip` |
-| Tài liệu | `POST /dossiers/{id}/documents` (multipart), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content`, `GET /documents/{id}/versions/{n}/text`, `GET /documents/export.xlsx`, `GET /documents/recent`, `GET/POST /saved-searches`, `DELETE /saved-searches/{id}` |
+| Tài liệu | `POST /dossiers/{id}/documents` (multipart), `POST /dossiers/{id}/documents/check` (đọc trước để điền sẵn), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content`, `GET /documents/{id}/versions/{n}/text`, `GET /documents/export.xlsx`, `GET /documents/recent`, `GET/POST /saved-searches`, `DELETE /saved-searches/{id}` |
 | Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx` |
 
 Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.

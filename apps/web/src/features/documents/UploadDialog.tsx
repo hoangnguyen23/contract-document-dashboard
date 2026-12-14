@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, Upload, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Sparkles, Upload, X, XCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -8,7 +8,7 @@ import { Select, fieldErrors } from '@/components/ui/Form';
 import { useToast } from '@/context/ToastContext';
 import { archiveApi } from '@/lib/archiveApi';
 import { formatSize } from '@/lib/format';
-import type { DocumentMetadata } from '@/types/archive';
+import type { DocumentMetadata, DocumentType, UploadCheck } from '@/types/archive';
 import { DocumentFields, emptyMetadata, normalizeMetadata, useDocumentTypes } from './DocumentFields';
 import { suggestType, titleFromFile } from './suggestType';
 
@@ -74,6 +74,30 @@ interface Item {
   status: ItemStatus;
   message?: string;
   errors: Record<string, string>;
+  /** Reading the file's text on the server to fill in the form. */
+  reading?: boolean;
+  check?: UploadCheck;
+  /** Labels of the fields filled in from the file's content. */
+  filled?: string[];
+}
+
+const FILLED_LABELS = { typeCode: 'loại', documentNumber: 'số hiệu', issuedOn: 'ngày ban hành', expiresOn: 'ngày hết hạn' } as const;
+
+/** Fills only the fields the user left empty, and says which ones came from the file. */
+export function applyCheck(meta: DocumentMetadata, check: UploadCheck, types: DocumentType[]): { meta: DocumentMetadata; filled: string[] } {
+  const next = { ...meta };
+  const filled: string[] = [];
+  const f = check.fields;
+  if (!next.typeCode && check.textStart) {
+    const type = suggestType(check.textStart, types);
+    if (type) { next.typeCode = type; filled.push(FILLED_LABELS.typeCode); }
+  }
+  if (!next.documentNumber && f.documentNumber) { next.documentNumber = f.documentNumber; filled.push(FILLED_LABELS.documentNumber); }
+  if (!next.issuedOn && f.issuedOn) { next.issuedOn = f.issuedOn; filled.push(FILLED_LABELS.issuedOn); }
+  if (!next.expiresOn && f.expiresOn && (!next.issuedOn || f.expiresOn >= next.issuedOn)) {
+    next.expiresOn = f.expiresOn; filled.push(FILLED_LABELS.expiresOn);
+  }
+  return { meta: next, filled };
 }
 
 /** Upload one or more documents into a dossier. Each file gets its own classification. */
@@ -87,6 +111,35 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   const [limitError, setLimitError] = useState<string>();
   const nextKey = useRef(1);
   const cancelled = useRef(false);
+  const toRead = useRef<Item[]>([]);
+  const reading = useRef(false);
+  const seen = useRef(new Set<number>());
+  const typesRef = useRef<DocumentType[]>([]);
+  useEffect(() => { typesRef.current = types.data ?? []; }, [types.data]);
+
+  /** Reads the queued files one at a time (OCR on the server is sequential anyway) and fills in their forms. */
+  async function readQueued() {
+    if (reading.current) return;
+    reading.current = true;
+    while (toRead.current.length) {
+      const item = toRead.current.shift()!;
+      // React may run the state updater that queues files twice in development.
+      if (seen.current.has(item.key)) continue;
+      seen.current.add(item.key);
+      patch(item.key, { reading: true });
+      try {
+        const check = await archiveApi.checkUpload(dossierId, item.file);
+        setItems((list) => list.map((i) => {
+          if (i.key !== item.key || i.status === 'done' || i.status === 'working') return i;
+          const { meta, filled } = applyCheck(i.meta, check, typesRef.current);
+          return { ...i, meta, filled, check, reading: false };
+        }));
+      } catch {
+        patch(item.key, { reading: false });
+      }
+    }
+    reading.current = false;
+  }
 
   const patch = (key: number, change: Partial<Item>) =>
     setItems((list) => list.map((item) => (item.key === key ? { ...item, ...change } : item)));
@@ -107,6 +160,8 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
           errors: {},
         };
       });
+      toRead.current.push(...added.filter((i) => i.status === 'ready'));
+      queueMicrotask(() => void readQueued());
       return [...list, ...added];
     });
   }
@@ -114,6 +169,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   function close() {
     if (busy) cancelled.current = true;
     setItems([]);
+    toRead.current = [];
     setSharedTags('');
     setLimitError(undefined);
     onClose();
@@ -187,13 +243,14 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
         <FileDrop multiple onFiles={addFiles} error={limitError} label={
           <span className="text-sm text-slate-600 dark:text-slate-400">
             Kéo thả hoặc bấm để chọn một hay nhiều tệp PDF, JPEG, PNG (tối đa 10 MB mỗi tệp, {MAX_FILES} tệp mỗi lần).
-            <span className="block text-xs mt-1">Loại tài liệu được gợi ý theo tên tệp, hãy kiểm tra lại trước khi tải lên.</span>
+            <span className="block text-xs mt-1">Hệ thống đọc nội dung tệp để điền sẵn loại, số hiệu và các ngày; hãy kiểm tra lại trước khi tải lên.</span>
           </span>
         } />
 
         {single && (
           <div className="space-y-3">
             <ItemHeader item={single} onRemove={busy ? undefined : () => setItems([])} />
+            <ReadNote item={single} />
             <DocumentFields value={single.meta} errors={single.errors} onChange={(meta) => patch(single.key, { meta })} />
           </div>
         )}
@@ -204,7 +261,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
               <div key={item.key} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2">
                 <ItemHeader item={item} onRemove={busy ? undefined : () => setItems((l) => l.filter((i) => i.key !== item.key))} />
                 {item.status !== 'invalid' && item.status !== 'done' && (
-                  <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_9.5rem_9.5rem]">
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_8rem_9.5rem_9.5rem]">
                     <Select aria-label="Loại tài liệu" value={item.meta.typeCode} error={item.errors.typeCode} disabled={busy}
                       onChange={(e) => patch(item.key, { meta: { ...item.meta, typeCode: e.target.value } })}>
                       <option value="">Chọn loại tài liệu</option>
@@ -212,15 +269,18 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
                     </Select>
                     <Input aria-label="Tên tài liệu" value={item.meta.title} error={item.errors.title} maxLength={250} disabled={busy}
                       onChange={(e) => patch(item.key, { meta: { ...item.meta, title: e.target.value } })} />
+                    <Input aria-label="Số hiệu" placeholder="Số hiệu" value={item.meta.documentNumber} error={item.errors.documentNumber} maxLength={100} disabled={busy}
+                      onChange={(e) => patch(item.key, { meta: { ...item.meta, documentNumber: e.target.value } })} />
                     <Input aria-label="Ngày ban hành" title="Ngày ban hành" type="date" value={item.meta.issuedOn} error={item.errors.issuedOn} disabled={busy}
                       onChange={(e) => patch(item.key, { meta: { ...item.meta, issuedOn: e.target.value } })} />
                     <Input aria-label="Ngày hết hạn" title="Ngày hết hạn" type="date" value={item.meta.expiresOn} error={item.errors.expiresOn} disabled={busy}
                       onChange={(e) => patch(item.key, { meta: { ...item.meta, expiresOn: e.target.value } })} />
                   </div>
                 )}
+                {item.status !== 'invalid' && item.status !== 'done' && <ReadNote item={item} />}
               </div>
             ))}
-            <p className="text-xs text-slate-500 dark:text-slate-400">Cột ngày: ngày ban hành, ngày hết hạn. Số hiệu và ghi chú có thể bổ sung sau trong từng tài liệu.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Các cột: loại, tên, số hiệu, ngày ban hành, ngày hết hạn. Ghi chú có thể bổ sung sau trong từng tài liệu.</p>
           </div>
         )}
 
@@ -234,6 +294,25 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
         </p>
       </div>
     </Modal>
+  );
+}
+
+/** What was read from the file: progress, then which fields were filled in. */
+function ReadNote({ item }: { item: Item }) {
+  if (item.reading) return (
+    <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400" role="status">
+      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang đọc nội dung tệp để điền sẵn thông tin…
+    </p>
+  );
+  if (!item.check) return null;
+  const source = item.check.source === 'OCR' ? 'chữ đọc bằng OCR (trang đầu)' : 'nội dung tệp';
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-indigo-600 dark:text-indigo-400">
+      <Sparkles className="w-3.5 h-3.5 shrink-0 mt-px" />
+      {item.filled?.length
+        ? <span>Đã điền sẵn {item.filled.join(', ')} từ {source}. Hãy kiểm tra lại.</span>
+        : <span className="text-slate-500 dark:text-slate-400">Không tìm thấy thêm thông tin nào để điền sẵn từ {source}.</span>}
+    </p>
   );
 }
 
