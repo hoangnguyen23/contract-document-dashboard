@@ -76,6 +76,9 @@ jobs:
       - name: Generate a throwaway demo password
         run: echo "CG_DEMO_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: Start PostgreSQL
+        # compose.yml requires a storage key for the app profile; any value will do for starting PostgreSQL alone.
+        env:
+          CG_STORAGE_KEY: unused-by-postgres
         run: docker compose up -d --wait postgres
       - name: Build and start API
         working-directory: apps/api
