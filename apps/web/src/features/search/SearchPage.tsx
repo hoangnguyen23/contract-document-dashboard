@@ -12,6 +12,7 @@ import { useDebounced } from '@/hooks/useDebounced';
 import { archiveApi } from '@/lib/archiveApi';
 import { dossierStatusLabels } from '@/lib/format';
 import { DocumentTable } from '@/features/documents/DocumentTable';
+import { queryWords } from '@/lib/text';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { useDocumentTypes } from '@/features/documents/DocumentFields';
 
@@ -74,7 +75,8 @@ export default function SearchPage() {
             <Input label="Đến ngày" type="date" value={filters.issuedTo} onChange={(e) => set('issuedTo', e.target.value)} />
             <Input label="Thẻ" value={filters.tag} placeholder="VD: bản gốc" onChange={(e) => set('tag', e.target.value)} />
             <Select label="Sắp xếp" value={filters.sort} onChange={(e) => set('sort', e.target.value)}>
-              <option value="">Mới cập nhật</option>
+              <option value="">Phù hợp nhất</option>
+              <option value="updatedAt">Mới cập nhật</option>
               <option value="issuedOn">Ngày ban hành mới nhất</option>
               <option value="expiresOn">Sắp hết hạn trước</option>
               <option value="title">Tên A–Z</option>
@@ -91,7 +93,7 @@ export default function SearchPage() {
       <Card>
         {result.isLoading ? <LoadingRows /> : result.data && result.data.items.length > 0 ? (
           <>
-            <DocumentTable items={result.data.items} onOpen={setOpen} />
+            <DocumentTable items={result.data.items} onOpen={setOpen} highlight={queryWords(filters.q)} />
             <Pagination page={result.data.page} size={result.data.size} total={result.data.total}
               onChange={(p) => { const next = new URLSearchParams(params); next.set('page', String(p)); setParams(next); }} />
           </>

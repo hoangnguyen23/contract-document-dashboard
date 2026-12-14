@@ -1,14 +1,5 @@
+import { fold } from '@/lib/text';
 import type { DocumentType } from '@/types/archive';
-
-/** Lowercases and strips Vietnamese diacritics so "Giấy Ủy quyền" and "giay_uy_quyen" compare equal. */
-export function fold(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase();
-}
 
 /** Turns a file name into plain words: "HD_tin-dung.2026.pdf" -> "hd tin dung 2026". */
 export function fileWords(fileName: string): string {

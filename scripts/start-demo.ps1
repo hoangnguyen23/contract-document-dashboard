@@ -3,11 +3,14 @@
   Starts the document archive demo: PostgreSQL + ClamAV (Docker), the Java API and the Vite web app.
 .EXAMPLE
   .\scripts\start-demo.ps1 -JavaHome 'C:\Program Files\Java\jdk-25'
+.EXAMPLE
+  .\scripts\start-demo.ps1 -ApiOnly   # rebuild and restart only the API, e.g. while Vite is already running
 #>
 param(
     [string]$JavaHome = $env:JAVA_HOME,
     [switch]$SkipBuild,
-    [switch]$NoScanner
+    [switch]$NoScanner,
+    [switch]$ApiOnly
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -58,17 +61,18 @@ if (-not $JavaHome -or -not (Test-Path (Join-Path $JavaHome 'bin\java.exe'))) {
 }
 $env:JAVA_HOME = $JavaHome
 $api = Join-Path $root 'apps\api'
+# Stop a running API first: Windows keeps its jar locked, so the build could not replace it.
+$pidFile = Join-Path $var 'api.pid'
+if (Test-Path $pidFile) {
+    $old = Get-Process -Id (Get-Content $pidFile) -ErrorAction SilentlyContinue
+    if ($old -and $old.ProcessName -like 'java*') { Stop-Process -Id $old.Id -Force; $old.WaitForExit(10000) | Out-Null }
+}
 if (-not $SkipBuild) {
     Push-Location $api
     try {
         & .\mvnw.cmd -B -q -DskipTests clean package
         if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
     } finally { Pop-Location }
-}
-$pidFile = Join-Path $var 'api.pid'
-if (Test-Path $pidFile) {
-    $old = Get-Process -Id (Get-Content $pidFile) -ErrorAction SilentlyContinue
-    if ($old -and $old.ProcessName -like 'java*') { Stop-Process -Id $old.Id -Force }
 }
 $jar = Get-ChildItem (Join-Path $api 'target') -Filter 'document-archive-api-*.jar' | Select-Object -First 1
 $process = Start-Process -FilePath (Join-Path $JavaHome 'bin\java.exe') -WorkingDirectory $api -WindowStyle Hidden -PassThru `
@@ -83,6 +87,8 @@ for ($i = 0; $i -lt 90 -and -not $ready; $i++) {
     if ($process.HasExited) { throw 'API stopped while starting. See var\api.log.' }
 }
 if (-not $ready) { throw 'API did not start within 90 seconds. See var\api.log.' }
+
+if ($ApiOnly) { Write-Host 'API đã sẵn sàng tại http://127.0.0.1:8081'; return }
 
 # 4. Web app (Ctrl+C stops it; the API keeps running until stop-demo.ps1).
 $web = Join-Path $root 'apps\web'

@@ -66,9 +66,6 @@ public class DocumentController {
               join document_types t on t.code = doc.type_code
               join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
               left join users cu on cu.id = doc.created_by""";
-    private static final String SEARCHABLE = """
-            unaccent(lower(concat_ws(' ', doc.title, doc.document_number, doc.note, array_to_string(doc.tags, ' '),
-              c.name, c.tax_code, d.code, d.title, v.original_name, v.content_text)))""";
 
     private final JdbcClient jdbc;
     private final AuditService audit;
@@ -122,16 +119,24 @@ public class DocumentController {
             where.add("doc.expires_on < current_date");
         }
         if (tag != null && !tag.isBlank()) { where.add("? = any(doc.tags)"); params.add(tag.strip().toLowerCase()); }
-        if (q != null && !q.isBlank()) {
-            // Every word must appear somewhere, ignoring case and Vietnamese diacritics.
-            for (String word : q.strip().split("\\s+")) {
-                if (word.isEmpty()) continue;
-                where.add(SEARCHABLE + " like unaccent(lower(?))");
+        List<String> words = searchWords(q);
+        for (String word : words) {
+            // Every word must appear (ignoring case and diacritics); longer words also match with a small typo.
+            if (word.length() >= 4) {
+                where.add("(doc.search_text like ? or ? <% doc.search_text)");
+                params.add(Text.likePattern(word));
+                params.add(word);
+            } else {
+                where.add("doc.search_text like ?");
                 params.add(Text.likePattern(word));
             }
         }
         String filter = " where " + String.join(" and ", where);
-        String order = switch (sort == null ? "" : sort) {
+        List<Object> orderParams = new ArrayList<>();
+        String relevance = relevance(words, orderParams);
+        String sortKey = sort == null || sort.isBlank() ? "relevance" : sort;
+        boolean byRelevance = sortKey.equals("relevance") && !words.isEmpty();
+        String order = byRelevance ? " order by " + relevance + " desc, doc.updated_at desc" : switch (sortKey) {
             case "expiresOn" -> " order by doc.expires_on asc nulls last, doc.updated_at desc";
             case "issuedOn" -> " order by doc.issued_on desc nulls last, doc.updated_at desc";
             case "title" -> " order by doc.title asc";
@@ -144,6 +149,7 @@ public class DocumentController {
                   join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version""" + filter)
                 .params(params).query(Long.class).single();
         List<Object> paged = new ArrayList<>(params);
+        if (byRelevance) paged.addAll(orderParams);
         paged.add(s);
         paged.add(p * s);
         var items = jdbc.sql(SELECT + filter + order + " limit ? offset ?").params(paged)
@@ -334,6 +340,38 @@ public class DocumentController {
                 rs.getString(18), rs.getInt(19), rs.getString(20), rs.getString(21), rs.getLong(22), rs.getString(23),
                 rs.getBoolean(24), rs.getString(25), rs.getTimestamp(26).toInstant(), rs.getTimestamp(27).toInstant(),
                 snippet(rs.getString(28), query));
+    }
+
+    /** Folded, de-duplicated search words; at most 8 so a pasted paragraph cannot slow the query down. */
+    static List<String> searchWords(String q) {
+        if (q == null || q.isBlank()) return List.of();
+        var words = new LinkedHashSet<String>();
+        for (String word : fold(q.strip()).split("[\\s,;]+")) {
+            if (!word.isEmpty()) words.add(word);
+            if (words.size() == 8) break;
+        }
+        return List.copyOf(words);
+    }
+
+    /**
+     * Relevance score: exact word matches count 1 and near matches their trigram similarity; words found in
+     * the title count double, and an exact document number or tax code puts the document first.
+     */
+    private static String relevance(List<String> words, List<Object> params) {
+        if (words.isEmpty()) return "doc.updated_at";
+        var parts = new ArrayList<String>();
+        for (String word : words) {
+            parts.add("(case when doc.search_text like ? then 1.0 else word_similarity(?, doc.search_text) end)");
+            parts.add("(case when archive_fold(doc.title) like ? then 1.0 else 0 end)");
+            params.add(Text.likePattern(word));
+            params.add(word);
+            params.add(Text.likePattern(word));
+        }
+        String whole = String.join(" ", words);
+        parts.add("(case when archive_fold(doc.document_number) = ? or c.tax_code = ? then 5.0 else 0 end)");
+        params.add(whole);
+        params.add(whole);
+        return "(" + String.join(" + ", parts) + ")";
     }
 
     /** A short excerpt of the extracted text around the first search word, for the result list. */
