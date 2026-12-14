@@ -1,58 +1,277 @@
-# Nghiệp vụ kho lưu trữ hồ sơ
+# Đặc tả nghiệp vụ: Kho lưu trữ hồ sơ khách hàng
 
-Phạm vi rút gọn (12/2026): hệ thống chỉ là nơi **lưu trữ và tra cứu** hồ sơ khách hàng doanh nghiệp. Các phần duyệt L1/L2 theo chính sách, sinh và ký hợp đồng, phụ lục, thông báo, nghĩa vụ, sự cố, chấm dứt và xử lý dữ liệu cá nhân đã được bỏ. Mã cũ vẫn còn trong lịch sử Git của nhánh `dev`.
+Phiên bản 0.2, tháng 12/2026. Tài liệu này mô tả hệ thống sau khi cắt giảm, đúng với code trên nhánh `feature/document-archive`.
 
-## Vai trò
+## 1. Mục tiêu và phạm vi
 
-| Vai trò | Phạm vi | Được làm |
+Hệ thống là nơi **lưu trữ tập trung và tra cứu nhanh** hồ sơ giấy tờ của khách hàng doanh nghiệp tại các chi nhánh ngân hàng. Nó trả lời ba câu hỏi:
+
+1. Khách hàng này đã nộp những giấy tờ gì, bản mới nhất là bản nào?
+2. Tìm nhanh một giấy tờ theo tên, số hiệu, mã số thuế hoặc nội dung bên trong.
+3. Giấy tờ nào sắp hết hạn để nhắc khách hàng bổ sung?
+
+**Trong phạm vi:** quản lý khách hàng, hồ sơ, tài liệu và phiên bản; quét virus; trích chữ (PDF và OCR ảnh) để tìm kiếm; cảnh báo hết hạn; phân quyền theo chi nhánh; nhật ký truy cập.
+
+**Ngoài phạm vi (đã bỏ):** duyệt hồ sơ nhiều cấp theo chính sách, sinh và ký hợp đồng điện tử, phụ lục, thông báo khách hàng, nghĩa vụ, sự cố, chấm dứt hợp đồng, xử lý dữ liệu cá nhân, so khớp chữ ký. Mã cũ vẫn còn trong lịch sử Git của nhánh `dev`.
+
+## 2. Vai trò và phân quyền
+
+| Vai trò | Mã | Phạm vi dữ liệu |
 |---|---|---|
-| Nhân viên (`STAFF`) | Chi nhánh của mình | Tạo/sửa khách hàng, tạo/sửa hồ sơ, tải lên, phân loại, thêm phiên bản, xóa tài liệu khi hồ sơ đang bổ sung; tra cứu, xem, tải xuống |
-| Kiểm soát viên (`SUPERVISOR`) | Chi nhánh của mình | Như nhân viên, thêm: xác nhận hồ sơ đã đủ, mở lại, chuyển vào lưu trữ; xem nhật ký của chi nhánh |
-| Quản trị (`ADMIN`) | Toàn hệ thống | Mọi việc trên ở mọi chi nhánh; quản lý người dùng, chi nhánh, danh mục loại tài liệu; xem toàn bộ nhật ký |
+| Nhân viên | `STAFF` | Chỉ chi nhánh của mình |
+| Kiểm soát viên | `SUPERVISOR` | Chỉ chi nhánh của mình |
+| Quản trị | `ADMIN` | Toàn hệ thống |
 
-Nhân viên và kiểm soát viên không thấy dữ liệu của chi nhánh khác (máy chủ trả về "không tìm thấy").
+Mỗi nhân viên và kiểm soát viên bắt buộc thuộc đúng một chi nhánh. Quản trị viên không cần chi nhánh.
 
-## Đối tượng dữ liệu
+### Ma trận quyền
 
-- **Khách hàng**: tên doanh nghiệp, mã số thuế (10 số, hoặc 10 số kèm `-XXX`, không trùng), địa chỉ, người liên hệ, chi nhánh quản lý. Quản trị có thể chuyển khách hàng sang chi nhánh khác, hồ sơ đi theo.
-- **Hồ sơ**: thuộc một khách hàng, mã tự sinh `HS-<chi nhánh>-<năm>-<số thứ tự>`, tên, ghi chú, trạng thái.
-- **Tài liệu**: thuộc một hồ sơ; loại tài liệu (theo danh mục), tên, số hiệu, ngày ban hành, ngày hết hạn, thẻ (tối đa 10), ghi chú.
-- **Phiên bản tài liệu**: mỗi lần tải tệp là một phiên bản mới, giữ lại bản cũ. Lưu tên tệp, loại tệp, dung lượng, SHA-256, kết quả quét virus và nội dung chữ để tìm kiếm.
-- **Loại tài liệu**: danh mục do quản trị quản lý (mặc định: đề nghị dịch vụ, ĐKKD, điều lệ, giấy tờ người đại diện, ủy quyền, hợp đồng, phụ lục, biên bản, khác). Loại ngừng dùng không chọn được khi tải lên mới.
-- **Nhật ký**: ghi lại đăng nhập (cả thất bại), đăng xuất, tạo/sửa khách hàng và hồ sơ, đổi trạng thái, tải lên, thêm phiên bản, sửa, xóa, **xem** và **tải xuống** tài liệu, và các thay đổi quản trị. Không sửa, không xóa.
+| Chức năng | Nhân viên | Kiểm soát viên | Quản trị |
+|---|:-:|:-:|:-:|
+| Xem tổng quan | ✓ (chi nhánh) | ✓ (chi nhánh) | ✓ (toàn hệ thống, có thêm số liệu theo chi nhánh) |
+| Tạo, sửa khách hàng | ✓ | ✓ | ✓ |
+| Chuyển khách hàng sang chi nhánh khác | | | ✓ |
+| Tạo hồ sơ, sửa tên và ghi chú hồ sơ | ✓ | ✓ | ✓ |
+| Tải lên, sửa thông tin, thêm phiên bản, xóa tài liệu | ✓ | ✓ | ✓ |
+| Xác nhận hồ sơ **Đã đủ**, **Mở lại**, chuyển **Lưu trữ** | | ✓ | ✓ |
+| Tra cứu, xem, tải xuống tài liệu | ✓ | ✓ | ✓ |
+| Xem nhật ký | | ✓ (chi nhánh) | ✓ (toàn bộ) |
+| Quản lý người dùng, chi nhánh, loại tài liệu | | | ✓ |
+| Đổi mật khẩu của chính mình | ✓ | ✓ | ✓ |
 
-## Vòng đời hồ sơ
+**Quy tắc phạm vi chi nhánh:** khi nhân viên hoặc kiểm soát viên truy cập dữ liệu của chi nhánh khác (kể cả đoán đúng đường dẫn), máy chủ trả về "Không tìm thấy" thay vì "Không có quyền", để không lộ việc dữ liệu đó tồn tại. Thao tác vượt vai trò trong chi nhánh của mình thì trả về "Không có quyền" (403).
+
+## 3. Đối tượng dữ liệu
+
+### 3.1. Chi nhánh
+| Trường | Bắt buộc | Quy tắc |
+|---|:-:|---|
+| Mã | ✓ | Tối đa 20 ký tự, chữ in hoa, số, `-`, `_`; không trùng; không sửa sau khi tạo |
+| Tên | ✓ | Tối đa 200 ký tự |
+| Địa chỉ | | Tối đa 300 ký tự |
+| Hoạt động | | Chi nhánh ngừng hoạt động không gán được cho người dùng mới |
+
+### 3.2. Người dùng
+| Trường | Bắt buộc | Quy tắc |
+|---|:-:|---|
+| Tên đăng nhập | ✓ | 3–60 ký tự `a-z 0-9 . - _`, lưu chữ thường, không trùng |
+| Họ tên | ✓ | Tối đa 120 ký tự |
+| Email | | Tối đa 200 ký tự |
+| Vai trò | ✓ | `STAFF`, `SUPERVISOR`, `ADMIN` |
+| Chi nhánh | ✓ trừ quản trị | Phải đang hoạt động |
+| Mật khẩu | ✓ | 8–128 ký tự, lưu dạng băm PBKDF2 |
+| Hoạt động | | Tài khoản bị khóa không đăng nhập được, phiên đang mở bị đăng xuất ngay ở lần gọi kế tiếp |
+
+Quản trị viên không thể tự khóa hoặc tự hạ quyền tài khoản của mình.
+
+### 3.3. Loại tài liệu
+Danh mục do quản trị quản lý. Mã gồm chữ in hoa, số và `_`, tối đa 40 ký tự, không sửa sau khi tạo. Mỗi loại có cờ **có ngày hết hạn** (ví dụ ĐKKD, ủy quyền): khi chọn loại này, giao diện nhắc nhập ngày hết hạn để được cảnh báo; không bắt buộc. Loại **ngừng dùng** vẫn giữ trên các tài liệu cũ nhưng không chọn được khi tải lên hoặc sửa.
+
+Danh mục mặc định:
+
+| Mã | Tên |
+|---|---|
+| `DE_NGHI_DICH_VU` | Giấy đề nghị dịch vụ |
+| `DKKD` | Giấy chứng nhận đăng ký kinh doanh |
+| `DIEU_LE` | Điều lệ công ty |
+| `GIAY_TO_NDD` | Giấy tờ người đại diện |
+| `UY_QUYEN` | Giấy ủy quyền |
+| `HOP_DONG` | Hợp đồng |
+| `PHU_LUC` | Phụ lục hợp đồng |
+| `BIEN_BAN` | Biên bản |
+| `KHAC` | Khác |
+
+### 3.4. Khách hàng (doanh nghiệp)
+| Trường | Bắt buộc | Quy tắc |
+|---|:-:|---|
+| Tên doanh nghiệp | ✓ | Tối đa 250 ký tự |
+| Mã số thuế | ✓ | `10 chữ số` hoặc `10 chữ số-3 chữ số` (đơn vị phụ thuộc); **không trùng toàn hệ thống** |
+| Chi nhánh quản lý | ✓ | Nhân viên/kiểm soát viên: tự lấy chi nhánh của mình. Quản trị: chọn |
+| Địa chỉ | | Tối đa 300 ký tự |
+| Người liên hệ, số điện thoại, email | | Tối đa 120 / 30 / 200 ký tự; email phải đúng định dạng |
+| Ghi chú | | Tối đa 1000 ký tự |
+
+Khách hàng không bị xóa. Khi quản trị chuyển khách hàng sang chi nhánh khác, **toàn bộ hồ sơ của khách hàng đi theo**.
+
+### 3.5. Hồ sơ
+Một khách hàng có nhiều hồ sơ (ví dụ: hồ sơ mở tài khoản, hồ sơ vay vốn năm 2026).
+
+| Trường | Quy tắc |
+|---|---|
+| Mã hồ sơ | Tự sinh: `HS-<mã chi nhánh>-<năm>-<số thứ tự 5 chữ số>`, ví dụ `HS-B01-2026-00001`. Không sửa được |
+| Khách hàng | Bắt buộc, không đổi sau khi tạo |
+| Chi nhánh | Lấy theo chi nhánh của khách hàng |
+| Tên hồ sơ | Bắt buộc, tối đa 250 ký tự |
+| Ghi chú | Tối đa 1000 ký tự |
+| Trạng thái | Xem mục 4 |
+| Người/ngày xác nhận đủ, người/ngày lưu trữ | Hệ thống tự ghi |
+
+### 3.6. Tài liệu và phiên bản
+Tài liệu là một giấy tờ trong hồ sơ. Mỗi lần tải tệp lên là một **phiên bản**; phiên bản cũ được giữ lại và vẫn xem được.
+
+| Trường tài liệu | Bắt buộc | Quy tắc |
+|---|:-:|---|
+| Loại tài liệu | ✓ | Phải đang được sử dụng |
+| Tên tài liệu | ✓ | Tối đa 250 ký tự |
+| Số hiệu | | Tối đa 100 ký tự |
+| Ngày ban hành, ngày hết hạn | | Định dạng `YYYY-MM-DD`; ngày hết hạn không được trước ngày ban hành |
+| Thẻ | | Tối đa 10 thẻ, mỗi thẻ tối đa 40 ký tự, tự chuyển chữ thường, bỏ trùng |
+| Ghi chú | | Tối đa 1000 ký tự |
+
+| Trường phiên bản (hệ thống tự ghi) | |
+|---|---|
+| Số phiên bản | 1, 2, 3… |
+| Tên tệp gốc, loại tệp, dung lượng | |
+| SHA-256 | Dùng đối chiếu tệp không bị thay đổi |
+| Kết quả quét virus | Đang quét / Sạch / Nhiễm mã độc / Bỏ qua (khi tắt máy quét) |
+| Nội dung chữ | Tối đa 200.000 ký tự, dùng cho tìm kiếm |
+| Người tải, thời điểm tải | |
+
+## 4. Vòng đời hồ sơ
 
 ```
-Đang bổ sung ──(kiểm soát viên xác nhận)──▶ Đã đủ ──(kiểm soát viên)──▶ Lưu trữ
-      ▲                                       │
-      └──────────(kiểm soát viên mở lại)──────┘
+                 kiểm soát viên xác nhận
+  Đang bổ sung ───────────────────────────▶ Đã đủ ─────────────▶ Lưu trữ
+  (IN_PROGRESS) ◀─────────────────────────── (COMPLETE)  kiểm     (ARCHIVED)
+                 kiểm soát viên mở lại                    soát viên
 ```
 
-- Chỉ hồ sơ **Đang bổ sung** mới được thêm, sửa, xóa tài liệu.
-- Xác nhận **Đã đủ** yêu cầu hồ sơ có ít nhất một tài liệu, và không còn tài liệu đang chờ quét hoặc nhiễm mã độc.
-- Hồ sơ **Lưu trữ** chỉ để xem và tra cứu.
+| Từ | Sang | Ai | Điều kiện |
+|---|---|---|---|
+| (mới tạo) | Đang bổ sung | Mọi vai trò | Khách hàng thuộc phạm vi chi nhánh |
+| Đang bổ sung | Đã đủ | Kiểm soát viên, quản trị | Có ít nhất 1 tài liệu; bản hiện hành của mọi tài liệu đã quét xong và không nhiễm mã độc |
+| Đã đủ | Đang bổ sung (mở lại) | Kiểm soát viên, quản trị | Không; xóa thông tin người/ngày xác nhận |
+| Đã đủ | Lưu trữ | Kiểm soát viên, quản trị | Không |
+| Lưu trữ | (bất kỳ) | Không ai | Trạng thái cuối |
 
-## Tải lên tài liệu
+Mọi chuyển trạng thái khác bị từ chối với thông báo "Không thể chuyển hồ sơ từ … sang …".
 
-1. Chỉ nhận PDF, JPEG, PNG tối đa 10 MB. Máy chủ kiểm tra loại tệp thật qua nội dung, không tin phần mở rộng.
-2. Tệp được lưu ngoài cơ sở dữ liệu (`var/archive-files`) và ở trạng thái **Đang quét virus** cho tới khi ClamAV trả kết quả. Tệp nhiễm mã độc không mở được.
-3. Nội dung chữ để tìm kiếm: máy chủ đọc lớp chữ của PDF; với ảnh và bản scan, trình duyệt nhận dạng chữ tiếng Việt (OCR) trước khi gửi.
-4. Xóa là xóa mềm: tài liệu biến khỏi danh sách và tra cứu nhưng tệp và nhật ký vẫn còn.
+**Hệ quả của trạng thái:**
 
-## Tra cứu
+| Thao tác | Đang bổ sung | Đã đủ | Lưu trữ |
+|---|:-:|:-:|:-:|
+| Sửa tên, ghi chú hồ sơ | ✓ | ✓ | |
+| Tải lên, thêm phiên bản, sửa thông tin, xóa tài liệu | ✓ | | |
+| Xem, tải xuống, tra cứu | ✓ | ✓ | ✓ |
 
-Tìm trong tên, số hiệu, ghi chú, thẻ của tài liệu, tên và mã số thuế khách hàng, mã và tên hồ sơ, tên tệp và nội dung chữ. Mỗi từ gõ vào đều phải xuất hiện, không phân biệt hoa thường và dấu tiếng Việt. Lọc thêm theo loại tài liệu, chi nhánh (quản trị), trạng thái hồ sơ, khoảng ngày ban hành, thẻ, tài liệu sắp hết hạn trong 30 ngày hoặc đã hết hạn. Kết quả hiện đoạn trích quanh từ khóa và xem trước PDF/ảnh ngay trên trình duyệt.
+Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên phải **mở lại** trước. Hồ sơ **Lưu trữ** không mở lại được; nếu khách hàng nộp giấy tờ mới thì tạo hồ sơ mới.
 
-## Tổng quan
+## 5. Các luồng nghiệp vụ
 
-Số khách hàng, hồ sơ theo trạng thái, tài liệu (và số tải lên trong tháng), tài liệu sắp hết hạn và đã hết hạn, số tệp đang chờ quét, tài liệu theo loại, số liệu theo chi nhánh (quản trị), danh sách sắp hết hạn và mới cập nhật.
+### 5.1. Đăng nhập và phiên làm việc
+1. Người dùng nhập tên đăng nhập và mật khẩu.
+2. Sai thông tin, hoặc tài khoản bị khóa: báo chung "Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa" và ghi nhật ký `LOGIN_FAILED`.
+3. Sai **5 lần trong 15 phút** (theo cặp tên đăng nhập và địa chỉ IP): tạm chặn 15 phút.
+4. Đúng: tạo phiên mới (đổi mã phiên để chống chiếm phiên), ghi nhật ký `LOGIN`. Phiên hết hạn sau **8 giờ**.
+5. Mọi thao tác ghi phải kèm mã chống giả mạo yêu cầu (CSRF), trình duyệt tự gửi.
+6. Người dùng tự đổi mật khẩu ở trang Cài đặt (phải nhập đúng mật khẩu hiện tại). Quản trị có thể đặt lại mật khẩu cho người khác.
 
-## Cơ sở dữ liệu
+### 5.2. Tiếp nhận khách hàng mới
+1. Nhân viên vào **Khách hàng → Thêm khách hàng**, nhập tên và mã số thuế (bắt buộc) cùng thông tin liên hệ.
+2. Hệ thống kiểm tra định dạng mã số thuế và **chặn trùng** trên toàn hệ thống. Nếu trùng, nghĩa là khách hàng đã có (có thể ở chi nhánh khác): liên hệ quản trị để chuyển chi nhánh, không tạo bản thứ hai.
+3. Khách hàng gắn với chi nhánh của nhân viên.
 
+### 5.3. Lập hồ sơ và tải giấy tờ lên
+1. Trong trang khách hàng, chọn **Tạo hồ sơ**, nhập tên hồ sơ. Hệ thống sinh mã hồ sơ, trạng thái **Đang bổ sung**.
+2. Trong hồ sơ, chọn **Tải tài liệu lên**, chọn tệp và điền: loại, tên, số hiệu, ngày ban hành, ngày hết hạn, thẻ, ghi chú.
+3. Kiểm tra tệp:
+   - Chỉ nhận **PDF, JPEG, PNG**, tối đa **10 MB**. Loại tệp được xác định qua nội dung thật (chữ ký đầu tệp), không tin phần mở rộng. Tệp rỗng, PDF hỏng hoặc có mật khẩu bị từ chối.
+4. Trích chữ để tìm kiếm:
+   - PDF có lớp chữ: máy chủ tự đọc.
+   - Ảnh hoặc PDF scan: trình duyệt nhận dạng chữ tiếng Việt (OCR) trước khi gửi; người dùng thấy tiến độ và có thể bỏ qua.
+5. Tệp được lưu ngoài cơ sở dữ liệu, kèm mã SHA-256, trạng thái **Đang quét virus**.
+6. Ghi nhật ký `DOCUMENT_UPLOADED`.
+
+### 5.4. Quét virus
+1. Cứ 5 giây, hệ thống lấy tối đa 20 tệp đang chờ và gửi sang ClamAV.
+2. Kết quả **Sạch**: tệp mở được bình thường. **Nhiễm mã độc**: tệp không bao giờ mở hay tải xuống được, hồ sơ không xác nhận đủ được cho tới khi tài liệu đó được thay bằng phiên bản sạch hoặc xóa.
+3. Nếu máy quét không chạy, tệp giữ trạng thái **Đang quét** và được quét lại khi máy quét hoạt động trở lại; trong lúc đó tệp chưa mở được.
+4. Khi tắt máy quét (môi trường thử nghiệm), tệp có trạng thái **Bỏ qua** và mở được ngay.
+
+### 5.5. Cập nhật giấy tờ
+- **Thêm phiên bản:** khi khách hàng nộp bản mới của cùng giấy tờ (ví dụ ĐKKD thay đổi lần 3). Phiên bản mới trở thành bản hiện hành, bản cũ vẫn xem được trong lịch sử. Ghi nhật ký `DOCUMENT_VERSION_ADDED`.
+- **Sửa thông tin:** sửa loại, tên, số hiệu, ngày, thẻ, ghi chú mà không đổi tệp. Ghi nhật ký `DOCUMENT_UPDATED`.
+- **Xóa:** xóa mềm. Tài liệu biến khỏi hồ sơ, tra cứu và thống kê, nhưng tệp và nhật ký vẫn được giữ. Ghi nhật ký `DOCUMENT_DELETED`.
+- Cả ba thao tác chỉ làm được khi hồ sơ **Đang bổ sung**.
+
+### 5.6. Kiểm soát và lưu trữ hồ sơ
+1. Kiểm soát viên mở hồ sơ, đối chiếu giấy tờ.
+2. Thiếu hoặc sai: trao đổi với nhân viên để bổ sung (hồ sơ vẫn ở **Đang bổ sung**).
+3. Đủ: bấm **Xác nhận đã đủ**. Hệ thống kiểm tra điều kiện ở mục 4.
+4. Cần sửa sau khi đã xác nhận: **Mở lại**.
+5. Hồ sơ đã hoàn tất, không còn thay đổi: **Chuyển lưu trữ**. Từ đây hồ sơ chỉ để xem và tra cứu.
+6. Mỗi lần đổi trạng thái ghi nhật ký `DOSSIER_STATUS` dạng "Đang bổ sung → Đã đủ".
+
+### 5.7. Tra cứu
+Trang **Tra cứu** tìm trên toàn bộ tài liệu trong phạm vi chi nhánh.
+
+**Từ khóa** được tìm trong: tên, số hiệu, ghi chú, thẻ tài liệu; tên và mã số thuế khách hàng; mã và tên hồ sơ; tên tệp; **nội dung chữ** của phiên bản hiện hành.
+- Mỗi từ gõ vào đều phải xuất hiện (ở bất kỳ trường nào).
+- Không phân biệt hoa thường và **dấu tiếng Việt**: gõ "uy quyen" tìm được "Ủy quyền".
+
+**Bộ lọc:** loại tài liệu, chi nhánh (chỉ quản trị), trạng thái hồ sơ, khoảng ngày ban hành, thẻ, tình trạng hạn (sắp hết hạn trong 30 ngày, đã hết hạn).
+
+**Sắp xếp:** mới cập nhật (mặc định), ngày hết hạn gần nhất, ngày ban hành mới nhất, tên A–Z.
+
+**Kết quả:** mỗi dòng hiện khách hàng, hồ sơ, loại, ngày, trạng thái quét và **đoạn trích** khoảng 80 ký tự quanh từ khóa tìm thấy trong nội dung. Bấm vào để xem trước PDF/ảnh ngay trên trình duyệt, xem lịch sử phiên bản và tải xuống. Mỗi trang tối đa 100 kết quả.
+
+### 5.8. Cảnh báo hết hạn
+- Tài liệu có **ngày hết hạn trong 30 ngày tới** được tính là **sắp hết hạn**; ngày hết hạn đã qua là **đã hết hạn**.
+- Trang Tổng quan hiện số lượng hai nhóm này và danh sách tài liệu sắp hết hạn để nhân viên liên hệ khách hàng bổ sung.
+- Từ trang Tra cứu có thể lọc đúng các nhóm này (cửa sổ ngày tùy chỉnh 1–365 ngày qua API).
+- Hệ thống chỉ cảnh báo trên giao diện, không gửi email hay tin nhắn.
+
+### 5.9. Tổng quan
+Số khách hàng; số hồ sơ theo từng trạng thái; số tài liệu và số tải lên trong tháng; số sắp hết hạn, đã hết hạn; số tệp đang chờ quét; tài liệu theo loại; danh sách sắp hết hạn và tài liệu mới cập nhật. Quản trị thấy thêm bảng số liệu theo chi nhánh. Nhân viên và kiểm soát viên chỉ thấy số của chi nhánh mình.
+
+### 5.10. Quản trị
+- **Người dùng:** tạo, sửa họ tên/email/vai trò/chi nhánh, khóa/mở khóa, đặt lại mật khẩu.
+- **Chi nhánh:** tạo, sửa tên/địa chỉ, ngừng hoạt động.
+- **Loại tài liệu:** thêm, sửa tên/mô tả/cờ có ngày hết hạn/thứ tự hiển thị, ngừng sử dụng.
+- **Chuyển khách hàng** sang chi nhánh khác (kéo theo hồ sơ).
+
+## 6. Nhật ký (audit)
+
+Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồm: thời điểm, người thực hiện, chi nhánh, hành động, đối tượng, chi tiết và địa chỉ IP.
+
+| Nhóm | Hành động được ghi |
+|---|---|
+| Phiên | `LOGIN`, `LOGIN_FAILED`, `LOGOUT`, `PASSWORD_CHANGED` |
+| Khách hàng | `CUSTOMER_CREATED`, `CUSTOMER_UPDATED` |
+| Hồ sơ | `DOSSIER_CREATED`, `DOSSIER_UPDATED`, `DOSSIER_STATUS` |
+| Tài liệu | `DOCUMENT_UPLOADED`, `DOCUMENT_VERSION_ADDED`, `DOCUMENT_UPDATED`, `DOCUMENT_DELETED`, **`DOCUMENT_VIEWED`**, **`DOCUMENT_DOWNLOADED`** |
+| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED` |
+
+Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "ai đã mở giấy tờ của khách hàng X". Kiểm soát viên xem nhật ký chi nhánh mình, quản trị xem toàn bộ; lọc theo người dùng, hành động, đối tượng, chi nhánh (quản trị) và khoảng thời gian (theo giờ Việt Nam).
+
+## 7. Thông báo lỗi nghiệp vụ
+
+| Mã | Khi nào | Thông báo |
+|---|---|---|
+| `DUPLICATE` | Trùng mã số thuế, tên đăng nhập, mã chi nhánh, mã loại | Giá trị này đã tồn tại trong hệ thống |
+| `DOSSIER_LOCKED` | Thêm/sửa/xóa tài liệu khi hồ sơ không ở Đang bổ sung | Chỉ hồ sơ đang bổ sung mới được thêm, sửa hoặc xóa tài liệu |
+| `DOSSIER_ARCHIVED` | Sửa hồ sơ đã lưu trữ | Hồ sơ đã lưu trữ, không thể sửa |
+| `DOSSIER_EMPTY` | Xác nhận đủ hồ sơ chưa có tài liệu | Hồ sơ chưa có tài liệu nào |
+| `DOSSIER_NOT_CLEAN` | Xác nhận đủ khi còn tệp đang quét/nhiễm | Còn tài liệu đang quét virus hoặc bị nhiễm mã độc |
+| `INVALID_TRANSITION` | Chuyển trạng thái sai sơ đồ | Không thể chuyển hồ sơ từ … sang … |
+| `FILE_SCANNING` | Mở tệp đang quét | Tệp đang được quét virus |
+| `FILE_INFECTED` | Mở tệp nhiễm mã độc | Tệp bị phát hiện mã độc nên không thể mở |
+| `RATE_LIMITED` | Đăng nhập sai quá 5 lần | Hãy thử lại sau 15 phút |
+| 403 | Thao tác vượt vai trò | Chỉ kiểm soát viên/quản trị viên được thực hiện |
+| 404 | Dữ liệu ngoài chi nhánh hoặc không tồn tại | Không tìm thấy |
+
+Lỗi trả về dạng RFC 9457 (`application/problem+json`) có `code`, `detail` tiếng Việt và `field` để giao diện đánh dấu đúng ô nhập.
+
+## 8. Dữ liệu demo
+
+Khi chạy với profile `demo`: chi nhánh **B01 Hà Nội** và **B02 TP.HCM**; tài khoản `demo.staff`, `demo.supervisor` (B01), `demo.staff2`, `demo.supervisor2` (B02), `demo.admin`, mật khẩu lấy từ biến `CG_DEMO_PASSWORD` trong `.env`; 3 khách hàng và 2 hồ sơ mẫu.
+
+## 9. Phụ lục kỹ thuật
+
+### Cơ sở dữ liệu
 9 bảng trong `apps/api/src/main/resources/db/migration/V1__document_archive.sql`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`.
 
-## API chính (`/api/v1`)
+### API chính (`/api/v1`)
 
 | Nhóm | Endpoint |
 |---|---|
@@ -63,4 +282,4 @@ Số khách hàng, hồ sơ theo trạng thái, tài liệu (và số tải lên
 | Tài liệu | `POST /dossiers/{id}/documents` (multipart), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content` |
 | Báo cáo | `GET /dashboard`, `GET /audit-logs` |
 
-Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi. Lỗi trả về dạng RFC 9457 (`application/problem+json`) có `code` và `detail` tiếng Việt.
+Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.
