@@ -195,6 +195,13 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
 - Chỉ điền vào ô **còn trống**, không ghi đè thứ người dùng đã nhập. Dưới mỗi tệp ghi rõ những ô nào được điền sẵn; người dùng vẫn phải kiểm tra trước khi bấm tải lên.
 - Đây chỉ là gợi ý theo quy tắc nhận dạng (không dùng AI). Bước đọc trước không lưu tệp, không ghi nhật ký; quyền xem hồ sơ vẫn được kiểm tra. Mã số thuế và tên doanh nghiệp đọc được dùng cho cảnh báo ở mục 5.3b.
 
+#### 5.3b. Cảnh báo khi tải lên
+Cảnh báo hiện màu vàng dưới từng tệp, **chỉ để nhắc, không chặn** việc tải lên:
+- **Lệch mã số thuế**: mã số thuế đọc được khác mã của khách hàng (mã đơn vị phụ thuộc `0101234567-001` vẫn được coi là khớp với `0101234567`).
+- **Lệch tên doanh nghiệp**: khi giấy tờ không có mã số thuế, tên doanh nghiệp đọc được không khớp tên khách hàng (so sánh sau khi bỏ dấu, bỏ các từ như "Công ty", "TNHH", "Cổ phần").
+- **Trùng tệp**: đúng tệp này (cùng mã SHA-256) đã có trong một tài liệu chưa xóa mà người dùng được xem; cảnh báo nêu tên tài liệu và mã hồ sơ. Tệp ở chi nhánh khác không được nhắc tới.
+- **Đã hết hạn**: ngày hết hạn (điền sẵn hoặc tự nhập) đã qua.
+
 ### 5.4. Quét virus
 1. Cứ 5 giây, hệ thống lấy tối đa 20 tệp đang chờ và gửi sang ClamAV.
 2. Kết quả **Sạch**: tệp mở được bình thường. **Nhiễm mã độc**: tệp không bao giờ mở hay tải xuống được, hồ sơ không xác nhận đủ được cho tới khi tài liệu đó được thay bằng phiên bản sạch hoặc xóa.

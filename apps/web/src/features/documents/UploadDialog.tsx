@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, Sparkles, Upload, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, Sparkles, Upload, X, XCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -297,8 +297,31 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   );
 }
 
-/** What was read from the file: progress, then which fields were filled in. */
+/** Warnings for one file: what the server found, plus an expiry date already in the past. */
+export function uploadWarnings(item: Pick<Item, 'check' | 'meta'>, today = new Date().toISOString().slice(0, 10)): string[] {
+  const out = item.check?.warnings.map((w) => w.message) ?? [];
+  if (item.meta.expiresOn && item.meta.expiresOn < today) out.push('Giấy tờ này đã hết hạn theo ngày hết hạn đã nhập.');
+  return out;
+}
+
+/** What was read from the file: progress, which fields were filled in, and anything that looks wrong. */
 function ReadNote({ item }: { item: Item }) {
+  const warnings = uploadWarnings(item);
+  return (
+    <>
+      <FillNote item={item} />
+      {warnings.length > 0 && (
+        <ul className="space-y-0.5 text-xs text-amber-700 dark:text-amber-400" aria-label="Cảnh báo">
+          {warnings.map((w) => (
+            <li key={w} className="flex items-start gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />{w}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function FillNote({ item }: { item: Item }) {
   if (item.reading) return (
     <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400" role="status">
       <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang đọc nội dung tệp để điền sẵn thông tin…

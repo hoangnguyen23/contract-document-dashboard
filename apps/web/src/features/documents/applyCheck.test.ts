@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCheck } from './UploadDialog';
+import { applyCheck, uploadWarnings } from './UploadDialog';
 import { emptyMetadata } from './DocumentFields';
 import type { DocumentType, UploadCheck } from '@/types/archive';
 
@@ -10,7 +10,7 @@ const types = [
 
 const check = (fields: Partial<UploadCheck['fields']>, textStart = 'HỢP ĐỒNG TÍN DỤNG số 12'): UploadCheck => ({
   source: 'PDF', textStart,
-  fields: { documentNumber: null, issuedOn: null, expiresOn: null, taxCode: null, companyName: null, ...fields },
+  fields: { documentNumber: null, issuedOn: null, expiresOn: null, taxCode: null, companyName: null, ...fields }, warnings: [],
 });
 
 describe('applyCheck', () => {
@@ -26,5 +26,14 @@ describe('applyCheck', () => {
       check({ documentNumber: 'B2', issuedOn: '2026-01-01', expiresOn: '2026-02-01' }), types);
     expect(meta).toMatchObject({ typeCode: 'DKKD', documentNumber: 'A1', issuedOn: '2026-05-01', expiresOn: '' });
     expect(filled).toEqual([]);
+  });
+});
+
+describe('uploadWarnings', () => {
+  it('adds an expiry already past to what the server found', () => {
+    const c = { ...check({}), warnings: [{ code: 'DUPLICATE_FILE' as const, message: 'Tệp này đã được lưu.' }] };
+    expect(uploadWarnings({ check: c, meta: { ...emptyMetadata, expiresOn: '2026-01-01' } }, '2026-06-01'))
+      .toEqual(['Tệp này đã được lưu.', 'Giấy tờ này đã hết hạn theo ngày hết hạn đã nhập.']);
+    expect(uploadWarnings({ meta: { ...emptyMetadata, expiresOn: '2026-06-01' } }, '2026-06-01')).toEqual([]);
   });
 });

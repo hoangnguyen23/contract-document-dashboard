@@ -150,6 +150,8 @@ export interface UploadCheck {
     taxCode: string | null;
     companyName: string | null;
   };
+  /** Things that do not fit the dossier; they never block the upload. */
+  warnings: { code: 'TAX_CODE_MISMATCH' | 'COMPANY_MISMATCH' | 'DUPLICATE_FILE'; message: string }[];
 }
 
 export interface SavedSearch {
