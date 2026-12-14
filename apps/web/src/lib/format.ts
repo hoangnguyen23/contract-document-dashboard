@@ -65,6 +65,9 @@ export const auditActionLabels: Record<string, string> = {
   DOSSIER_EXPORTED: 'Tải cả hồ sơ (ZIP)',
   DOCUMENTS_EXPORTED: 'Xuất Excel danh sách tài liệu',
   AUDIT_EXPORTED: 'Xuất Excel nhật ký',
+  TWO_FACTOR_ENABLED: 'Bật xác thực 2 lớp',
+  TWO_FACTOR_DISABLED: 'Tắt xác thực 2 lớp',
+  TWO_FACTOR_RESET: 'Quản trị tắt xác thực 2 lớp',
 };
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });

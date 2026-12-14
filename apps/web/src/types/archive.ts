@@ -29,6 +29,7 @@ export interface AppUser {
   branchName: string | null;
   active: boolean;
   createdAt: string;
+  twoFactorEnabled: boolean;
 }
 
 export interface DocumentType {

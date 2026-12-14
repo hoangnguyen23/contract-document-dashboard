@@ -10,7 +10,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   refreshSession: () => Promise<SessionData>;
-  login: (username: string, password: string) => Promise<SessionData>;
+  login: (username: string, password: string, code?: string) => Promise<SessionData>;
   logout: () => Promise<void>;
 }
 
@@ -54,12 +54,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => setUnauthenticatedHandler(null);
   }, [clearWorkspace, refreshSession]);
 
-  const login = async (username: string, password: string): Promise<SessionData> => {
+  const login = async (username: string, password: string, code?: string): Promise<SessionData> => {
     // If we don't have a session/CSRF token yet, bootstrap it first
     if (!session?.csrfToken) {
       await refreshSession();
     }
-    const data = await authApi.login(username, password);
+    const data = await authApi.login(username, password, code);
     clearWorkspace();
     setSession(data);
     if (data.csrfToken) {

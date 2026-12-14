@@ -23,6 +23,12 @@ function New-Secret {
     return ([Convert]::ToBase64String($bytes) -replace '[+/=]', 'x')
 }
 
+function New-StorageKey {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return [Convert]::ToBase64String($bytes)
+}
+
 # 1. Secrets live in the ignored .env file; missing values are generated once and never printed.
 $envFile = Join-Path $root '.env'
 if (-not (Test-Path $envFile)) { New-Item -ItemType File $envFile | Out-Null }
@@ -37,6 +43,8 @@ $wanted = [ordered]@{
     CG_DEMO_PASSWORD       = $demoPassword
     VITE_DEMO_PASSWORD     = $demoPassword
     SPRING_PROFILES_ACTIVE = 'demo'
+    # Encrypts the archive files on disk. Losing it means losing the files, so it goes into every backup.
+    CG_STORAGE_KEY         = $(if ($values['CG_STORAGE_KEY']) { $values['CG_STORAGE_KEY'] } else { New-StorageKey })
 }
 foreach ($key in $wanted.Keys) {
     if ($values[$key] -ne $wanted[$key]) {

@@ -21,7 +21,11 @@ server:
   port: ${PORT:8081}
 archive:
   storage-root: ${CG_STORAGE_ROOT:../../var/archive-files}
+  # AES-256 key (32 random bytes, Base64) that encrypts every stored file. Back it up: without it the files cannot be read.
+  storage-key: ${CG_STORAGE_KEY:}
   session-hours: 8
+  # Signed-in sessions end after this many minutes without activity.
+  idle-minutes: ${CG_IDLE_MINUTES:30}
   demo-password: ${CG_DEMO_PASSWORD:}
   ocr:
     # Tesseract reads scans and photos on the server; it needs vie.traineddata in this folder.

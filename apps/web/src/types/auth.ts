@@ -11,6 +11,7 @@ export interface User {
   branchCode: string | null;
   branchName: string | null;
   active: boolean;
+  twoFactorEnabled: boolean;
 }
 
 export interface SessionData {
@@ -18,4 +19,5 @@ export interface SessionData {
   csrfToken: string;
   user: User | null;
   expiresAt: string | null;
+  idleMinutes: number;
 }

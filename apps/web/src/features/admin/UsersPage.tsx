@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Pencil, UserPlus } from 'lucide-react';
+import { KeyRound, Pencil, ShieldOff, UserPlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -50,6 +50,12 @@ export default function UsersPage() {
     onSuccess: () => { success('Đã đặt lại mật khẩu', 'Các phiên đăng nhập cũ của người dùng đã bị đóng.'); setResetting(null); setPassword(''); },
     onError,
   });
+  const [resetting2fa, setResetting2fa] = useState<AppUser | null>(null);
+  const reset2fa = useMutation({
+    mutationFn: () => archiveApi.resetTwoFactor(resetting2fa!.id),
+    onSuccess: () => { success('Đã tắt xác thực 2 lớp', 'Người dùng đăng nhập lại bằng mật khẩu và có thể bật lại.'); setResetting2fa(null); void client.invalidateQueries({ queryKey: ['users'] }); },
+    onError,
+  });
   const set = (key: keyof Form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   return (
@@ -67,10 +73,12 @@ export default function UsersPage() {
                     <td className={tdClass} data-label="Người dùng"><span className="font-semibold text-slate-900 dark:text-white">{u.displayName}</span><p className="text-xs text-slate-500 font-mono">{u.username}{u.email ? ` · ${u.email}` : ''}</p></td>
                     <td className={tdClass} data-label="Vai trò"><Badge variant={u.role === 'ADMIN' ? 'indigo' : u.role === 'SUPERVISOR' ? 'sky' : 'slate'}>{roleLabels[u.role]}</Badge></td>
                     <td className={tdClass} data-label="Chi nhánh">{u.branchCode ? `${u.branchCode} · ${u.branchName}` : 'Toàn hệ thống'}</td>
-                    <td className={tdClass} data-label="Trạng thái">{u.active ? <Badge variant="emerald">Hoạt động</Badge> : <Badge variant="rose">Đã khóa</Badge>}</td>
+                    <td className={tdClass} data-label="Trạng thái">{u.active ? <Badge variant="emerald">Hoạt động</Badge> : <Badge variant="rose">Đã khóa</Badge>}
+                      {u.twoFactorEnabled && <Badge variant="indigo" className="ml-1.5">2 lớp</Badge>}</td>
                     <td className={`${tdClass} text-right whitespace-nowrap`} data-label="">
                       <Button size="sm" variant="ghost" onClick={() => openForm(u)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button>
                       <Button size="sm" variant="ghost" onClick={() => { setErrors({}); setPassword(''); setResetting(u); }}><KeyRound className="w-3.5 h-3.5" /> Mật khẩu</Button>
+                      {u.twoFactorEnabled && <Button size="sm" variant="ghost" onClick={() => setResetting2fa(u)}><ShieldOff className="w-3.5 h-3.5" /> Tắt 2 lớp</Button>}
                     </td>
                   </tr>
                 ))}
@@ -100,6 +108,14 @@ export default function UsersPage() {
         </div>
       </Modal>
 
+      <Modal open={resetting2fa !== null} onClose={() => setResetting2fa(null)} title={`Tắt xác thực 2 lớp cho ${resetting2fa?.username ?? ''}`} footer={
+        <>
+          <Button variant="outline" onClick={() => setResetting2fa(null)}>Không</Button>
+          <Button variant="danger" isLoading={reset2fa.isPending} onClick={() => reset2fa.mutate()}>Tắt và đăng xuất người dùng</Button>
+        </>
+      }>
+        <p className="text-sm text-slate-600 dark:text-slate-300">Dùng khi người dùng mất hoặc đổi điện thoại. Các phiên đăng nhập hiện tại của họ sẽ bị đóng; lần đăng nhập sau chỉ cần mật khẩu, rồi họ tự bật lại trong Tài khoản của tôi.</p>
+      </Modal>
       <Modal open={resetting !== null} onClose={() => setResetting(null)} title={`Đặt lại mật khẩu cho ${resetting?.username ?? ''}`} footer={
         <><Button variant="outline" onClick={() => setResetting(null)}>Hủy</Button><Button onClick={() => reset.mutate()} isLoading={reset.isPending}>Đặt lại</Button></>
       }>

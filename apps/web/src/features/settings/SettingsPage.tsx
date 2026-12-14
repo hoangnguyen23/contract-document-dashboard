@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { archiveApi } from '@/lib/archiveApi';
 import { formatDateTime, roleLabels } from '@/lib/format';
+import { TwoFactorCard } from './TwoFactorCard';
 
 export default function SettingsPage() {
   const { user, session } = useAuth();
@@ -41,9 +42,11 @@ export default function SettingsPage() {
             <div><dt className="text-xs text-slate-500">Vai trò</dt><dd>{user ? roleLabels[user.role] : ''}</dd></div>
             <div><dt className="text-xs text-slate-500">Chi nhánh</dt><dd>{user?.branchName ?? 'Toàn hệ thống'}</dd></div>
             <div><dt className="text-xs text-slate-500">Phiên hết hạn lúc</dt><dd>{formatDateTime(session?.expiresAt)}</dd></div>
+            <div><dt className="text-xs text-slate-500">Tự đăng xuất khi không thao tác</dt><dd>{session?.idleMinutes ?? 30} phút</dd></div>
           </dl>
         </CardContent>
       </Card>
+      <TwoFactorCard />
       <Card>
         <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Đổi mật khẩu</h2></CardHeader>
         <CardContent>

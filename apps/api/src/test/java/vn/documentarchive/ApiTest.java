@@ -31,13 +31,18 @@ public abstract class ApiTest {
         POSTGRES.start();
     }
 
+    /** Where the test API stores files, and the key it encrypts them with. */
+    protected static Path STORAGE;
+    protected static final String STORAGE_KEY = java.util.Base64.getEncoder().encodeToString(new byte[32]).replace("AAAA", "AQID");
+
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) throws Exception {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
-        Path storage = Files.createTempDirectory("archive-test");
-        registry.add("archive.storage-root", storage::toString);
+        STORAGE = Files.createTempDirectory("archive-test");
+        registry.add("archive.storage-root", STORAGE::toString);
+        registry.add("archive.storage-key", () -> STORAGE_KEY);
         registry.add("archive.scanner.enabled", () -> "false");
     }
 

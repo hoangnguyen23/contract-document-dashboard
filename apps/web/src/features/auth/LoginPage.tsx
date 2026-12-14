@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useAuth } from '@/context/AuthContext';
-import { Archive, Lock, User, AlertCircle, KeyRound, Info } from 'lucide-react';
+import { Archive, Lock, User, AlertCircle, KeyRound, Info, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -19,6 +19,10 @@ export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Second step for accounts with two-step sign-in: the 6-digit code from the authenticator app.
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState('');
+  const idle = new URLSearchParams(window.location.search).get('reason') === 'idle';
 
   const {
     register,
@@ -37,9 +41,11 @@ export const LoginPage: React.FC = () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      await login(data.username, data.password);
+      await login(data.username, data.password, needCode ? code : undefined);
     } catch (err: unknown) {
       const error = err as { detail?: string; message?: string; code?: string };
+      if (error.code === 'TWO_FACTOR_REQUIRED') { setNeedCode(true); setCode(''); return; }
+      if (error.code === 'INVALID_TWO_FACTOR_CODE') setCode('');
       setErrorMessage(error.detail || error.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.');
     } finally {
       setIsLoading(false);
@@ -59,7 +65,8 @@ export const LoginPage: React.FC = () => {
     try {
       await login(username, demoPassword);
     } catch (err: unknown) {
-      const error = err as { detail?: string; message?: string };
+      const error = err as { detail?: string; message?: string; code?: string };
+      if (error.code === 'TWO_FACTOR_REQUIRED') { setNeedCode(true); setCode(''); return; }
       setErrorMessage(error.detail || error.message || 'Đăng nhập tài khoản demo không thành công.');
     } finally {
       setIsLoading(false);
@@ -89,6 +96,12 @@ export const LoginPage: React.FC = () => {
         <Card className="bg-slate-900/90 border-slate-800 shadow-2xl backdrop-blur">
           <CardContent className="p-8 space-y-6">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              {idle && !errorMessage && (
+                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2.5">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>Bạn đã được đăng xuất vì không thao tác trong một thời gian. Vui lòng đăng nhập lại.</span>
+                </div>
+              )}
               {errorMessage && (
                 <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -113,7 +126,21 @@ export const LoginPage: React.FC = () => {
                 {...register('password')}
               />
 
-              <Button type="submit" className="w-full py-2.5 mt-2" isLoading={isLoading}>
+              {needCode && (
+                <Input
+                  label="Mã xác thực 2 lớp"
+                  placeholder="6 số trong ứng dụng xác thực"
+                  icon={<ShieldCheck className="w-4 h-4" />}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  autoFocus
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                />
+              )}
+
+              <Button type="submit" className="w-full py-2.5 mt-2" isLoading={isLoading} disabled={needCode && code.length !== 6}>
                 Đăng nhập hệ thống
               </Button>
             </form>

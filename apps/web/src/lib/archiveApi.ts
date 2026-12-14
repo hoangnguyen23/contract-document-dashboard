@@ -36,6 +36,7 @@ export const archiveApi = {
     post<AppUser>('/api/v1/users', body),
   updateUser: (id: string, body: { displayName: string; email: string; role: Role; branchId: string | null; active: boolean }) =>
     put<AppUser>(`/api/v1/users/${id}`, body),
+  resetTwoFactor: (id: string) => post<void>(`/api/v1/users/${id}/two-factor/reset`),
   resetPassword: (id: string, password: string) => post<void>(`/api/v1/users/${id}/password`, { password }),
   changeOwnPassword: (currentPassword: string, newPassword: string) =>
     post<void>('/api/v1/session/password', { currentPassword, newPassword }),

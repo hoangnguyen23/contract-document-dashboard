@@ -24,13 +24,13 @@ import vn.documentarchive.common.Text;
 @RequestMapping("/api/v1/users")
 public class UserController {
     public record User(UUID id, String username, String displayName, String email, Role role, UUID branchId,
-                       String branchCode, String branchName, boolean active, Instant createdAt) {}
+                       String branchCode, String branchName, boolean active, Instant createdAt, boolean twoFactorEnabled) {}
     record UserRequest(String username, String displayName, String email, Role role, UUID branchId, Boolean active,
                        String password) {}
     record PasswordRequest(String password) {}
 
     private static final String SELECT = """
-            select u.id, u.username, u.display_name, u.email, u.role, u.branch_id, b.code, b.name, u.active, u.created_at
+            select u.id, u.username, u.display_name, u.email, u.role, u.branch_id, b.code, b.name, u.active, u.created_at, u.totp_secret is not null
             from users u left join branches b on b.id = u.branch_id""";
     private final JdbcClient jdbc;
     private final AuditService audit;
@@ -94,6 +94,17 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    /** For a user who lost their phone: turns two-step sign-in off so they can sign in with the password and set it up again. */
+    @PostMapping("/{id}/two-factor/reset")
+    ResponseEntity<Void> resetTwoFactor(Actor actor, @PathVariable UUID id) {
+        actor.requireAdmin();
+        find(id);
+        jdbc.sql("update users set totp_secret = null, totp_pending_secret = null, totp_last_step = null where id = ?").param(id).update();
+        jdbc.sql("delete from sessions where user_id = ?").param(id).update();
+        audit.record(actor, "TWO_FACTOR_RESET", "USER", id, null);
+        return ResponseEntity.noContent().build();
+    }
+
     private Role role(UserRequest body) {
         if (body.role() == null) throw ApiException.badRequest("role", "Vai trò là bắt buộc.");
         return body.role();
@@ -115,6 +126,6 @@ public class UserController {
     private User map(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         return new User(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
                 Role.valueOf(rs.getString(5)), rs.getObject(6, UUID.class), rs.getString(7), rs.getString(8),
-                rs.getBoolean(9), rs.getTimestamp(10).toInstant());
+                rs.getBoolean(9), rs.getTimestamp(10).toInstant(), rs.getBoolean(11));
     }
 }
