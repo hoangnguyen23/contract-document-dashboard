@@ -9,6 +9,7 @@ import { useDebounced } from '@/hooks/useDebounced';
 import { archiveApi, downloadUrl } from '@/lib/archiveApi';
 import { DownloadLink } from '@/components/ui/DownloadLink';
 import { auditActionLabels, formatDateTime } from '@/lib/format';
+import { IntegrityCard } from './IntegrityCard';
 
 export default function AuditLogsPage() {
   const [params, setParams] = useSearchParams();
@@ -30,6 +31,7 @@ export default function AuditLogsPage() {
     <div className="max-w-7xl mx-auto">
       <PageHeader title="Nhật ký thao tác" description={isAdmin ? 'Toàn bộ thao tác trong hệ thống.' : 'Thao tác của người dùng thuộc chi nhánh bạn.'}
         actions={list.data?.total ? <DownloadLink href={downloadUrl('/api/v1/audit-logs/export.xlsx', { ...filters, page: undefined, size: undefined })}>Xuất Excel</DownloadLink> : undefined} />
+      {isAdmin && <IntegrityCard />}
       <Card>
         <div className="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 border-b border-slate-100 dark:border-slate-800">
           <Select label="Thao tác" value={get('action')} onChange={(e) => set('action', e.target.value)}>

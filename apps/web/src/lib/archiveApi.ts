@@ -1,6 +1,6 @@
 import { apiClient } from './api';
 import type {
-  AppUser, AuditEntry, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
+  AppUser, AuditEntry, AuditVerification, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierStatus, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
@@ -95,4 +95,5 @@ export const archiveApi = {
 
   auditLogs: (params: { action?: string; username?: string; targetType?: string; targetId?: string; from?: string; to?: string; branchId?: string; page?: number; size?: number }) =>
     get<Page<AuditEntry>>('/api/v1/audit-logs', params),
+  verifyAudit: (anchor?: { anchorNo: number; anchorHash: string }) => get<AuditVerification>('/api/v1/audit-logs/verify', anchor),
 };

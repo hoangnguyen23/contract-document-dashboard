@@ -38,6 +38,7 @@ Mỗi nhân viên và kiểm soát viên bắt buộc thuộc đúng một chi n
 | Xuất Excel danh sách tra cứu, tải cả hồ sơ (ZIP) | ✓ | ✓ | ✓ |
 | Xuất Excel nhật ký | | ✓ (chi nhánh) | ✓ (toàn bộ) |
 | Xem nhật ký | | ✓ (chi nhánh) | ✓ (toàn bộ) |
+| Kiểm tra toàn vẹn nhật ký | | | ✓ |
 | Quản lý người dùng, chi nhánh, loại tài liệu | | | ✓ |
 | Đổi mật khẩu, bật/tắt xác thực 2 lớp của chính mình | ✓ | ✓ | ✓ |
 | Tắt xác thực 2 lớp cho người mất điện thoại | | | ✓ |
@@ -278,9 +279,15 @@ Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồ
 | Khách hàng | `CUSTOMER_CREATED`, `CUSTOMER_UPDATED` |
 | Hồ sơ | `DOSSIER_CREATED`, `DOSSIER_UPDATED`, `DOSSIER_STATUS`, `DOSSIER_EXPORTED` |
 | Tài liệu | `DOCUMENT_UPLOADED`, `DOCUMENT_VERSION_ADDED`, `DOCUMENT_UPDATED`, `DOCUMENT_DELETED`, **`DOCUMENT_VIEWED`**, **`DOCUMENT_DOWNLOADED`**, `DOCUMENTS_EXPORTED` |
-| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED` |
+| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED`, `AUDIT_VERIFIED` |
 
 Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "ai đã mở giấy tờ của khách hàng X". Kiểm soát viên xem nhật ký chi nhánh mình, quản trị xem toàn bộ; lọc theo người dùng, hành động, đối tượng, chi nhánh (quản trị) và khoảng thời gian (theo giờ Việt Nam); xuất Excel theo bộ lọc (tối đa 10.000 dòng).
+
+### Chống sửa nhật ký
+- Mỗi dòng có **số thứ tự liên tục** và **mã băm SHA-256** tính từ nội dung của nó cộng mã băm của dòng trước, tạo thành một chuỗi. Cơ sở dữ liệu tự tính khi ghi, và **từ chối mọi lệnh sửa, xóa** trên bảng nhật ký.
+- Quản trị bấm **Kiểm tra toàn vẹn** ở trang Nhật ký: hệ thống tính lại toàn bộ chuỗi và báo **toàn vẹn**, hoặc chỉ ra **dòng đầu tiên bị sai** và lý do (nội dung bị sửa, thiếu dòng ngay trước, liên kết không khớp). Cách này phát hiện cả trường hợp ai đó có quyền quản trị cơ sở dữ liệu tắt lớp bảo vệ để sửa.
+- Xóa các dòng **mới nhất** không làm gãy chuỗi, nên mỗi lần kiểm tra đạt, trình duyệt ghi nhớ số và mã băm của dòng cuối (**mốc**) và gửi lại ở lần sau; nếu dòng mốc không còn như cũ, kết quả báo bị can thiệp. Có thể chép mã băm dòng cuối ra giấy hoặc biên bản để đối chiếu độc lập.
+- Mỗi lần kiểm tra được ghi `AUDIT_VERIFIED`. Nhật ký có sẵn trước phiên bản này được nối chuỗi theo thứ tự ghi khi nâng cấp.
 
 ## 7. Thông báo lỗi nghiệp vụ
 
@@ -309,7 +316,7 @@ Khi chạy với profile `demo`: chi nhánh **B01 Hà Nội** và **B02 TP.HCM**
 ## 9. Phụ lục kỹ thuật
 
 ### Cơ sở dữ liệu
-10 bảng, tạo bởi các tệp `V1`–`V5` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên cột `documents.search_text` do trigger cập nhật.
+10 bảng, tạo bởi các tệp `V1`–`V7` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên cột `documents.search_text` do trigger cập nhật.
 
 ### Lưu trữ tệp
 Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM bằng `CG_STORAGE_KEY` (gắn với mã phiên bản, nên chép tệp sang tên khác sẽ không mở được). Tệp lưu trước khi có khóa vẫn đọc được và được mã hóa dần khi khởi động. **Mất khóa là mất tệp**: khóa phải được sao lưu riêng.
@@ -326,6 +333,6 @@ Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM
 | Khách hàng | `GET/POST /customers`, `GET/PUT /customers/{id}` |
 | Hồ sơ | `GET/POST /dossiers`, `GET/PUT /dossiers/{id}`, `POST /dossiers/{id}/status`, `GET /dossiers/{id}/export.zip` |
 | Tài liệu | `POST /dossiers/{id}/documents` (multipart), `POST /dossiers/{id}/documents/check` (đọc trước để điền sẵn), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content`, `GET /documents/{id}/versions/{n}/text`, `GET /documents/export.xlsx`, `GET /documents/recent`, `GET/POST /saved-searches`, `DELETE /saved-searches/{id}` |
-| Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx` |
+| Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx`, `GET /audit-logs/verify` |
 
 Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.

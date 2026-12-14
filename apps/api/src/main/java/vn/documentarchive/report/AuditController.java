@@ -58,6 +58,50 @@ public class AuditController {
 
     private static final int EXPORT_LIMIT = 10_000;
 
+    /** Where the chain first breaks: the entry whose content or link no longer matches. */
+    public record Break(long chainNo, long id, Instant at, String action, String reason) {}
+    public record Verification(boolean intact, long entries, Long lastChainNo, String lastHash, Break firstBreak, Boolean anchorMatches,
+                               Instant checkedAt) {}
+
+    /**
+     * Recomputes every entry's hash and checks that each one points at the one before. A changed entry, a deleted one
+     * or a reordering shows up as the first break. Removing the newest entries leaves a shorter valid chain, so the
+     * result also gives the last entry number and hash, and checks an earlier one (the anchor) when it is passed back.
+     */
+    @GetMapping("/verify")
+    Verification verify(Actor actor, @RequestParam(required = false) Long anchorNo, @RequestParam(required = false) String anchorHash) {
+        actor.requireAdmin();
+        var stats = jdbc.sql("select count(*), max(chain_no) from audit_logs")
+                .query((rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}).single();
+        Break broken = jdbc.sql("""
+                select chain_no, id, at, action,
+                  case when chain_no <> coalesce(before_no, 0) + 1 then 'MISSING'
+                       when hash <> expected then 'CHANGED'
+                       else 'LINK' end
+                from (select a.*, lag(chain_no) over w as before_no, lag(hash) over w as before_hash, audit_entry_hash(a) as expected
+                      from audit_logs a window w as (order by chain_no)) a
+                where chain_no <> coalesce(before_no, 0) + 1 or hash <> expected
+                   or prev_hash is distinct from before_hash
+                order by chain_no limit 1""")
+                .query((rs, n) -> new Break(rs.getLong(1), rs.getLong(2), rs.getTimestamp(3).toInstant(), rs.getString(4),
+                        switch (rs.getString(5)) {
+                            case "MISSING" -> "Thiếu dòng nhật ký ngay trước dòng này (đã bị xóa).";
+                            case "CHANGED" -> "Nội dung dòng này đã bị sửa sau khi ghi.";
+                            default -> "Liên kết tới dòng trước không khớp (dòng trước đã bị sửa hoặc thay thế).";
+                        }))
+                .optional().orElse(null);
+        String lastHash = stats[0] == 0 ? null : jdbc.sql("select hash from audit_logs where chain_no = ?").param(stats[1])
+                .query(String.class).single();
+        Boolean anchorMatches = anchorNo == null || anchorHash == null ? null : jdbc.sql("select hash from audit_logs where chain_no = ?")
+                .param(anchorNo).query(String.class).optional().map(h -> h.equals(anchorHash.strip().toLowerCase())).orElse(false);
+        boolean intact = broken == null && !Boolean.FALSE.equals(anchorMatches);
+        var result = new Verification(intact, stats[0], stats[0] == 0 ? null : stats[1], lastHash, broken, anchorMatches, Instant.now());
+        audit.record(actor, "AUDIT_VERIFIED", "AUDIT", null, intact
+                ? "Toàn vẹn: " + stats[0] + " dòng, dòng cuối số " + stats[1]
+                : broken != null ? "Phát hiện sai lệch từ dòng số " + broken.chainNo() : "Mốc kiểm tra lần trước (dòng số " + anchorNo + ") không còn khớp");
+        return result;
+    }
+
     private PageResult<Entry> query(Actor actor, AuditFilter f, int p, int s) {
         String action = f.action(), username = f.username(), targetType = f.targetType(), targetId = f.targetId(),
                 from = f.from(), to = f.to();

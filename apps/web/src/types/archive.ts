@@ -211,6 +211,17 @@ export interface Dashboard {
   byBranch: { branchId: string; branchCode: string; branchName: string; customers: number; dossiers: number; documents: number }[];
 }
 
+export interface AuditVerification {
+  intact: boolean;
+  entries: number;
+  lastChainNo: number | null;
+  lastHash: string | null;
+  firstBreak: { chainNo: number; id: number; at: string; action: string; reason: string } | null;
+  /** Whether the entry noted at the previous check still has the same hash; null when none was passed. */
+  anchorMatches: boolean | null;
+  checkedAt: string;
+}
+
 export interface AuditEntry {
   id: number;
   at: string;
