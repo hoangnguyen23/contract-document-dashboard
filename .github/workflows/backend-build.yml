@@ -1,9 +1,9 @@
-name: Build
+name: Build and test
 
 on:
   pull_request:
   push:
-    branches: [dev, main]
+    branches: [dev, main, feature/document-archive]
   workflow_dispatch:
 
 permissions:
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   api:
+    name: API build and integration tests
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -18,18 +19,87 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Package API
+          cache: maven
+      # The integration tests start their own PostgreSQL container through Testcontainers.
+      - name: Test and package API
         working-directory: apps/api
-        run: ./mvnw -B -DskipTests package
+        run: ./mvnw -B verify
+
   web:
+    name: Web lint, unit tests and build
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Build web
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        working-directory: apps/web
+        run: npm ci
+      - name: Lint
+        working-directory: apps/web
+        run: npm run lint
+      - name: Unit tests
+        working-directory: apps/web
+        run: npm test
+      - name: Type check and build
+        working-directory: apps/web
+        run: npm run build
+
+  e2e:
+    name: End-to-end (API smoke test and browser)
+    runs-on: ubuntu-24.04
+    needs: [api, web]
+    env:
+      SPRING_PROFILES_ACTIVE: demo
+      CG_SCANNER_ENABLED: 'false'
+      CG_DATABASE_PASSWORD: ci-only-database-password
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Generate a throwaway demo password
+        run: echo "CG_DEMO_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait postgres
+      - name: Build and start API
+        working-directory: apps/api
+        run: |
+          ./mvnw -B -q -DskipTests package
+          nohup java -jar target/document-archive-api-*.jar > ../../api.log 2>&1 &
+          for i in $(seq 1 60); do grep -q 'Started DocumentArchiveApplication' ../../api.log && exit 0; sleep 2; done
+          cat ../../api.log; exit 1
+      - name: API smoke test
+        working-directory: apps/web
+        run: node scripts/smoke-test.mjs
+      - name: Start web app
         working-directory: apps/web
         run: |
           npm ci
-          npm run build
+          nohup npx vite > ../../web.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173/ > /dev/null && exit 0; sleep 1; done
+          cat ../../web.log; exit 1
+      - name: Browser tests
+        working-directory: apps/web
+        env:
+          E2E_CHANNEL: chrome
+        run: npx playwright test
+      - name: Keep logs and report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            api.log
+            web.log
+            apps/web/playwright-report/

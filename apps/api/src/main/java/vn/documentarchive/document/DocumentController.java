@@ -346,7 +346,8 @@ public class DocumentController {
     static List<String> searchWords(String q) {
         if (q == null || q.isBlank()) return List.of();
         var words = new LinkedHashSet<String>();
-        for (String word : fold(q.strip()).split("[\\s,;]+")) {
+        // Punctuation separates words, so "15/2026/HĐ" or "0101234567-001" match by their parts.
+        for (String word : fold(q.strip()).split("[^\\p{L}\\p{N}]+")) {
             if (!word.isEmpty()) words.add(word);
             if (words.size() == 8) break;
         }

@@ -24,10 +24,19 @@
     <!-- Extracts the text layer of uploaded PDFs so their content can be searched. -->
     <dependency><groupId>org.apache.pdfbox</groupId><artifactId>pdfbox</artifactId><version>3.0.6</version></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <!-- Integration tests run against a throwaway PostgreSQL in Docker, the same engine as production. -->
+    <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-junit-jupiter</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-postgresql</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
     <plugins>
       <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <!-- Same reason as DocumentArchiveApplication.useUtc(): PostgreSQL 18 rejects some legacy zone names. -->
+        <configuration><argLine>-Duser.timezone=UTC</argLine></configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

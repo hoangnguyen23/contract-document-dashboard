@@ -14,5 +14,5 @@ export function fold(value: string): string {
 
 /** The distinct words of a search query, folded. */
 export function queryWords(query: string | undefined | null): string[] {
-  return [...new Set(fold(query ?? '').split(/[\s,;]+/).filter(Boolean))];
+  return [...new Set(fold(query ?? '').split(/[^\p{L}\p{N}]+/u).filter(Boolean))];
 }
