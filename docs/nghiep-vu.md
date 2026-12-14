@@ -183,6 +183,7 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
 ### 5.3. Lập hồ sơ và tải giấy tờ lên
 1. Trong trang khách hàng, chọn **Tạo hồ sơ**, nhập tên hồ sơ. Hệ thống sinh mã hồ sơ, trạng thái **Đang bổ sung**.
 2. Trong hồ sơ, chọn **Tải tài liệu lên**, kéo thả hoặc chọn **tối đa 20 tệp một lần**. Hệ thống gợi ý tên theo tên tệp, rồi **đọc nội dung tệp để điền sẵn** (mục 5.3a); với từng tệp, người dùng kiểm tra và điền: loại, tên, số hiệu, ngày ban hành, ngày hết hạn; thẻ áp dụng cho cả lượt. Tệp được gửi lần lượt; tệp lỗi ở lại trong danh sách để sửa và gửi lại, tệp đã lên xong không bị gửi trùng.
+   - **Chụp bằng camera:** nút **Chụp giấy tờ bằng camera và ghép thành PDF** mở camera sau của điện thoại (trên máy tính là hộp chọn ảnh). Chụp lần lượt từng trang (tối đa 30), có thể đổi thứ tự, xoay, bỏ trang; tùy chọn **Làm rõ chữ** chuyển ảnh sang đen trắng, giấy thành trắng và chữ thành đen. Bấm **Ghép thành PDF**: trình duyệt ghép các trang thành **một tệp PDF** (mỗi trang vừa khổ A4, ảnh thu về khoảng 200 dpi) và đưa vào danh sách tải lên như một tệp bình thường; tệp vượt 10 MB sẽ bị báo để bớt trang. Ảnh không rời khỏi máy trước khi ghép; sau đó tệp PDF đi qua đủ các bước kiểm tra, quét virus và đọc chữ như mọi tệp khác.
 3. Kiểm tra tệp:
    - Chỉ nhận **PDF, JPEG, PNG**, tối đa **10 MB**. Loại tệp được xác định qua nội dung thật (chữ ký đầu tệp), không tin phần mở rộng. Tệp rỗng, PDF hỏng hoặc có mật khẩu bị từ chối.
 4. Trích chữ để tìm kiếm:

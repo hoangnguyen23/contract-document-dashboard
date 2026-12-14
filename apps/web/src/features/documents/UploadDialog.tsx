@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Loader2, Sparkles, Upload, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Camera, CheckCircle2, Loader2, Sparkles, Upload, X, XCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -11,6 +11,7 @@ import { formatSize } from '@/lib/format';
 import type { DocumentMetadata, DocumentType, UploadCheck } from '@/types/archive';
 import { DocumentFields, emptyMetadata, normalizeMetadata, useDocumentTypes } from './DocumentFields';
 import { suggestType, titleFromFile } from './suggestType';
+import { CapturePanel } from './CapturePanel';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -109,6 +110,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   const [sharedTags, setSharedTags] = useState('');
   const [busy, setBusy] = useState(false);
   const [limitError, setLimitError] = useState<string>();
+  const [capturing, setCapturing] = useState(false);
   const nextKey = useRef(1);
   const cancelled = useRef(false);
   const toRead = useRef<Item[]>([]);
@@ -170,6 +172,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
     if (busy) cancelled.current = true;
     setItems([]);
     toRead.current = [];
+    setCapturing(false);
     setSharedTags('');
     setLimitError(undefined);
     onClose();
@@ -246,6 +249,15 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
             <span className="block text-xs mt-1">Hệ thống đọc nội dung tệp để điền sẵn loại, số hiệu và các ngày; hãy kiểm tra lại trước khi tải lên.</span>
           </span>
         } />
+
+        {capturing ? (
+          <CapturePanel disabled={busy} onCancel={() => setCapturing(false)} onDone={(file) => { setCapturing(false); addFiles([file]); }} />
+        ) : (
+          <button type="button" onClick={() => setCapturing(true)} disabled={busy}
+            className="w-full flex items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30">
+            <Camera className="w-4 h-4" /> Chụp giấy tờ bằng camera và ghép thành PDF
+          </button>
+        )}
 
         {single && (
           <div className="space-y-3">
