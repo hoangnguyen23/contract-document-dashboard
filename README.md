@@ -6,7 +6,7 @@ Nghiệp vụ chi tiết: [docs/nghiep-vu.md](docs/nghiep-vu.md).
 
 ## Công nghệ
 
-- **Backend** `apps/api`: Java 25, Spring Boot 4.1 (Web MVC, JDBC, Flyway), PostgreSQL 18 (`pg_trgm`, `unaccent` cho tìm kiếm không dấu, chịu lỗi gõ), PDFBox để đọc chữ trong PDF, Tesseract (Tess4J) để đọc chữ tiếng Việt trên ảnh và bản scan, ClamAV để quét virus, fastexcel để xuất Excel. Tệp lưu trữ được mã hóa AES-256-GCM.
+- **Backend** `apps/api`: Java 25, Spring Boot 4.1 (Web MVC, JDBC, Flyway), PostgreSQL 18 (`pg_trgm`, `unaccent` cho tìm kiếm không dấu, chịu lỗi gõ), PDFBox để đọc chữ trong PDF, Tesseract (Tess4J) để đọc chữ tiếng Việt trên ảnh và bản scan, ClamAV để quét virus, fastexcel để xuất Excel, Bouncy Castle để kiểm tra chữ ký số trong PDF. Nhật ký thao tác được nối chuỗi băm SHA-256 để phát hiện sửa, xóa. Tệp lưu trữ được mã hóa AES-256-GCM.
 - **Frontend** `apps/web`: React 19, Vite 8, TypeScript, Tailwind CSS, TanStack Query, pdf.js để xem PDF và tô sáng từ khóa.
 - **Hạ tầng** `compose.yml`: PostgreSQL và ClamAV chạy bằng Docker; cả ứng dụng cũng chạy được bằng Docker (profile `app`).
 

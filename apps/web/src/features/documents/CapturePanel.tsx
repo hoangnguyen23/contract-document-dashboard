@@ -62,7 +62,8 @@ export function CapturePanel({ onDone, onCancel, disabled }: { onDone: (file: Fi
         setError(`Tệp ghép được ${formatSize(pdf.length)}, vượt quá 10 MB. Hãy bớt trang hoặc chia thành nhiều tài liệu.`);
         return;
       }
-      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+      // Digits only, e.g. 202612141138 (also avoids a bracket pattern that Tailwind would read as a class).
+      const stamp = new Date().toISOString().slice(0, 16).replace(/\D/g, '');
       onDone(new File([pdf], `chup-${stamp}.pdf`, { type: 'application/pdf' }));
       shots.forEach((s) => URL.revokeObjectURL(s.preview));
       setShots([]);
