@@ -6,9 +6,9 @@ Nghiệp vụ chi tiết: [docs/nghiep-vu.md](docs/nghiep-vu.md).
 
 ## Công nghệ
 
-- **Backend** `apps/api`: Java 25, Spring Boot 4.1 (Web MVC, JDBC, Flyway), PostgreSQL 18, PDFBox để đọc chữ trong PDF, ClamAV để quét virus.
-- **Frontend** `apps/web`: React 19, Vite 8, TypeScript, Tailwind CSS, TanStack Query, tesseract.js để nhận dạng chữ tiếng Việt trên ảnh và bản scan ngay trong trình duyệt.
-- **Hạ tầng** `compose.yml`: PostgreSQL và ClamAV chạy bằng Docker.
+- **Backend** `apps/api`: Java 25, Spring Boot 4.1 (Web MVC, JDBC, Flyway), PostgreSQL 18 (`pg_trgm`, `unaccent` cho tìm kiếm không dấu, chịu lỗi gõ), PDFBox để đọc chữ trong PDF, Tesseract (Tess4J) để đọc chữ tiếng Việt trên ảnh và bản scan, ClamAV để quét virus, fastexcel để xuất Excel. Tệp lưu trữ được mã hóa AES-256-GCM.
+- **Frontend** `apps/web`: React 19, Vite 8, TypeScript, Tailwind CSS, TanStack Query, pdf.js để xem PDF và tô sáng từ khóa.
+- **Hạ tầng** `compose.yml`: PostgreSQL và ClamAV chạy bằng Docker; cả ứng dụng cũng chạy được bằng Docker (profile `app`).
 
 ## Chạy demo trên Windows
 
@@ -18,7 +18,7 @@ Cần Docker Desktop đang chạy, JDK 25 và Node.js 24.
 .\scripts\start-demo.ps1 -JavaHome 'C:\Program Files\Java\jdk-25'
 ```
 
-Script tự tạo mật khẩu trong `.env` (không đưa lên Git), bật PostgreSQL và ClamAV, build và chạy API ở `http://127.0.0.1:8081`, rồi chạy giao diện ở `http://127.0.0.1:5173`. Đăng nhập bằng một trong các tài khoản demo, mật khẩu là giá trị `CG_DEMO_PASSWORD` trong `.env`:
+Script tự tạo mật khẩu và khóa mã hóa tệp `CG_STORAGE_KEY` trong `.env` (không đưa lên Git), tải mô hình OCR tiếng Việt (7,4 MB, kiểm tra SHA-256) vào `var/tessdata`, bật PostgreSQL và ClamAV, build và chạy API ở `http://127.0.0.1:8081`, rồi chạy giao diện ở `http://127.0.0.1:5173`. Đăng nhập bằng một trong các tài khoản demo, mật khẩu là giá trị `CG_DEMO_PASSWORD` trong `.env`:
 
 | Tài khoản | Vai trò | Chi nhánh |
 |---|---|---|
@@ -34,9 +34,37 @@ Thêm `-NoScanner` nếu không muốn chờ ClamAV tải chữ ký virus lần 
 .\scripts\stop-demo.ps1 -StopServices
 ```
 
+## Chạy cả ứng dụng bằng Docker
+
+Không cần cài Java hay Node.js. Đặt trong `.env` ít nhất `CG_DATABASE_PASSWORD`, `CG_STORAGE_KEY` (32 byte ngẫu nhiên dạng Base64; `start-demo.ps1` tạo sẵn) và `CG_ADMIN_PASSWORD` (mật khẩu cho tài khoản `admin` đầu tiên), rồi:
+
+```powershell
+docker compose --profile app up -d --build
+```
+
+Mở `http://127.0.0.1:8080` (đổi bằng `CG_WEB_PORT`) và đăng nhập `admin`. Đổi mật khẩu, bật xác thực 2 lớp, rồi tạo chi nhánh và người dùng. Muốn có dữ liệu demo thay vì tài khoản `admin`: đặt `CG_DOCKER_PROFILE=demo`, `CG_DEMO_PASSWORD` và để trống `CG_ADMIN_PASSWORD`. Ảnh API đã có Tesseract và mô hình tiếng Việt; tệp lưu trong volume `archive_files`.
+
+## Sao lưu và khôi phục
+
+```powershell
+.\scripts\backup.ps1              # demo trên máy này
+.\scripts\backup.ps1 -Docker -Keep 14   # bản chạy bằng Docker, giữ 14 bản mới nhất
+.\scripts\restore.ps1 -From var\backups\20261214-093000 [-Docker]
+```
+
+Mỗi bản sao lưu là một thư mục gồm `database.dump` (pg_dump), `archive-files` (tệp đã mã hóa) và `manifest.json`. **Khóa `CG_STORAGE_KEY` không nằm trong bản sao lưu** (trừ khi thêm `-IncludeKey`): hãy cất khóa ở nơi riêng, vì thiếu khóa thì không mở được tệp. Khôi phục kiểm tra checksum và khóa trước, hỏi xác nhận, rồi mới thay dữ liệu; bản demo giữ lại thư mục tệp cũ bên cạnh.
+
 ## Kiểm thử
 
-Khi API đang chạy với dữ liệu demo, chạy kiểm thử end-to-end qua API (tạo khách hàng, hồ sơ, tải tài liệu, tra cứu, phân quyền, nhật ký):
+Tự động (cũng chạy trên GitHub Actions ở mỗi lần push):
+
+```powershell
+cd apps/api; .\mvnw verify          # 40+ kiểm thử API, PostgreSQL thật qua Testcontainers (cần Docker)
+cd apps/web; npm test              # kiểm thử đơn vị giao diện
+cd apps/web; npm run test:e2e      # kiểm thử trên trình duyệt, cần demo đang chạy và CG_DEMO_PASSWORD
+```
+
+Kiểm thử nhanh qua API khi demo đang chạy (tạo khách hàng, hồ sơ, tải tài liệu, tra cứu, phân quyền, nhật ký):
 
 ```powershell
 $env:CG_DEMO_PASSWORD = '<mật khẩu demo>'; node apps/web/scripts/smoke-test.mjs

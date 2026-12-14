@@ -35,9 +35,13 @@ Mỗi nhân viên và kiểm soát viên bắt buộc thuộc đúng một chi n
 | Tải lên, sửa thông tin, thêm phiên bản, xóa tài liệu | ✓ | ✓ | ✓ |
 | Xác nhận hồ sơ **Đã đủ**, **Mở lại**, chuyển **Lưu trữ** | | ✓ | ✓ |
 | Tra cứu, xem, tải xuống tài liệu | ✓ | ✓ | ✓ |
+| Xuất Excel danh sách tra cứu, tải cả hồ sơ (ZIP) | ✓ | ✓ | ✓ |
+| Xuất Excel nhật ký | | ✓ (chi nhánh) | ✓ (toàn bộ) |
 | Xem nhật ký | | ✓ (chi nhánh) | ✓ (toàn bộ) |
 | Quản lý người dùng, chi nhánh, loại tài liệu | | | ✓ |
-| Đổi mật khẩu của chính mình | ✓ | ✓ | ✓ |
+| Đổi mật khẩu, bật/tắt xác thực 2 lớp của chính mình | ✓ | ✓ | ✓ |
+| Tắt xác thực 2 lớp cho người mất điện thoại | | | ✓ |
+| Lưu bộ lọc tra cứu của riêng mình | ✓ | ✓ | ✓ |
 
 **Quy tắc phạm vi chi nhánh:** khi nhân viên hoặc kiểm soát viên truy cập dữ liệu của chi nhánh khác (kể cả đoán đúng đường dẫn), máy chủ trả về "Không tìm thấy" thay vì "Không có quyền", để không lộ việc dữ liệu đó tồn tại. Thao tác vượt vai trò trong chi nhánh của mình thì trả về "Không có quyền" (403).
 
@@ -61,6 +65,7 @@ Mỗi nhân viên và kiểm soát viên bắt buộc thuộc đúng một chi n
 | Chi nhánh | ✓ trừ quản trị | Phải đang hoạt động |
 | Mật khẩu | ✓ | 8–128 ký tự, lưu dạng băm PBKDF2 |
 | Hoạt động | | Tài khoản bị khóa không đăng nhập được, phiên đang mở bị đăng xuất ngay ở lần gọi kế tiếp |
+| Xác thực 2 lớp | | Tùy chọn, người dùng tự bật bằng ứng dụng xác thực (TOTP); quản trị chỉ tắt được, không bật hộ |
 
 Quản trị viên không thể tự khóa hoặc tự hạ quyền tài khoản của mình.
 
@@ -124,7 +129,8 @@ Tài liệu là một giấy tờ trong hồ sơ. Mỗi lần tải tệp lên l
 | Tên tệp gốc, loại tệp, dung lượng | |
 | SHA-256 | Dùng đối chiếu tệp không bị thay đổi |
 | Kết quả quét virus | Đang quét / Sạch / Nhiễm mã độc / Bỏ qua (khi tắt máy quét) |
-| Nội dung chữ | Tối đa 200.000 ký tự, dùng cho tìm kiếm |
+| Đọc chữ (OCR) | Không cần / Đang đọc chữ / Đã đọc / Không đọc được, cho ảnh và PDF scan |
+| Nội dung chữ | Tối đa 200.000 ký tự, dùng cho tìm kiếm, tô sáng và so sánh phiên bản |
 | Người tải, thời điểm tải | |
 
 ## 4. Vòng đời hồ sơ
@@ -162,9 +168,11 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
 1. Người dùng nhập tên đăng nhập và mật khẩu.
 2. Sai thông tin, hoặc tài khoản bị khóa: báo chung "Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa" và ghi nhật ký `LOGIN_FAILED`.
 3. Sai **5 lần trong 15 phút** (theo cặp tên đăng nhập và địa chỉ IP): tạm chặn 15 phút.
-4. Đúng: tạo phiên mới (đổi mã phiên để chống chiếm phiên), ghi nhật ký `LOGIN`. Phiên hết hạn sau **8 giờ**.
-5. Mọi thao tác ghi phải kèm mã chống giả mạo yêu cầu (CSRF), trình duyệt tự gửi.
-6. Người dùng tự đổi mật khẩu ở trang Cài đặt (phải nhập đúng mật khẩu hiện tại). Quản trị có thể đặt lại mật khẩu cho người khác.
+4. Tài khoản đã bật **xác thực 2 lớp**: sau mật khẩu đúng, hệ thống hỏi thêm mã 6 số trong ứng dụng xác thực (Google Authenticator, Microsoft Authenticator…). Mã sai được tính như một lần đăng nhập sai và ghi `LOGIN_FAILED`; mỗi mã chỉ dùng được một lần.
+5. Đúng: tạo phiên mới (đổi mã phiên để chống chiếm phiên), ghi nhật ký `LOGIN`. Phiên hết hạn sau **8 giờ**, và kết thúc sớm hơn nếu **30 phút không thao tác** (cấu hình `CG_IDLE_MINUTES`). Trước khi tự đăng xuất 1 phút, trình duyệt hỏi "Bạn vẫn đang làm việc chứ?"; làm việc ở tab nào cũng giữ phiên cho mọi tab.
+6. Mọi thao tác ghi phải kèm mã chống giả mạo yêu cầu (CSRF), trình duyệt tự gửi.
+7. Người dùng tự đổi mật khẩu ở trang **Tài khoản của tôi** (phải nhập đúng mật khẩu hiện tại). Quản trị có thể đặt lại mật khẩu cho người khác.
+8. Bật xác thực 2 lớp ở **Tài khoản của tôi**: quét mã QR bằng ứng dụng, nhập một mã để xác nhận (`TWO_FACTOR_ENABLED`). Tắt phải nhập mật khẩu (`TWO_FACTOR_DISABLED`). Người mất điện thoại nhờ quản trị tắt giúp ở trang Người dùng (`TWO_FACTOR_RESET`); các phiên đang mở của họ bị đóng.
 
 ### 5.2. Tiếp nhận khách hàng mới
 1. Nhân viên vào **Khách hàng → Thêm khách hàng**, nhập tên và mã số thuế (bắt buộc) cùng thông tin liên hệ.
@@ -173,13 +181,13 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
 
 ### 5.3. Lập hồ sơ và tải giấy tờ lên
 1. Trong trang khách hàng, chọn **Tạo hồ sơ**, nhập tên hồ sơ. Hệ thống sinh mã hồ sơ, trạng thái **Đang bổ sung**.
-2. Trong hồ sơ, chọn **Tải tài liệu lên**, chọn tệp và điền: loại, tên, số hiệu, ngày ban hành, ngày hết hạn, thẻ, ghi chú.
+2. Trong hồ sơ, chọn **Tải tài liệu lên**, kéo thả hoặc chọn **tối đa 20 tệp một lần**. Hệ thống gợi ý loại và tên theo tên tệp; với từng tệp, người dùng kiểm tra và điền: loại, tên, số hiệu, ngày ban hành, ngày hết hạn; thẻ áp dụng cho cả lượt. Tệp được gửi lần lượt; tệp lỗi ở lại trong danh sách để sửa và gửi lại, tệp đã lên xong không bị gửi trùng.
 3. Kiểm tra tệp:
    - Chỉ nhận **PDF, JPEG, PNG**, tối đa **10 MB**. Loại tệp được xác định qua nội dung thật (chữ ký đầu tệp), không tin phần mở rộng. Tệp rỗng, PDF hỏng hoặc có mật khẩu bị từ chối.
 4. Trích chữ để tìm kiếm:
-   - PDF có lớp chữ: máy chủ tự đọc.
-   - Ảnh hoặc PDF scan: trình duyệt nhận dạng chữ tiếng Việt (OCR) trước khi gửi; người dùng thấy tiến độ và có thể bỏ qua.
-5. Tệp được lưu ngoài cơ sở dữ liệu, kèm mã SHA-256, trạng thái **Đang quét virus**.
+   - PDF có lớp chữ: máy chủ đọc ngay.
+   - Ảnh hoặc PDF scan (gần như không có lớp chữ): **máy chủ nhận dạng chữ tiếng Việt (OCR)** sau khi quét virus xong, tối đa 10 trang đầu. Trong lúc đó tài liệu mang nhãn **Đang đọc chữ**; khi xong, nội dung tự vào chỉ mục tìm kiếm.
+5. Tệp được lưu ngoài cơ sở dữ liệu, **mã hóa AES-256** (khóa `CG_STORAGE_KEY`), kèm mã SHA-256 của tệp gốc, trạng thái **Đang quét virus**.
 6. Ghi nhật ký `DOCUMENT_UPLOADED`.
 
 ### 5.4. Quét virus
@@ -208,12 +216,23 @@ Trang **Tra cứu** tìm trên toàn bộ tài liệu trong phạm vi chi nhánh
 **Từ khóa** được tìm trong: tên, số hiệu, ghi chú, thẻ tài liệu; tên và mã số thuế khách hàng; mã và tên hồ sơ; tên tệp; **nội dung chữ** của phiên bản hiện hành.
 - Mỗi từ gõ vào đều phải xuất hiện (ở bất kỳ trường nào).
 - Không phân biệt hoa thường và **dấu tiếng Việt**: gõ "uy quyen" tìm được "Ủy quyền".
+- **Chịu lỗi gõ:** từ từ 4 ký tự trở lên được so gần đúng, nên "quyenn" vẫn tìm được "quyền".
 
 **Bộ lọc:** loại tài liệu, chi nhánh (chỉ quản trị), trạng thái hồ sơ, khoảng ngày ban hành, thẻ, tình trạng hạn (sắp hết hạn trong 30 ngày, đã hết hạn).
 
-**Sắp xếp:** mới cập nhật (mặc định), ngày hết hạn gần nhất, ngày ban hành mới nhất, tên A–Z.
+**Sắp xếp:** khi có từ khóa, mặc định là **phù hợp nhất** (khớp ở tên, số hiệu, khách hàng xếp trên khớp trong nội dung); ngoài ra: mới cập nhật, ngày hết hạn gần nhất, ngày ban hành mới nhất, tên A–Z.
 
-**Kết quả:** mỗi dòng hiện khách hàng, hồ sơ, loại, ngày, trạng thái quét và **đoạn trích** khoảng 80 ký tự quanh từ khóa tìm thấy trong nội dung. Bấm vào để xem trước PDF/ảnh ngay trên trình duyệt, xem lịch sử phiên bản và tải xuống. Mỗi trang tối đa 100 kết quả.
+**Bộ lọc đã lưu:** người dùng lưu bộ lọc đang dùng dưới một tên (tối đa 20 bộ) để chạy lại bằng một cú bấm. Bộ lọc là của riêng từng người và chạy qua tra cứu bình thường, nên không bao giờ thấy quá phạm vi hiện tại của mình.
+
+**Xuất Excel:** xuất danh sách đúng theo bộ lọc đang dùng (tối đa 5.000 dòng), ghi nhật ký `DOCUMENTS_EXPORTED` kèm bộ lọc.
+
+**Kết quả:** mỗi dòng hiện khách hàng, hồ sơ, loại, ngày, trạng thái quét và **đoạn trích** khoảng 80 ký tự quanh từ khóa tìm thấy trong nội dung; từ khóa được tô sáng. Mỗi trang tối đa 100 kết quả.
+
+**Xem tài liệu:** bấm vào một dòng để mở tài liệu:
+- **Xem tệp:** PDF hiện ngay trên trang và **từ khóa được tô sáng trong chính trang PDF**; ô "Tìm trong tài liệu" đếm số kết quả và nhảy giữa chúng (Enter / Shift+Enter).
+- **Nội dung chữ:** chữ hệ thống đã đọc được (lớp chữ PDF hoặc OCR), cũng tô sáng; hữu ích với ảnh scan. Mở tab này ghi `DOCUMENT_VIEWED` như mở tệp.
+- **So sánh phiên bản** (khi có từ 2 phiên bản): hai phiên bản cạnh nhau và phần chữ thêm/bớt giữa chúng.
+- Lịch sử phiên bản và tải xuống.
 
 ### 5.8. Cảnh báo hết hạn
 - Tài liệu có **ngày hết hạn trong 30 ngày tới** được tính là **sắp hết hạn**; ngày hết hạn đã qua là **đã hết hạn**.
@@ -222,10 +241,17 @@ Trang **Tra cứu** tìm trên toàn bộ tài liệu trong phạm vi chi nhánh
 - Hệ thống chỉ cảnh báo trên giao diện, không gửi email hay tin nhắn.
 
 ### 5.9. Tổng quan
-Số khách hàng; số hồ sơ theo từng trạng thái; số tài liệu và số tải lên trong tháng; số sắp hết hạn, đã hết hạn; số tệp đang chờ quét; tài liệu theo loại; danh sách sắp hết hạn và tài liệu mới cập nhật. Quản trị thấy thêm bảng số liệu theo chi nhánh. Nhân viên và kiểm soát viên chỉ thấy số của chi nhánh mình.
+Số khách hàng; số hồ sơ theo từng trạng thái; số tài liệu và số tải lên trong tháng; số sắp hết hạn, đã hết hạn; số tệp đang chờ quét; tài liệu theo loại; danh sách sắp hết hạn (xuất Excel được), **tài liệu bạn mở gần đây** (lấy từ nhật ký xem/tải của chính người dùng trong 90 ngày) và tài liệu mới cập nhật. Quản trị thấy thêm bảng số liệu theo chi nhánh. Nhân viên và kiểm soát viên chỉ thấy số của chi nhánh mình.
 
-### 5.10. Quản trị
-- **Người dùng:** tạo, sửa họ tên/email/vai trò/chi nhánh, khóa/mở khóa, đặt lại mật khẩu.
+### 5.10. Tải cả hồ sơ
+Trong trang hồ sơ, **Tải cả hồ sơ (ZIP)** gói phiên bản hiện hành của mọi tài liệu, đặt tên `01 - <tên tài liệu>.pdf`…, kèm tệp Excel **Danh mục tài liệu** (loại, số hiệu, ngày, thẻ, phiên bản, tên tệp gốc, SHA-256). Tệp đang quét hoặc nhiễm mã độc có trong danh mục nhưng không được đưa vào ZIP. Ghi nhật ký `DOSSIER_EXPORTED` và một dòng `DOCUMENT_DOWNLOADED` cho từng tệp, như khi tải từng tệp.
+
+### 5.11. Tiện ích giao diện
+- **Phím tắt:** `/` hoặc `Ctrl+K` để tìm kiếm; `G` rồi `T`/`S`/`K`/`H`/`N` để sang Tổng quan, Tra cứu, Khách hàng, Hồ sơ, Nhật ký; `?` để xem danh sách.
+- **Giao diện sáng/tối:** nút ở đầu trang, chọn sáng, tối hoặc theo hệ điều hành; lưu trên trình duyệt.
+
+### 5.12. Quản trị
+- **Người dùng:** tạo, sửa họ tên/email/vai trò/chi nhánh, khóa/mở khóa, đặt lại mật khẩu, tắt xác thực 2 lớp.
 - **Chi nhánh:** tạo, sửa tên/địa chỉ, ngừng hoạt động.
 - **Loại tài liệu:** thêm, sửa tên/mô tả/cờ có ngày hết hạn/thứ tự hiển thị, ngừng sử dụng.
 - **Chuyển khách hàng** sang chi nhánh khác (kéo theo hồ sơ).
@@ -236,13 +262,13 @@ Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồ
 
 | Nhóm | Hành động được ghi |
 |---|---|
-| Phiên | `LOGIN`, `LOGIN_FAILED`, `LOGOUT`, `PASSWORD_CHANGED` |
+| Phiên | `LOGIN`, `LOGIN_FAILED`, `LOGOUT`, `PASSWORD_CHANGED`, `TWO_FACTOR_ENABLED`, `TWO_FACTOR_DISABLED` |
 | Khách hàng | `CUSTOMER_CREATED`, `CUSTOMER_UPDATED` |
-| Hồ sơ | `DOSSIER_CREATED`, `DOSSIER_UPDATED`, `DOSSIER_STATUS` |
-| Tài liệu | `DOCUMENT_UPLOADED`, `DOCUMENT_VERSION_ADDED`, `DOCUMENT_UPDATED`, `DOCUMENT_DELETED`, **`DOCUMENT_VIEWED`**, **`DOCUMENT_DOWNLOADED`** |
-| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED` |
+| Hồ sơ | `DOSSIER_CREATED`, `DOSSIER_UPDATED`, `DOSSIER_STATUS`, `DOSSIER_EXPORTED` |
+| Tài liệu | `DOCUMENT_UPLOADED`, `DOCUMENT_VERSION_ADDED`, `DOCUMENT_UPDATED`, `DOCUMENT_DELETED`, **`DOCUMENT_VIEWED`**, **`DOCUMENT_DOWNLOADED`**, `DOCUMENTS_EXPORTED` |
+| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED` |
 
-Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "ai đã mở giấy tờ của khách hàng X". Kiểm soát viên xem nhật ký chi nhánh mình, quản trị xem toàn bộ; lọc theo người dùng, hành động, đối tượng, chi nhánh (quản trị) và khoảng thời gian (theo giờ Việt Nam).
+Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "ai đã mở giấy tờ của khách hàng X". Kiểm soát viên xem nhật ký chi nhánh mình, quản trị xem toàn bộ; lọc theo người dùng, hành động, đối tượng, chi nhánh (quản trị) và khoảng thời gian (theo giờ Việt Nam); xuất Excel theo bộ lọc (tối đa 10.000 dòng).
 
 ## 7. Thông báo lỗi nghiệp vụ
 
@@ -257,6 +283,8 @@ Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "a
 | `FILE_SCANNING` | Mở tệp đang quét | Tệp đang được quét virus |
 | `FILE_INFECTED` | Mở tệp nhiễm mã độc | Tệp bị phát hiện mã độc nên không thể mở |
 | `RATE_LIMITED` | Đăng nhập sai quá 5 lần | Hãy thử lại sau 15 phút |
+| `TWO_FACTOR_REQUIRED` | Mật khẩu đúng, tài khoản bật 2 lớp | Nhập mã 6 số trong ứng dụng xác thực |
+| `INVALID_TWO_FACTOR_CODE` | Mã xác thực sai, hết hạn hoặc đã dùng | Mã xác thực không đúng hoặc đã hết hạn |
 | 403 | Thao tác vượt vai trò | Chỉ kiểm soát viên/quản trị viên được thực hiện |
 | 404 | Dữ liệu ngoài chi nhánh hoặc không tồn tại | Không tìm thấy |
 
@@ -269,17 +297,23 @@ Khi chạy với profile `demo`: chi nhánh **B01 Hà Nội** và **B02 TP.HCM**
 ## 9. Phụ lục kỹ thuật
 
 ### Cơ sở dữ liệu
-9 bảng trong `apps/api/src/main/resources/db/migration/V1__document_archive.sql`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`.
+10 bảng, tạo bởi các tệp `V1`–`V5` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên cột `documents.search_text` do trigger cập nhật.
+
+### Lưu trữ tệp
+Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM bằng `CG_STORAGE_KEY` (gắn với mã phiên bản, nên chép tệp sang tên khác sẽ không mở được). Tệp lưu trước khi có khóa vẫn đọc được và được mã hóa dần khi khởi động. **Mất khóa là mất tệp**: khóa phải được sao lưu riêng.
+
+### Sao lưu và khôi phục
+`scripts/backup.ps1` sao cơ sở dữ liệu (`pg_dump`) và toàn bộ tệp vào một thư mục theo ngày giờ, kèm `manifest.json` (số tệp, SHA-256 bản dump, dấu vân tay của khóa). `scripts/restore.ps1 -From <thư mục>` kiểm tra bản sao lưu và khóa rồi mới thay dữ liệu.
 
 ### API chính (`/api/v1`)
 
 | Nhóm | Endpoint |
 |---|---|
-| Phiên | `GET /session`, `POST /session/login`, `POST /session/logout`, `POST /session/password` |
-| Quản trị | `GET/POST /users`, `PUT /users/{id}`, `POST /users/{id}/password`, `GET/POST /branches`, `PUT /branches/{id}`, `GET/POST /document-types`, `PUT /document-types/{code}` |
+| Phiên | `GET /session`, `POST /session/login`, `POST /session/logout`, `POST /session/password`, `POST /session/two-factor/setup|enable|disable` |
+| Quản trị | `GET/POST /users`, `PUT /users/{id}`, `POST /users/{id}/password`, `POST /users/{id}/two-factor/reset`, `GET/POST /branches`, `PUT /branches/{id}`, `GET/POST /document-types`, `PUT /document-types/{code}` |
 | Khách hàng | `GET/POST /customers`, `GET/PUT /customers/{id}` |
-| Hồ sơ | `GET/POST /dossiers`, `GET/PUT /dossiers/{id}`, `POST /dossiers/{id}/status` |
-| Tài liệu | `POST /dossiers/{id}/documents` (multipart), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content` |
-| Báo cáo | `GET /dashboard`, `GET /audit-logs` |
+| Hồ sơ | `GET/POST /dossiers`, `GET/PUT /dossiers/{id}`, `POST /dossiers/{id}/status`, `GET /dossiers/{id}/export.zip` |
+| Tài liệu | `POST /dossiers/{id}/documents` (multipart), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content`, `GET /documents/{id}/versions/{n}/text`, `GET /documents/export.xlsx`, `GET /documents/recent`, `GET/POST /saved-searches`, `DELETE /saved-searches/{id}` |
+| Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx` |
 
 Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.
