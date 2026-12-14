@@ -45,9 +45,11 @@ class DocumentTest extends ApiTest {
         assertThat(staff.get("/api/v1/documents/" + id + "/versions/2/text").json().path("text").asString()).contains("Ban sua doi");
         staff.get("/api/v1/documents/" + id + "/versions/3/text").expect(404);
         as("t.staff.b").get("/api/v1/documents/" + id + "/versions/1/text").expect(404);
-        // Search uses the current version's text only.
-        assertThat(search(staff, "sua doi").path("total").asInt()).isEqualTo(1);
-        assertThat(search(staff, "phienbanmot").path("total").asInt()).isZero();
+        // Search uses the current version's text only. Scoped to this dossier: search is typo-tolerant, so documents
+        // from other tests ("vong doi") can match "sua doi" depending on the order the tests run in.
+        String inDossier = "&dossierId=" + dossier;
+        assertThat(staff.get("/api/v1/documents?q=sua+doi" + inDossier).expect(200).json().path("total").asInt()).isEqualTo(1);
+        assertThat(staff.get("/api/v1/documents?q=phienbanmot" + inDossier).expect(200).json().path("total").asInt()).isZero();
     }
 
     @Test
