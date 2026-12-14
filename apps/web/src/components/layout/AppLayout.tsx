@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { IdleGuard } from './IdleGuard';
+import { Shortcuts } from './Shortcuts';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -34,6 +35,7 @@ export const AppLayout: React.FC = () => {
           <Outlet />
         </main>
         <IdleGuard />
+        <Shortcuts />
       </div>
     </div>
   );

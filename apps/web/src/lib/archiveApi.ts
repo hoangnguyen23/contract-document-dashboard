@@ -1,7 +1,7 @@
 import { apiClient } from './api';
 import type {
   AppUser, AuditEntry, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
-  DocumentSummary, DocumentType, Dossier, DossierStatus, Page, VersionText,
+  DocumentSummary, DocumentType, Dossier, DossierStatus, Page, SavedSearch, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
@@ -36,6 +36,10 @@ export const archiveApi = {
     post<AppUser>('/api/v1/users', body),
   updateUser: (id: string, body: { displayName: string; email: string; role: Role; branchId: string | null; active: boolean }) =>
     put<AppUser>(`/api/v1/users/${id}`, body),
+  savedSearches: () => get<SavedSearch[]>('/api/v1/saved-searches'),
+  saveSearch: (name: string, query: string) => post<SavedSearch>('/api/v1/saved-searches', { name, query }),
+  deleteSavedSearch: async (id: string) => { await apiClient.delete(`/api/v1/saved-searches/${id}`); },
+  recentDocuments: () => get<DocumentSummary[]>('/api/v1/documents/recent'),
   resetTwoFactor: (id: string) => post<void>(`/api/v1/users/${id}/two-factor/reset`),
   resetPassword: (id: string, password: string) => post<void>(`/api/v1/users/${id}/password`, { password }),
   changeOwnPassword: (currentPassword: string, newPassword: string) =>

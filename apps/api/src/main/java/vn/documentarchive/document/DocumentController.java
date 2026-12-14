@@ -375,6 +375,25 @@ public class DocumentController {
         jdbc.sql("update dossiers set updated_at = now() where id = ?").param(dossierId).update();
     }
 
+    /** The documents this user opened or downloaded most recently, newest first, among those they may still see. */
+    @GetMapping("/documents/recent")
+    List<DocumentSummary> recent(Actor actor, @RequestParam(defaultValue = "8") int size) {
+        var ids = jdbc.sql("""
+                select target_id from audit_logs
+                where user_id = ? and target_type = 'DOCUMENT' and action in ('DOCUMENT_VIEWED', 'DOCUMENT_DOWNLOADED')
+                  and at > now() - interval '90 days'
+                group by target_id order by max(at) desc limit 50""")
+                .param(actor.id()).query(String.class).list();
+        if (ids.isEmpty()) return List.of();
+        UUID branch = actor.scopeBranch(null);
+        var found = jdbc.sql(SELECT + " where doc.id = any(?::uuid[]) and doc.deleted_at is null" + (branch == null ? "" : " and d.branch_id = ?"))
+                .params(branch == null ? new Object[] {ids.toArray(String[]::new)} : new Object[] {ids.toArray(String[]::new), branch})
+                .query((rs, n) -> map(rs, null)).list();
+        var byId = new java.util.HashMap<String, DocumentSummary>();
+        found.forEach(d -> byId.put(d.id().toString(), d));
+        return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).limit(Math.clamp(size, 1, 20)).toList();
+    }
+
     private DocumentSummary find(Actor actor, UUID id) {
         DocumentSummary document = jdbc.sql(SELECT + " where doc.id = ? and doc.deleted_at is null").param(id)
                 .query((rs, n) -> map(rs, null)).optional()

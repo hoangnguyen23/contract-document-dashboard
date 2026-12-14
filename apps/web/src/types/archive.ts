@@ -139,6 +139,13 @@ export interface DocumentVersion {
   uploadedAt: string;
 }
 
+export interface SavedSearch {
+  id: string;
+  name: string;
+  query: string;
+  createdAt: string;
+}
+
 export interface VersionText {
   versionNo: number;
   ocrStatus: OcrStatus;

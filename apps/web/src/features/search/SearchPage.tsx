@@ -11,6 +11,7 @@ import { usePermission } from '@/hooks/usePermission';
 import { useDebounced } from '@/hooks/useDebounced';
 import { archiveApi, downloadUrl } from '@/lib/archiveApi';
 import { DownloadLink } from '@/components/ui/DownloadLink';
+import { SavedSearches } from './SavedSearches';
 import { dossierStatusLabels } from '@/lib/format';
 import { DocumentTable } from '@/features/documents/DocumentTable';
 import { queryWords } from '@/lib/text';
@@ -44,6 +45,8 @@ export default function SearchPage() {
   });
 
   const active = FILTERS.some((k) => k !== 'sort' && filters[k]);
+  // The filters as a stable query string (fixed order, no page), which is what a saved search stores.
+  const savedQuery = active ? new URLSearchParams(FILTERS.filter((k) => filters[k]).map((k) => [k, filters[k]])).toString() : '';
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -84,11 +87,14 @@ export default function SearchPage() {
               <option value="title">Tên A–Z</option>
             </Select>
           </div>
-          {active && (
-            <Button variant="ghost" size="sm" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
-              <RotateCcw className="w-3.5 h-3.5" /> Xóa bộ lọc
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {active && (
+              <Button variant="ghost" size="sm" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+                <RotateCcw className="w-3.5 h-3.5" /> Xóa bộ lọc
+              </Button>
+            )}
+            <SavedSearches query={savedQuery} onRun={(query) => setParams(new URLSearchParams(query), { replace: true })} />
+          </div>
         </div>
       </Card>
 

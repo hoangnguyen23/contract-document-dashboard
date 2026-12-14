@@ -40,7 +40,8 @@ export default function DashboardPage() {
   const [open, setOpen] = useState<string | null>(null);
   const summary = useQuery({ queryKey: ['dashboard'], queryFn: () => archiveApi.dashboard() });
   const expiring = useQuery({ queryKey: ['documents', 'expiring'], queryFn: () => archiveApi.documents({ expiry: 'EXPIRING', sort: 'expiresOn', size: 8 }) });
-  const recent = useQuery({ queryKey: ['documents', 'recent'], queryFn: () => archiveApi.documents({ size: 8 }) });
+  const recent = useQuery({ queryKey: ['documents', 'updated'], queryFn: () => archiveApi.documents({ sort: 'updatedAt', size: 8 }) });
+  const opened = useQuery({ queryKey: ['documents', 'opened'], queryFn: archiveApi.recentDocuments });
   const s = summary.data;
   const totalDossiers = s ? Object.values(s.dossiers).reduce((a, b) => a + b, 0) : undefined;
   const maxType = Math.max(1, ...(s?.byType.map((t) => t.documents) ?? [1]));
@@ -122,6 +123,13 @@ export default function DashboardPage() {
               ))}
             </tbody>
           </table>
+        </Card>
+      )}
+
+      {opened.data && opened.data.length > 0 && (
+        <Card>
+          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Tài liệu bạn mở gần đây</h2></CardHeader>
+          <DocumentTable items={opened.data} onOpen={setOpen} />
         </Card>
       )}
 

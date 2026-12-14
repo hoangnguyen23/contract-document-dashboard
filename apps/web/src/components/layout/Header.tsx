@@ -6,6 +6,7 @@ import { useToast } from '@/context/ToastContext';
 import { Button } from '@/components/ui/Button';
 import { roleLabels } from '@/lib/format';
 import { titleFor } from './pageTitles';
+import { ThemeToggle } from './ThemeToggle';
 
 export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) => {
   const { pathname } = useLocation();
@@ -20,6 +21,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
         <span aria-current="page" className="font-semibold text-sm text-slate-800 dark:text-slate-100">{titleFor(pathname)}</span>
       </div>
       <div className="flex items-center gap-3">
+        <ThemeToggle />
         <div className="text-right hidden sm:block">
           <p className="text-xs font-bold text-slate-900 dark:text-white">{user?.displayName}</p>
           <div className="flex items-center justify-end gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
