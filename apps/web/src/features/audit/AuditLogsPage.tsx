@@ -6,7 +6,8 @@ import { Select } from '@/components/ui/Form';
 import { EmptyState, LoadingRows, PageHeader, Pagination, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
 import { usePermission } from '@/hooks/usePermission';
 import { useDebounced } from '@/hooks/useDebounced';
-import { archiveApi } from '@/lib/archiveApi';
+import { archiveApi, downloadUrl } from '@/lib/archiveApi';
+import { DownloadLink } from '@/components/ui/DownloadLink';
 import { auditActionLabels, formatDateTime } from '@/lib/format';
 
 export default function AuditLogsPage() {
@@ -27,7 +28,8 @@ export default function AuditLogsPage() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeader title="Nhật ký thao tác" description={isAdmin ? 'Toàn bộ thao tác trong hệ thống.' : 'Thao tác của người dùng thuộc chi nhánh bạn.'} />
+      <PageHeader title="Nhật ký thao tác" description={isAdmin ? 'Toàn bộ thao tác trong hệ thống.' : 'Thao tác của người dùng thuộc chi nhánh bạn.'}
+        actions={list.data?.total ? <DownloadLink href={downloadUrl('/api/v1/audit-logs/export.xlsx', { ...filters, page: undefined, size: undefined })}>Xuất Excel</DownloadLink> : undefined} />
       <Card>
         <div className="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 border-b border-slate-100 dark:border-slate-800">
           <Select label="Thao tác" value={get('action')} onChange={(e) => set('action', e.target.value)}>

@@ -35,6 +35,7 @@ import vn.documentarchive.common.Actor;
 import vn.documentarchive.common.ApiException;
 import vn.documentarchive.common.AuditService;
 import vn.documentarchive.common.PageResult;
+import vn.documentarchive.common.Spreadsheet;
 import vn.documentarchive.common.Text;
 
 /** Upload, classify, version, search and view documents inside dossiers. */
@@ -85,23 +86,58 @@ public class DocumentController {
         this.scannerEnabled = scannerEnabled;
     }
 
+    /** Search filters, bound from query parameters; shared by the search and its Excel export. */
+    public record SearchFilter(String q, String typeCode, UUID branchId, UUID customerId, UUID dossierId, String dossierStatus,
+                               String issuedFrom, String issuedTo, String expiry, Integer days, String tag, String sort) {}
+
     /** Search across metadata, customer, dossier and the extracted text of the current version. */
     @GetMapping("/documents")
-    PageResult<DocumentSummary> search(Actor actor,
-                                       @RequestParam(required = false) String q,
-                                       @RequestParam(required = false) String typeCode,
-                                       @RequestParam(required = false) UUID branchId,
-                                       @RequestParam(required = false) UUID customerId,
-                                       @RequestParam(required = false) UUID dossierId,
-                                       @RequestParam(required = false) String dossierStatus,
-                                       @RequestParam(required = false) String issuedFrom,
-                                       @RequestParam(required = false) String issuedTo,
-                                       @RequestParam(required = false) String expiry,
-                                       @RequestParam(required = false) Integer days,
-                                       @RequestParam(required = false) String tag,
-                                       @RequestParam(required = false) String sort,
-                                       @RequestParam(required = false) Integer page,
+    PageResult<DocumentSummary> search(Actor actor, SearchFilter filter, @RequestParam(required = false) Integer page,
                                        @RequestParam(required = false) Integer size) {
+        return query(actor, filter, PageResult.page(page), PageResult.size(size));
+    }
+
+    /** The search result as an Excel file, up to 5000 rows, e.g. the list of documents expiring this month. */
+    @GetMapping("/documents/export.xlsx")
+    ResponseEntity<byte[]> exportSearch(Actor actor, SearchFilter filter) {
+        var result = query(actor, filter, 0, EXPORT_LIMIT);
+        var columns = List.of(new Spreadsheet.Column("Tên tài liệu", 40), new Spreadsheet.Column("Loại", 28),
+                new Spreadsheet.Column("Số hiệu", 18), new Spreadsheet.Column("Ngày ban hành", 14), new Spreadsheet.Column("Ngày hết hạn", 14),
+                new Spreadsheet.Column("Khách hàng", 36), new Spreadsheet.Column("Mã số thuế", 16), new Spreadsheet.Column("Mã hồ sơ", 20),
+                new Spreadsheet.Column("Trạng thái hồ sơ", 16), new Spreadsheet.Column("Chi nhánh", 10), new Spreadsheet.Column("Thẻ", 24),
+                new Spreadsheet.Column("Phiên bản", 10), new Spreadsheet.Column("Tệp", 30), new Spreadsheet.Column("Cập nhật", 17));
+        var rows = result.items().stream().map(d -> List.<Object>of(d.title(), d.typeName(), nz(d.documentNumber()),
+                nz(d.issuedOn()), nz(d.expiresOn()), d.customerName(), d.customerTaxCode(), d.dossierCode(),
+                DOSSIER_STATUS.getOrDefault(d.dossierStatus(), d.dossierStatus()), d.branchCode(), String.join(", ", d.tags()),
+                d.currentVersion(), d.originalName(), d.updatedAt())).toList();
+        audit.record(actor, "DOCUMENTS_EXPORTED", "DOCUMENT", null, rows.size() + " tài liệu" + (result.total() > rows.size()
+                ? " (giới hạn " + EXPORT_LIMIT + " trên " + result.total() + ")" : "") + describe(filter));
+        return Spreadsheet.response("tai-lieu-" + Spreadsheet.today() + ".xlsx", Spreadsheet.build("Tài liệu", columns, rows));
+    }
+
+    private static final int EXPORT_LIMIT = 5000;
+    private static final java.util.Map<String, String> DOSSIER_STATUS = java.util.Map.of(
+            "IN_PROGRESS", "Đang bổ sung", "COMPLETE", "Đã đủ", "ARCHIVED", "Lưu trữ");
+
+    private static Object nz(Object value) {
+        return value == null ? "" : value;
+    }
+
+    private static String describe(SearchFilter f) {
+        var parts = new ArrayList<String>();
+        if (f.q() != null && !f.q().isBlank()) parts.add("từ khóa \"" + f.q().strip() + "\"");
+        if (f.typeCode() != null && !f.typeCode().isBlank()) parts.add("loại " + f.typeCode());
+        if (f.expiry() != null && !f.expiry().isBlank()) parts.add(f.expiry().equals("EXPIRED") ? "đã hết hạn" : "sắp hết hạn");
+        if (f.dossierId() != null) parts.add("một hồ sơ");
+        if (f.customerId() != null) parts.add("một khách hàng");
+        return parts.isEmpty() ? "" : ", lọc theo " + String.join(", ", parts);
+    }
+
+    PageResult<DocumentSummary> query(Actor actor, SearchFilter f, int p, int s) {
+        String q = f.q(), typeCode = f.typeCode(), dossierStatus = f.dossierStatus(), issuedFrom = f.issuedFrom(),
+                issuedTo = f.issuedTo(), expiry = f.expiry(), tag = f.tag(), sort = f.sort();
+        UUID branchId = f.branchId(), customerId = f.customerId(), dossierId = f.dossierId();
+        Integer days = f.days();
         List<String> where = new ArrayList<>(List.of("doc.deleted_at is null"));
         List<Object> params = new ArrayList<>();
         UUID branch = actor.scopeBranch(branchId);
@@ -145,7 +181,6 @@ public class DocumentController {
             case "title" -> " order by doc.title asc";
             default -> " order by doc.updated_at desc";
         };
-        int p = PageResult.page(page), s = PageResult.size(size);
         long total = jdbc.sql("""
                 select count(*) from documents doc join dossiers d on d.id = doc.dossier_id
                   join customers c on c.id = d.customer_id

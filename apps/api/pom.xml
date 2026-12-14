@@ -23,6 +23,8 @@
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
     <!-- Extracts the text layer of uploaded PDFs so their content can be searched. -->
     <dependency><groupId>org.apache.pdfbox</groupId><artifactId>pdfbox</artifactId><version>3.0.6</version></dependency>
+    <!-- Small streaming .xlsx writer for the Excel exports (no Apache POI). -->
+    <dependency><groupId>org.dhatim</groupId><artifactId>fastexcel</artifactId><version>0.19.0</version></dependency>
     <!-- Server-side OCR of scans and photos: Tesseract through JNA. Windows DLLs ship in the jar; Linux uses libtesseract. -->
     <dependency>
       <groupId>net.sourceforge.tess4j</groupId><artifactId>tess4j</artifactId><version>5.16.0</version>

@@ -68,7 +68,10 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex items-center justify-between">
             <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu sắp hết hạn</h2>
-            <Link to="/search?expiry=EXPIRING&sort=expiresOn" className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Xem tất cả</Link>
+            <span className="flex items-center gap-4">
+              <a href="/api/v1/documents/export.xlsx?expiry=EXPIRING&sort=expiresOn" download className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Xuất Excel</a>
+              <Link to="/search?expiry=EXPIRING&sort=expiresOn" className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Xem tất cả</Link>
+            </span>
           </CardHeader>
           {expiring.data?.items.length ? <DocumentTable items={expiring.data.items} onOpen={setOpen} />
             : <EmptyState title="Không có tài liệu sắp hết hạn" />}

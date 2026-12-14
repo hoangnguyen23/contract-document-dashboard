@@ -62,6 +62,9 @@ export const auditActionLabels: Record<string, string> = {
   DOCUMENT_DELETED: 'Xóa tài liệu',
   DOCUMENT_VIEWED: 'Xem tài liệu',
   DOCUMENT_DOWNLOADED: 'Tải xuống tài liệu',
+  DOSSIER_EXPORTED: 'Tải cả hồ sơ (ZIP)',
+  DOCUMENTS_EXPORTED: 'Xuất Excel danh sách tài liệu',
+  AUDIT_EXPORTED: 'Xuất Excel nhật ký',
 };
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });

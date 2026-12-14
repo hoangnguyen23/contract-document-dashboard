@@ -9,7 +9,8 @@ import { Select } from '@/components/ui/Form';
 import { EmptyState, LoadingRows, PageHeader, Pagination } from '@/components/ui/Page';
 import { usePermission } from '@/hooks/usePermission';
 import { useDebounced } from '@/hooks/useDebounced';
-import { archiveApi } from '@/lib/archiveApi';
+import { archiveApi, downloadUrl } from '@/lib/archiveApi';
+import { DownloadLink } from '@/components/ui/DownloadLink';
 import { dossierStatusLabels } from '@/lib/format';
 import { DocumentTable } from '@/features/documents/DocumentTable';
 import { queryWords } from '@/lib/text';
@@ -46,7 +47,8 @@ export default function SearchPage() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeader title="Tra cứu tài liệu" description="Tìm theo tên, số hiệu, khách hàng, mã số thuế, mã hồ sơ, thẻ hoặc nội dung chữ trong tài liệu. Có thể gõ không dấu." />
+      <PageHeader title="Tra cứu tài liệu" description="Tìm theo tên, số hiệu, khách hàng, mã số thuế, mã hồ sơ, thẻ hoặc nội dung chữ trong tài liệu. Có thể gõ không dấu."
+        actions={result.data?.total ? <DownloadLink href={downloadUrl('/api/v1/documents/export.xlsx', { ...filters, q })}>Xuất Excel</DownloadLink> : undefined} />
       <Card className="mb-6">
         <div className="p-5 space-y-4">
           <Input icon={<Search className="w-4 h-4" />} placeholder="VD: minh anh hop dong 2026" value={filters.q}

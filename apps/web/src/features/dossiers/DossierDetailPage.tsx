@@ -5,6 +5,7 @@ import { Archive, ArrowLeft, CheckCircle2, Pencil, RotateCcw, Upload } from 'luc
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { DownloadLink } from '@/components/ui/DownloadLink';
 import { EmptyState, LoadingRows, PageHeader } from '@/components/ui/Page';
 import { useToast } from '@/context/ToastContext';
 import { usePermission } from '@/hooks/usePermission';
@@ -60,6 +61,7 @@ export default function DossierDetailPage() {
       <PageHeader title={d.title} description={`${d.code} · ${d.branchName}`} actions={
         <>
           {d.status !== 'ARCHIVED' && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
+          {d.documentCount > 0 && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
           {editable && <Button onClick={() => setUploading(true)}><Upload className="w-4 h-4" /> Tải lên tài liệu</Button>}
         </>
       } />

@@ -18,6 +18,12 @@ const post = async <T>(url: string, body?: unknown) => (await apiClient.post<T>(
   body instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined)).data;
 const put = async <T>(url: string, body: unknown) => (await apiClient.put<T>(url, body)).data;
 
+/** A same-origin URL with the non-empty filters as query parameters, for plain download links. */
+export function downloadUrl(path: string, params: object = {}): string {
+  const query = new URLSearchParams(Object.entries(clean(params)).map(([k, v]) => [k, String(v)])).toString();
+  return path + (query ? '?' + query : '');
+}
+
 export const archiveApi = {
   dashboard: (branchId?: string) => get<Dashboard>('/api/v1/dashboard', { branchId }),
 
