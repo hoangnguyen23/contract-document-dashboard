@@ -22,7 +22,13 @@ jobs:
           cache: maven
       # Server-side OCR uses the system Tesseract on Linux (the -dev package provides the unversioned libtesseract.so).
       - name: Install Tesseract with Vietnamese
-        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-vie libtesseract-dev
+        # Ubuntu mirrors fail now and then (exit code 100), so try a few times before failing the job.
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-vie libtesseract-dev && exit 0
+            echo "apt failed (attempt $attempt), retrying in 20 s"; sleep 20
+          done
+          exit 1
       # The integration tests start their own PostgreSQL container through Testcontainers.
       - name: Test and package API
         working-directory: apps/api
