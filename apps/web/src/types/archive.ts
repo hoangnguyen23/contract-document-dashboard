@@ -228,6 +228,17 @@ export interface PdfSignature {
   subFilter: string | null;
 }
 
+export interface HistoryEvent {
+  id: number;
+  at: string;
+  username: string | null;
+  displayName: string | null;
+  branchCode: string | null;
+  action: string;
+  detail: string | null;
+  ipAddress: string | null;
+}
+
 export interface AuditVerification {
   intact: boolean;
   entries: number;

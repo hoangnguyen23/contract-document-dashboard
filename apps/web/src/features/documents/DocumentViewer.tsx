@@ -14,6 +14,8 @@ import { DocumentFields, normalizeMetadata } from './DocumentFields';
 import { checkFile, FilePicker } from './UploadDialog';
 import { FilePreview, FindBar, TextPanel, VersionCompare } from './DocumentPanels';
 import { SignaturePanel } from './SignaturePanel';
+import { HistoryPanel } from './HistoryPanel';
+import { usePermission } from '@/hooks/usePermission';
 import { queryWords } from '@/lib/text';
 
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -46,13 +48,14 @@ export function ExpiryBadge({ expiresOn }: { expiresOn: string | null }) {
 /** Full view of one document: preview, details, version history and edit actions. */
 export function DocumentViewer({ documentId, onClose, highlight = '' }: { documentId: string | null; onClose: () => void; highlight?: string }) {
   const client = useQueryClient();
+  const { canViewAudit } = usePermission();
   const { success, showApiError } = useToast();
   const [versionNo, setVersionNo] = useState<number | null>(null);
   const [mode, setMode] = useState<'view' | 'edit' | 'version' | 'delete'>('view');
   const [meta, setMeta] = useState<DocumentMetadata | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState<'file' | 'text' | 'compare'>('file');
+  const [tab, setTab] = useState<'file' | 'text' | 'compare' | 'history'>('file');
   const [find, setFind] = useState(highlight);
   const [marks, setMarks] = useState<HTMLElement[]>([]);
   const words = useMemo(() => queryWords(find), [find]);
@@ -104,9 +107,10 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
             <div role="tablist" className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800">
               <Tab active={tab === 'file'} onClick={() => { setTab('file'); setMarks([]); }}><FileText className="w-4 h-4" /> Xem tệp</Tab>
               <Tab active={tab === 'text'} onClick={() => { setTab('text'); setMarks([]); }}><ScanText className="w-4 h-4" /> Nội dung chữ</Tab>
+              {canViewAudit && <Tab active={tab === 'history'} onClick={() => setTab('history')}><History className="w-4 h-4" /> Lịch sử</Tab>}
               {data.versions.length > 1 && <Tab active={tab === 'compare'} onClick={() => setTab('compare')}><Columns2 className="w-4 h-4" /> So sánh phiên bản</Tab>}
             </div>
-            {tab !== 'compare' && (
+            {(tab === 'file' || tab === 'text') && (
               <FindBar value={find} onChange={setFind} marks={marks}
                 note={tab === 'file' && version.contentType !== 'application/pdf' && words.length
                   ? 'Ảnh không có lớp chữ để tô sáng; xem tab Nội dung chữ để thấy chữ máy đã đọc được.' : undefined} />
@@ -114,6 +118,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
             {tab === 'file' && <SignaturePanel doc={doc} version={version} />}
             {tab === 'file' && <FilePreview doc={doc} version={version} words={words} onMatches={setMarks} />}
             {tab === 'text' && <TextPanel doc={doc} version={version} words={words} onMatches={setMarks} />}
+            {tab === 'history' && <HistoryPanel documentId={doc.id} />}
             {tab === 'compare' && <VersionCompare key={doc.id} doc={doc} versions={data.versions} />}
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span>{version.originalName} · {formatSize(version.sizeBytes)}</span>

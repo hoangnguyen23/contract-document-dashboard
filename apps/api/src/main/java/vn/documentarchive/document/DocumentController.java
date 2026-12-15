@@ -293,6 +293,28 @@ public class DocumentController {
         return new VersionText(versionNo, version[1], version[2]);
     }
 
+    public record HistoryEvent(long id, Instant at, String username, String displayName, String branchCode, String action,
+                               String detail, String ipAddress) {}
+
+    /**
+     * Everything that happened to one document, newest first, from the audit log: uploads, versions, edits, every view
+     * and download (including whole-dossier ZIPs). Supervisors and admins only, like the audit log itself; unlike the
+     * audit page it includes actions by people of other branches (such as admins) on this document.
+     */
+    @GetMapping("/documents/{id}/history")
+    List<HistoryEvent> history(Actor actor, @PathVariable UUID id) {
+        actor.requireSupervisor();
+        find(actor, id);
+        return jdbc.sql("""
+                select a.id, a.at, a.username, u.display_name, b.code, a.action, a.detail, a.ip_address
+                from audit_logs a left join users u on u.id = a.user_id left join branches b on b.id = a.branch_id
+                where a.target_type = 'DOCUMENT' and a.target_id = ? order by a.at desc, a.id desc limit 500""")
+                .param(id.toString())
+                .query((rs, n) -> new HistoryEvent(rs.getLong(1), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getString(4),
+                        rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)))
+                .list();
+    }
+
     /** The digital signatures in a PDF version and whether each still holds. Part of viewing the file, so not logged again. */
     @GetMapping("/documents/{id}/versions/{versionNo}/signatures")
     List<SignatureInspector.Signature> signatures(Actor actor, @PathVariable UUID id, @PathVariable int versionNo) {
