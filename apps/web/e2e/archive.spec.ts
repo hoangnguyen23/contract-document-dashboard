@@ -41,7 +41,7 @@ let dossierUrl = '';
 test('staff registers a customer, opens a dossier and uploads several files', async ({ page }) => {
   await login(page, 'demo.staff');
 
-  await page.getByRole('link', { name: 'Khách hàng' }).click();
+  await page.getByRole('link', { name: 'Khách hàng', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm khách hàng' }).click();
   await page.getByLabel('Tên doanh nghiệp *').fill(CUSTOMER);
   await page.getByLabel('Mã số thuế *').fill('12345');

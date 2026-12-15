@@ -4,10 +4,10 @@
 
 **Cách kiểm:**
 - **API**: kiểm thử tự động bằng JUnit trên PostgreSQL thật (Testcontainers), `cd apps/api; .\mvnw verify`.
-- **Trình duyệt**: Playwright điều khiển trình duyệt Edge thật trên bản demo đang chạy, `cd apps/web; npm run test:e2e`.
+- **Trình duyệt**: Playwright điều khiển trình duyệt Edge thật trên bản demo đang chạy, `cd apps/web; npm run test:e2e`. Kịch bản S1–S13 ở `e2e/scenarios.spec.ts`, F1–F8 (các chức năng hỗ trợ) ở `e2e/features.spec.ts`.
 - **Chạy thật**: thao tác trên bản demo với ClamAV, PostgreSQL và Tesseract thật, có tắt/bật dịch vụ (Docker).
 
-Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn vị giao diện, **16/16** kịch bản trình duyệt, smoke test API, các kịch bản chạy thật đều **đạt**. 12 lỗi tìm được đã sửa (cột "Đã sửa"), không đổi nghiệp vụ.
+Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn vị giao diện, **24/24** kịch bản trình duyệt (chạy cả bộ 2 lần liên tiếp), smoke test API, các kịch bản chạy thật đều **đạt**. 12 lỗi tìm được đã sửa (cột "Đã sửa"), không đổi nghiệp vụ.
 
 ## 1. Đăng nhập, phiên làm việc
 
@@ -16,8 +16,8 @@ Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn v�
 | 1.1 | Sai mật khẩu: báo lỗi chung, ở lại trang đăng nhập; đúng thì vào | Trình duyệt S1, API `AuthTest` | Đạt |
 | 1.2 | Sai 5 lần trong 15 phút: tạm chặn | API `AuthTest` | Đạt |
 | 1.3 | Tài khoản bị khóa: không đăng nhập được, phiên đang mở bị đăng xuất | API `AuthTest` | Đạt |
-| 1.4 | Xác thực 2 lớp: thiếu mã, mã sai, mã dùng lại; quản trị tắt giúp | API `SecurityTest` | Đạt |
-| 1.5 | Không thao tác 30 phút: phiên hết | API `SecurityTest` | Đạt |
+| 1.4 | Xác thực 2 lớp: thiếu mã, mã sai, mã dùng lại; quản trị tắt giúp | API `SecurityTest`, Trình duyệt F7 (bật bằng mã ứng dụng xác thực, đăng nhập sai mã bị từ chối, đúng mã vào được, tắt) | Đạt |
+| 1.5 | Không thao tác 30 phút: phiên hết; phút thứ 29 hỏi "Bạn vẫn đang làm việc chứ?", bấm Tiếp tục thì ở lại, để yên thì tự đăng xuất | API `SecurityTest`, Trình duyệt F8 (tua đồng hồ trình duyệt) | Đạt |
 | 1.6 | Đã đăng xuất, cookie giả hoặc cookie quá dài: bị từ chối (401) | API `ScenarioTest` | Đạt |
 | 1.7 | Thao tác ghi không có mã CSRF: bị từ chối | API `AuthTest` | Đạt |
 | 1.8 | Mở đường dẫn hồ sơ (hoặc quét QR) khi chưa đăng nhập: đăng nhập xong về đúng hồ sơ | Trình duyệt S2 | Đạt |
@@ -48,11 +48,11 @@ Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn v�
 | 3.5 | Hơn 20 tệp một lần | Trình duyệt S3 | Đạt |
 | 3.6 | Tên tệp chứa đường dẫn `..\..\` và dấu nháy; tên tiếng Việt | API `ScenarioTest` | Đạt (chỉ giữ `evil.pdf`, tải xuống an toàn) |
 | 3.7 | Thiếu tệp, hồ sơ hoặc tài liệu không tồn tại | API `ScenarioTest` | Đạt (404) |
-| 3.8 | Tệp trùng (cùng SHA-256): cảnh báo, không chặn; chi nhánh khác không bị lộ | API `UploadCheckTest` | Đạt |
-| 3.9 | Điền sẵn số hiệu, ngày, cảnh báo lệch mã số thuế/tên doanh nghiệp | API `UploadCheckTest`, `FieldExtractorTest` | Đạt |
+| 3.8 | Tệp trùng (cùng SHA-256): cảnh báo, không chặn; chi nhánh khác không bị lộ | API `UploadCheckTest`, Trình duyệt F2 | Đạt |
+| 3.9 | Điền sẵn số hiệu, ngày ban hành, ngày hết hạn, loại tài liệu; cảnh báo lệch mã số thuế/tên doanh nghiệp, đã hết hạn (chỉ nhắc, vẫn tải lên được) | API `UploadCheckTest`, `FieldExtractorTest`; Trình duyệt F1, F2 | Đạt |
 | 3.10 | Ảnh scan: OCR tiếng Việt trên máy chủ rồi tìm được | API `OcrTest` (Tesseract thật) | Đạt |
 | 3.11 | Chụp bằng điện thoại: 2 trang, trang nhỏ và tối bị đánh dấu, ghép thành 1 PDF rồi tải lên | Trình duyệt S8 (màn hình 390×844) | Đạt |
-| 3.12 | PDF có chữ ký số: hợp lệ, ký thêm, bị sửa | API `SignatureTest` | Đạt |
+| 3.12 | PDF có chữ ký số: hợp lệ, ký thêm, bị sửa | API `SignatureTest`; Trình duyệt F3 (PDF ký thật: dải "Chữ ký hợp lệ…", tên người ký, nơi cấp) | Đạt |
 
 ## 4. Quét virus (ClamAV thật)
 
@@ -94,8 +94,9 @@ Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn v�
 | 7.3 | Xem/tải được ghi nhật ký; lịch sử tài liệu | API `DocumentTest`, `DocumentHistoryTest` | Đạt |
 | 7.4 | Tải cả hồ sơ ZIP kèm danh mục Excel | Trình duyệt S10, API `ExportTest` | Đạt |
 | 7.5 | In bìa có mã QR và mục lục | Trình duyệt S9 | Đạt |
-| 7.6 | Bộ lọc đã lưu, tài liệu mở gần đây | API `PreferenceTest` | Đạt |
-| 7.7 | Tổng quan và biểu đồ 12 tháng | API `DashboardTest` | Đạt |
+| 7.6 | Bộ lọc đã lưu (lưu, chạy lại, xóa), tài liệu mở gần đây; xuất kết quả tra cứu ra Excel | API `PreferenceTest`, `ExportTest`; Trình duyệt F5 | Đạt |
+| 7.7 | Tổng quan và biểu đồ 12 tháng | API `DashboardTest`, Trình duyệt F6 | Đạt |
+| 7.8 | Xem dạng lưới ảnh thu nhỏ trang đầu | API `ThumbnailTest`, Trình duyệt F4 | Đạt |
 
 ## 8. Mất kết nối, máy chủ lỗi
 
@@ -119,5 +120,4 @@ Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn v�
 ## Chưa kiểm trong đợt này
 
 - Chạy cả ứng dụng bằng Docker (`compose --profile app`): đã có bước build ảnh Docker trên GitHub Actions, chưa chạy lại trên máy.
-- Cảnh báo "Bạn vẫn đang làm việc chứ?" 1 phút trước khi tự đăng xuất: chỉ kiểm phía máy chủ (`SecurityTest`), chưa chờ đủ 29 phút trên trình duyệt.
 - Camera thật của điện thoại: kiểm bằng ảnh chọn từ tệp trên màn hình điện thoại giả lập.
