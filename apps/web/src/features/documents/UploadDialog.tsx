@@ -12,6 +12,7 @@ import type { DocumentMetadata, DocumentType, UploadCheck } from '@/types/archiv
 import { DocumentFields, emptyMetadata, normalizeMetadata, useDocumentTypes } from './DocumentFields';
 import { suggestType, titleFromFile } from './suggestType';
 import { CapturePanel } from './CapturePanel';
+import { checkImage, type QualityIssue } from '@/lib/imageQuality';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -78,6 +79,8 @@ interface Item {
   /** Reading the file's text on the server to fill in the form. */
   reading?: boolean;
   check?: UploadCheck;
+  /** Blur, darkness or low resolution found in a photo, checked in the browser. */
+  quality?: QualityIssue[];
   /** Labels of the fields filled in from the file's content. */
   filled?: string[];
 }
@@ -129,6 +132,8 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
       if (seen.current.has(item.key)) continue;
       seen.current.add(item.key);
       patch(item.key, { reading: true });
+      if (item.file.type.startsWith('image/'))
+        checkImage(item.file).then((quality) => patch(item.key, { quality })).catch(() => {});
       try {
         const check = await archiveApi.checkUpload(dossierId, item.file);
         setItems((list) => list.map((i) => {
@@ -310,8 +315,8 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
 }
 
 /** Warnings for one file: what the server found, plus an expiry date already in the past. */
-export function uploadWarnings(item: Pick<Item, 'check' | 'meta'>, today = new Date().toISOString().slice(0, 10)): string[] {
-  const out = item.check?.warnings.map((w) => w.message) ?? [];
+export function uploadWarnings(item: Pick<Item, 'check' | 'meta' | 'quality'>, today = new Date().toISOString().slice(0, 10)): string[] {
+  const out = [...(item.quality?.map((q) => q.message) ?? []), ...(item.check?.warnings.map((w) => w.message) ?? [])];
   if (item.meta.expiresOn && item.meta.expiresOn < today) out.push('Giấy tờ này đã hết hạn theo ngày hết hạn đã nhập.');
   return out;
 }

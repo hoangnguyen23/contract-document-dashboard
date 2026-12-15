@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Camera, FileCheck2, Loader2, RotateCw, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Camera, FileCheck2, Loader2, RotateCw, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { imagesToPdf, photoToPage } from '@/lib/imagesToPdf';
 import { formatSize } from '@/lib/format';
+import { checkImage, type QualityIssue } from '@/lib/imageQuality';
 
 const MAX_PAGES = 30;
 const MAX_BYTES = 10 * 1024 * 1024;
+const SHORT: Record<QualityIssue['code'], string> = { BLURRY: 'Ảnh mờ', DARK: 'Ảnh tối', LOW_RESOLUTION: 'Ảnh nhỏ' };
 
-interface Shot { key: number; file: File; preview: string; rotate: number }
+interface Shot { key: number; file: File; preview: string; rotate: number; issues?: QualityIssue[] }
 
 /**
  * Photograph a paper document page by page (the phone's camera opens directly) and join the pages into one PDF,
@@ -29,8 +31,12 @@ export function CapturePanel({ onDone, onCancel, disabled }: { onDone: (file: Fi
   function add(files: FileList | null) {
     setError(undefined);
     const images = [...(files ?? [])].filter((f) => f.type.startsWith('image/'));
-    setShots((list) => [...list, ...images.slice(0, MAX_PAGES - list.length).map((file) =>
-      ({ key: nextKey.current++, file, preview: URL.createObjectURL(file), rotate: 0 }))]);
+    const added = images.slice(0, Math.max(0, MAX_PAGES - shotsRef.current.length)).map((file): Shot =>
+      ({ key: nextKey.current++, file, preview: URL.createObjectURL(file), rotate: 0 }));
+    setShots((list) => [...list, ...added]);
+    // Look for blur, darkness and low resolution in the background; a warning never stops the user.
+    for (const shot of added)
+      checkImage(shot.file).then((issues) => update(shot.key, (s) => ({ ...s, issues }))).catch(() => {});
     if (input.current) input.current.value = '';
   }
 
@@ -94,7 +100,14 @@ export function CapturePanel({ onDone, onCancel, disabled }: { onDone: (file: Fi
         <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {shots.map((shot, i) => (
             <li key={shot.key} className="relative rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
-              <div className="aspect-[3/4] flex items-center justify-center overflow-hidden rounded">
+              <div className="relative aspect-[3/4] flex items-center justify-center overflow-hidden rounded">
+                {shot.issues && shot.issues.length > 0 && (
+                  <span className="absolute top-1 left-1 right-1 z-10 flex items-start gap-1 rounded bg-amber-100/95 dark:bg-amber-950/90 px-1.5 py-1 text-[11px] leading-tight text-amber-800 dark:text-amber-300"
+                    role="note" title={shot.issues.map((x) => x.message).join(' ')}>
+                    <AlertTriangle className="w-3 h-3 shrink-0 mt-px" />
+                    <span>{shot.issues.map((x) => SHORT[x.code]).join(', ')}. Nên chụp lại.</span>
+                  </span>
+                )}
                 <img src={shot.preview} alt={`Trang ${i + 1}`} style={{ transform: `rotate(${shot.rotate * 90}deg)` }}
                   className={'max-w-full max-h-full object-contain transition-transform ' + (documentMode ? 'grayscale contrast-150' : '')} />
               </div>
@@ -116,6 +129,11 @@ export function CapturePanel({ onDone, onCancel, disabled }: { onDone: (file: Fi
         <input type="checkbox" checked={documentMode} onChange={(e) => setDocumentMode(e.target.checked)} className="rounded" />
         Làm rõ chữ (chuyển đen trắng, tăng tương phản)
       </label>
+      {shots.some((s) => s.issues?.length) && (
+        <p className="text-xs text-amber-700 dark:text-amber-400">
+          Trang có cảnh báo vẫn ghép được, nhưng chữ có thể khó đọc khi tra cứu. Bấm thùng rác để bỏ trang đó rồi chụp lại.
+        </p>
+      )}
       {error && <p className="text-sm text-rose-600" role="alert">{error}</p>}
 
       <div className="flex flex-wrap gap-2">

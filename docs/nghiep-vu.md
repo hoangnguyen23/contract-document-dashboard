@@ -204,6 +204,11 @@ Cảnh báo hiện màu vàng dưới từng tệp, **chỉ để nhắc, không
 - **Lệch tên doanh nghiệp**: khi giấy tờ không có mã số thuế, tên doanh nghiệp đọc được không khớp tên khách hàng (so sánh sau khi bỏ dấu, bỏ các từ như "Công ty", "TNHH", "Cổ phần").
 - **Trùng tệp**: đúng tệp này (cùng mã SHA-256) đã có trong một tài liệu chưa xóa mà người dùng được xem; cảnh báo nêu tên tài liệu và mã hồ sơ. Tệp ở chi nhánh khác không được nhắc tới.
 - **Đã hết hạn**: ngày hết hạn (điền sẵn hoặc tự nhập) đã qua.
+- **Ảnh kém chất lượng** (với ảnh tải lên và từng trang chụp bằng camera, kiểm tra ngay trên trình duyệt, ảnh không gửi đi đâu):
+  - **Ảnh nhỏ**: cạnh ngắn dưới 850 điểm ảnh (trang A4 dưới khoảng 100 dpi), chữ khó đọc và OCR dễ sai.
+  - **Ảnh tối**: độ sáng trung bình dưới 85/255.
+  - **Ảnh mờ hoặc rung**: các nét chữ ở giữa trang không đủ sắc (đo bằng độ thay đổi độ sáng giữa các điểm ảnh liền nhau). Trang gần như trống thì không xét.
+  Khi chụp bằng camera, trang có cảnh báo được đánh dấu ngay trên ảnh để bỏ và chụp lại trước khi ghép.
 
 ### 5.4. Quét virus
 1. Cứ 5 giây, hệ thống lấy tối đa 20 tệp đang chờ và gửi sang ClamAV.
