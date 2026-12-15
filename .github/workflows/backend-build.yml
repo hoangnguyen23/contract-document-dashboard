@@ -29,6 +29,16 @@ jobs:
             echo "apt failed (attempt $attempt), retrying in 20 s"; sleep 20
           done
           exit 1
+      # Downloading Maven and the dependencies can fail on a network hiccup, which ended a run within a second
+      # before any test ran; try a few times so only real build or test failures fail the job.
+      - name: Download Maven and dependencies
+        working-directory: apps/api
+        run: |
+          for attempt in 1 2 3; do
+            ./mvnw -B -q -Dmaven.test.skip=true package && exit 0
+            echo "Maven download or build failed (attempt $attempt), retrying in 20 s"; sleep 20
+          done
+          exit 1
       # The integration tests start their own PostgreSQL container through Testcontainers.
       - name: Test and package API
         working-directory: apps/api
