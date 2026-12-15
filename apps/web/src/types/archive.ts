@@ -209,7 +209,15 @@ export interface Dashboard {
   pendingScan: number;
   byType: { typeCode: string; typeName: string; documents: number }[];
   byBranch: { branchId: string; branchCode: string; branchName: string; customers: number; dossiers: number; documents: number }[];
+  /** Last 12 months, oldest first; month is the first day (yyyy-MM-01). */
+  uploadsByMonth: MonthCount[];
+  openedByMonth: MonthCount[];
+  /** This month and the next 11. */
+  expiringByMonth: MonthCount[];
+  storedBytes: number;
 }
+
+export interface MonthCount { month: string; count: number }
 
 /** A digital signature in a PDF version, as the server checked it. */
 export interface PdfSignature {

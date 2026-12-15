@@ -260,6 +260,13 @@ Trang **Tra cứu** tìm trên toàn bộ tài liệu trong phạm vi chi nhánh
 ### 5.9. Tổng quan
 Số khách hàng; số hồ sơ theo từng trạng thái; số tài liệu và số tải lên trong tháng; số sắp hết hạn, đã hết hạn; số tệp đang chờ quét; tài liệu theo loại; danh sách sắp hết hạn (xuất Excel được), **tài liệu bạn mở gần đây** (lấy từ nhật ký xem/tải của chính người dùng trong 90 ngày) và tài liệu mới cập nhật. Quản trị thấy thêm bảng số liệu theo chi nhánh. Nhân viên và kiểm soát viên chỉ thấy số của chi nhánh mình.
 
+**Biểu đồ theo tháng** (giờ Việt Nam, rê chuột để xem số):
+- **Tệp tải lên** 12 tháng qua (tài liệu mới và phiên bản mới).
+- **Lượt xem và tải xuống** 12 tháng qua, đếm từ nhật ký.
+- **Giấy tờ sắp hết hạn** từ tháng này đến 11 tháng tới, theo ngày hết hạn (tài liệu đã xóa không tính), để chuẩn bị nhắc khách hàng bổ sung.
+
+Thẻ Tài liệu ghi thêm **dung lượng đang lưu** (tổng kích thước mọi phiên bản của tài liệu chưa xóa).
+
 ### 5.10. Tải cả hồ sơ
 Trong trang hồ sơ, **Tải cả hồ sơ (ZIP)** gói phiên bản hiện hành của mọi tài liệu, đặt tên `01 - <tên tài liệu>.pdf`…, kèm tệp Excel **Danh mục tài liệu** (loại, số hiệu, ngày, thẻ, phiên bản, tên tệp gốc, SHA-256). Tệp đang quét hoặc nhiễm mã độc có trong danh mục nhưng không được đưa vào ZIP. Ghi nhật ký `DOSSIER_EXPORTED` và một dòng `DOCUMENT_DOWNLOADED` cho từng tệp, như khi tải từng tệp.
 

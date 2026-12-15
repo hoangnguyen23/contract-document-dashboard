@@ -6,7 +6,9 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { EmptyState, PageHeader, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
 import { useAuth } from '@/context/AuthContext';
 import { archiveApi } from '@/lib/archiveApi';
-import { dossierStatusLabels } from '@/lib/format';
+import { dossierStatusLabels, formatSize } from '@/lib/format';
+import { MonthBars } from '@/components/ui/MonthBars';
+import type { MonthCount } from '@/types/archive';
 import { DocumentTable } from '@/features/documents/DocumentTable';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import type { DossierStatus } from '@/types/archive';
@@ -35,6 +37,22 @@ function Stat({ icon, label, value, hint, to, tone = 'indigo' }: {
   );
 }
 
+function Trend({ title, note, data, unit, highlightLast }: { title: string; note: string; data: MonthCount[]; unit: string; highlightLast?: boolean }) {
+  const total = data.reduce((sum, d) => sum + d.count, 0);
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-bold text-slate-900 dark:text-white">{title}</h2>
+          <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">{total.toLocaleString('vi-VN')} {unit}</span>
+        </div>
+        <p className="text-xs text-slate-500 mt-0.5">{note}</p>
+      </CardHeader>
+      <div className="px-4 pb-4"><MonthBars data={data} unit={unit} label={`${title} theo tháng`} highlightLast={highlightLast} /></div>
+    </Card>
+  );
+}
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const [open, setOpen] = useState<string | null>(null);
@@ -54,7 +72,7 @@ export default function DashboardPage() {
         <Stat icon={<Building2 className="w-5 h-5" />} label="Khách hàng" value={s?.customers} to="/customers" />
         <Stat icon={<FolderOpen className="w-5 h-5" />} label="Hồ sơ" value={totalDossiers}
           hint={s ? `${s.dossiers.IN_PROGRESS} đang bổ sung · ${s.dossiers.COMPLETE} đã đủ` : undefined} to="/dossiers" />
-        <Stat icon={<FileText className="w-5 h-5" />} label="Tài liệu" value={s?.documents} hint={s ? `${s.documentsThisMonth} tài liệu mới trong tháng` : undefined} to="/search" />
+        <Stat icon={<FileText className="w-5 h-5" />} label="Tài liệu" value={s?.documents} hint={s ? `${s.documentsThisMonth} mới trong tháng · ${formatSize(s.storedBytes)} đang lưu` : undefined} to="/search" />
         <Stat icon={<AlertTriangle className="w-5 h-5" />} label="Sắp hết hạn (30 ngày)" value={s?.expiringSoon}
           hint={s ? `${s.expired} tài liệu đã hết hạn` : undefined} to="/search?expiry=EXPIRING&sort=expiresOn" tone="amber" />
       </div>
@@ -62,6 +80,14 @@ export default function DashboardPage() {
       {s && s.pendingScan > 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
           <ShieldAlert className="w-4 h-4" /> {s.pendingScan} tài liệu đang chờ quét virus.
+        </div>
+      )}
+
+      {s && (
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <Trend title="Tệp tải lên" note="Tài liệu mới và phiên bản mới, 12 tháng qua" data={s.uploadsByMonth} unit="tệp" highlightLast />
+          <Trend title="Lượt xem và tải xuống" note="Theo nhật ký, 12 tháng qua" data={s.openedByMonth} unit="lượt" highlightLast />
+          <Trend title="Giấy tờ sắp hết hạn" note="Theo ngày hết hạn, từ tháng này đến 11 tháng tới" data={s.expiringByMonth} unit="tài liệu" />
         </div>
       )}
 

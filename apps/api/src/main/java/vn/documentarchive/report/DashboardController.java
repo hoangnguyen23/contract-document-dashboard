@@ -18,6 +18,8 @@ import vn.documentarchive.common.Actor;
 public class DashboardController {
     public record BranchRow(UUID branchId, String branchCode, String branchName, long customers, long dossiers, long documents) {}
     public record TypeRow(String typeCode, String typeName, long documents) {}
+    /** One calendar month (Vietnam time), first day as yyyy-MM-01. */
+    public record MonthRow(String month, long count) {}
 
     private final JdbcClient jdbc;
 
@@ -62,7 +64,38 @@ public class DashboardController {
                             rs.getLong(4), rs.getLong(5), rs.getLong(6))).list();
         }
         body.put("byBranch", branches);
+        // Counted per calendar month in Vietnam time; m is the month's first day.
+        String inMonth = " >= m and %s < m + interval '1 month'";
+        body.put("uploadsByMonth", lastTwelveMonths("""
+                select count(*) from document_versions v join documents doc on doc.id = v.document_id
+                  join dossiers d on d.id = doc.dossier_id
+                where (v.uploaded_at at time zone 'Asia/Ho_Chi_Minh')"""
+                + inMonth.formatted("(v.uploaded_at at time zone 'Asia/Ho_Chi_Minh')") + dossierScope));
+        body.put("openedByMonth", lastTwelveMonths("""
+                select count(*) from audit_logs a join documents doc on doc.id::text = a.target_id
+                  join dossiers d on d.id = doc.dossier_id
+                where a.target_type = 'DOCUMENT' and a.action in ('DOCUMENT_VIEWED', 'DOCUMENT_DOWNLOADED')
+                  and (a.at at time zone 'Asia/Ho_Chi_Minh')"""
+                + inMonth.formatted("(a.at at time zone 'Asia/Ho_Chi_Minh')") + dossierScope));
+        body.put("expiringByMonth", months("select to_char(m, 'YYYY-MM-DD'), (select count(*)" + docs
+                + " and doc.expires_on >= greatest(m::date, current_date) and doc.expires_on < (m + interval '1 month')::date)"
+                + " from generate_series(date_trunc('month', current_date), date_trunc('month', current_date) + interval '11 months',"
+                + " interval '1 month') m"));
+        body.put("storedBytes", count("""
+                select coalesce(sum(v.size_bytes), 0) from document_versions v join documents doc on doc.id = v.document_id
+                  join dossiers d on d.id = doc.dossier_id where doc.deleted_at is null""" + dossierScope));
         return body;
+    }
+
+    /** The given count (a subquery using m) for each of the last 12 months, oldest first. */
+    private List<MonthRow> lastTwelveMonths(String countSql) {
+        return months("select to_char(m, 'YYYY-MM-DD'), (" + countSql + ") from generate_series("
+                + "date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh') - interval '11 months', "
+                + "date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh'), interval '1 month') m");
+    }
+
+    private List<MonthRow> months(String sql) {
+        return jdbc.sql(sql).query((rs, n) -> new MonthRow(rs.getString(1), rs.getLong(2))).list();
     }
 
     private long count(String sql) {
