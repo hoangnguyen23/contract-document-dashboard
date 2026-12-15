@@ -31,5 +31,11 @@ class DashboardTest extends ApiTest {
         assertThat(expiring.get(0).path("month").asString()).isEqualTo(today.withDayOfMonth(1).toString());
         assertThat(expiring.get(2).path("count").asLong()).isEqualTo(before.path("expiringByMonth").get(2).path("count").asLong() + 1);
         assertThat(after.path("storedBytes").asLong()).isGreaterThan(before.path("storedBytes").asLong());
+
+        // Without a branch scope the views are counted straight from the log.
+        var all = as("t.admin").get("/api/v1/dashboard").expect(200).json();
+        assertThat(all.path("openedByMonth").size()).isEqualTo(12);
+        assertThat(all.path("openedByMonth").get(11).path("count").asLong())
+                .isGreaterThanOrEqualTo(after.path("openedByMonth").get(11).path("count").asLong());
     }
 }

@@ -64,19 +64,19 @@ public class DashboardController {
                             rs.getLong(4), rs.getLong(5), rs.getLong(6))).list();
         }
         body.put("byBranch", branches);
-        // Counted per calendar month in Vietnam time; m is the month's first day.
-        String inMonth = " >= m and %s < m + interval '1 month'";
+        // Counted per calendar month in Vietnam time, in one pass over the last 12 months of rows.
+        String since = " >= (date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh') - interval '11 months') at time zone 'Asia/Ho_Chi_Minh'";
         body.put("uploadsByMonth", lastTwelveMonths("""
-                select count(*) from document_versions v join documents doc on doc.id = v.document_id
-                  join dossiers d on d.id = doc.dossier_id
-                where (v.uploaded_at at time zone 'Asia/Ho_Chi_Minh')"""
-                + inMonth.formatted("(v.uploaded_at at time zone 'Asia/Ho_Chi_Minh')") + dossierScope));
-        body.put("openedByMonth", lastTwelveMonths("""
-                select count(*) from audit_logs a join documents doc on doc.id::text = a.target_id
-                  join dossiers d on d.id = doc.dossier_id
-                where a.target_type = 'DOCUMENT' and a.action in ('DOCUMENT_VIEWED', 'DOCUMENT_DOWNLOADED')
-                  and (a.at at time zone 'Asia/Ho_Chi_Minh')"""
-                + inMonth.formatted("(a.at at time zone 'Asia/Ho_Chi_Minh')") + dossierScope));
+                select date_trunc('month', v.uploaded_at at time zone 'Asia/Ho_Chi_Minh') as month, count(*) as n
+                from document_versions v join documents doc on doc.id = v.document_id join dossiers d on d.id = doc.dossier_id
+                where v.uploaded_at""" + since + dossierScope + " group by 1"));
+        // Every document target in the log is a document that still exists (documents are only soft-deleted), so
+        // without a branch scope there is no need to join them.
+        body.put("openedByMonth", lastTwelveMonths(
+                "select date_trunc('month', a.at at time zone 'Asia/Ho_Chi_Minh') as month, count(*) as n from audit_logs a"
+                + (branch == null ? "" : " join documents doc on doc.id::text = a.target_id join dossiers d on d.id = doc.dossier_id")
+                + " where a.target_type = 'DOCUMENT' and a.action in ('DOCUMENT_VIEWED', 'DOCUMENT_DOWNLOADED') and a.at"
+                + since + dossierScope + " group by 1"));
         body.put("expiringByMonth", months("select to_char(m, 'YYYY-MM-DD'), (select count(*)" + docs
                 + " and doc.expires_on >= greatest(m::date, current_date) and doc.expires_on < (m + interval '1 month')::date)"
                 + " from generate_series(date_trunc('month', current_date), date_trunc('month', current_date) + interval '11 months',"
@@ -87,11 +87,12 @@ public class DashboardController {
         return body;
     }
 
-    /** The given count (a subquery using m) for each of the last 12 months, oldest first. */
-    private List<MonthRow> lastTwelveMonths(String countSql) {
-        return months("select to_char(m, 'YYYY-MM-DD'), (" + countSql + ") from generate_series("
+    /** Each of the last 12 months, oldest first, with its n from a query grouped by month (missing months are 0). */
+    private List<MonthRow> lastTwelveMonths(String groupedSql) {
+        return months("select to_char(m, 'YYYY-MM-DD'), coalesce(x.n, 0) from generate_series("
                 + "date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh') - interval '11 months', "
-                + "date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh'), interval '1 month') m");
+                + "date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh'), interval '1 month') m "
+                + "left join (" + groupedSql + ") x on x.month = m order by m");
     }
 
     private List<MonthRow> months(String sql) {

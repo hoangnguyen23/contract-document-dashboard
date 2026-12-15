@@ -236,11 +236,11 @@ Trang **Tra cứu** tìm trên toàn bộ tài liệu trong phạm vi chi nhánh
 **Từ khóa** được tìm trong: tên, số hiệu, ghi chú, thẻ tài liệu; tên và mã số thuế khách hàng; mã và tên hồ sơ; tên tệp; **nội dung chữ** của phiên bản hiện hành.
 - Mỗi từ gõ vào đều phải xuất hiện (ở bất kỳ trường nào).
 - Không phân biệt hoa thường và **dấu tiếng Việt**: gõ "uy quyen" tìm được "Ủy quyền".
-- **Chịu lỗi gõ:** từ từ 4 ký tự trở lên được so gần đúng, nên "quyenn" vẫn tìm được "quyền".
+- **Chịu lỗi gõ:** từ từ 4 ký tự trở lên được so gần đúng với tên, số hiệu, ghi chú, thẻ, khách hàng, hồ sơ và tên tệp, nên "quyenn" vẫn tìm được "Giấy ủy quyền". Nội dung chữ của tệp được so khớp đúng từng từ (vẫn không phân biệt hoa thường và dấu), vì so gần đúng trên toàn bộ chữ của hàng chục nghìn tài liệu quá chậm (xem [hieu-nang.md](hieu-nang.md)).
 
 **Bộ lọc:** loại tài liệu, chi nhánh (chỉ quản trị), trạng thái hồ sơ, khoảng ngày ban hành, thẻ, tình trạng hạn (sắp hết hạn trong 30 ngày, đã hết hạn).
 
-**Sắp xếp:** khi có từ khóa, mặc định là **phù hợp nhất** (khớp ở tên, số hiệu, khách hàng xếp trên khớp trong nội dung); ngoài ra: mới cập nhật, ngày hết hạn gần nhất, ngày ban hành mới nhất, tên A–Z.
+**Sắp xếp:** khi có từ khóa, mặc định là **phù hợp nhất** (khớp ở tên tài liệu xếp trước, rồi số hiệu, khách hàng, hồ sơ, rồi mới tới khớp trong nội dung; trùng hẳn số hiệu hoặc mã số thuế được đưa lên đầu); ngoài ra: mới cập nhật, ngày hết hạn gần nhất, ngày ban hành mới nhất, tên A–Z.
 
 **Bộ lọc đã lưu:** người dùng lưu bộ lọc đang dùng dưới một tên (tối đa 20 bộ) để chạy lại bằng một cú bấm. Bộ lọc là của riêng từng người và chạy qua tra cứu bình thường, nên không bao giờ thấy quá phạm vi hiện tại của mình.
 
@@ -335,7 +335,7 @@ Khi chạy với profile `demo`: chi nhánh **B01 Hà Nội** và **B02 TP.HCM**
 ## 9. Phụ lục kỹ thuật
 
 ### Cơ sở dữ liệu
-10 bảng, tạo bởi các tệp `V1`–`V7` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên cột `documents.search_text` do trigger cập nhật.
+10 bảng, tạo bởi các tệp `V1`–`V8` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên hai cột do trigger cập nhật: `documents.search_text` (mọi thứ, kể cả nội dung chữ) và `documents.search_meta` (chỉ thông tin mô tả, dùng để so gần đúng).
 
 ### Lưu trữ tệp
 Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM bằng `CG_STORAGE_KEY` (gắn với mã phiên bản, nên chép tệp sang tên khác sẽ không mở được). Tệp lưu trước khi có khóa vẫn đọc được và được mã hóa dần khi khởi động. **Mất khóa là mất tệp**: khóa phải được sao lưu riêng.

@@ -160,9 +160,10 @@ public class DocumentController {
         if (tag != null && !tag.isBlank()) { where.add("? = any(doc.tags)"); params.add(tag.strip().toLowerCase()); }
         List<String> words = searchWords(q);
         for (String word : words) {
-            // Every word must appear (ignoring case and diacritics); longer words also match with a small typo.
+            // Every word must appear (ignoring case and diacritics). Longer words also match with a small typo in the
+            // name, number, customer, dossier or file name; comparing against all the extracted text would be too slow.
             if (word.length() >= 4) {
-                where.add("(doc.search_text like ? or ? <% doc.search_text)");
+                where.add("(doc.search_text like ? or ? <% doc.search_meta)");
                 params.add(Text.likePattern(word));
                 params.add(word);
             } else {
@@ -474,11 +475,14 @@ public class DocumentController {
         if (words.isEmpty()) return "doc.updated_at";
         var parts = new ArrayList<String>();
         for (String word : words) {
-            parts.add("(case when doc.search_text like ? then 1.0 else word_similarity(?, doc.search_text) end)");
-            parts.add("(case when archive_fold(doc.title) like ? then 1.0 else 0 end)");
+            // Title, then other metadata, then the text. search_meta is short and already folded, so it is cheap to test
+            // on every match, even tens of thousands; the title is folded only for the rows where metadata matched.
+            parts.add("(case when doc.search_meta like ? then (case when archive_fold(doc.title) like ? then 3.0 else 2.0 end)"
+                    + " when doc.search_text like ? then 1.0 else word_similarity(?, doc.search_meta) end)");
+            params.add(Text.likePattern(word));
+            params.add(Text.likePattern(word));
             params.add(Text.likePattern(word));
             params.add(word);
-            params.add(Text.likePattern(word));
         }
         String whole = String.join(" ", words);
         parts.add("(case when archive_fold(doc.document_number) = ? or c.tax_code = ? then 5.0 else 0 end)");

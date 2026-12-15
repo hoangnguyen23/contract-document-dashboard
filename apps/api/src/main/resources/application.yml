@@ -8,6 +8,10 @@ spring:
     hikari:
       maximum-pool-size: 10
       connection-timeout: 5000
+      # Plan every query for its actual values. After five runs the JDBC driver reuses a prepared statement and
+      # PostgreSQL may switch to a generic plan, which cannot use the trigram index for a LIKE pattern it does not
+      # know yet: with 50,000 documents a search went from 20 ms to over a second. Planning costs a millisecond.
+      connection-init-sql: set plan_cache_mode = force_custom_plan
   flyway:
     enabled: true
   servlet:
