@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Building2, FileText, FolderOpen, ShieldAlert } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { EmptyState, PageHeader, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
+import { EmptyState, LoadError, PageHeader, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
 import { useAuth } from '@/context/AuthContext';
 import { archiveApi } from '@/lib/archiveApi';
 import { dossierStatusLabels, formatSize } from '@/lib/format';
@@ -67,6 +67,7 @@ export default function DashboardPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader title={`Xin chào, ${user?.displayName ?? ''}`} description={user?.branchName ? `Số liệu của ${user.branchName}` : 'Số liệu toàn hệ thống'} />
+      {summary.isError && <Card><LoadError error={summary.error} onRetry={() => void summary.refetch()} /></Card>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={<Building2 className="w-5 h-5" />} label="Khách hàng" value={s?.customers} to="/customers" />

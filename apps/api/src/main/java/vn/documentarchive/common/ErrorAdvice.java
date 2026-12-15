@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -102,6 +103,18 @@ public class ErrorAdvice {
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<Map<String, Object>> missing(HttpServletRequest request) {
         return problem(ApiException.notFound("Không tìm thấy tài nguyên."), request);
+    }
+
+    public static ApiException databaseUnavailable() {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "DATABASE_UNAVAILABLE",
+                "Máy chủ tạm thời không kết nối được cơ sở dữ liệu. Hãy thử lại sau ít phút.", null);
+    }
+
+    /** The database is down or unreachable (including a connection that could not be obtained in time). */
+    @ExceptionHandler(DataAccessResourceFailureException.class)
+    ResponseEntity<Map<String, Object>> databaseDown(DataAccessResourceFailureException ex, HttpServletRequest request) {
+        LOG.warn("Database unavailable for {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().toString());
+        return problem(databaseUnavailable(), request);
     }
 
     @ExceptionHandler(Exception.class)

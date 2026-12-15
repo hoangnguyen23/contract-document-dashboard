@@ -7,6 +7,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
@@ -19,6 +22,7 @@ import vn.documentarchive.common.ErrorAdvice;
 /** Resolves the session cookie, enforces CSRF on writes and exposes the signed-in {@link Actor}. */
 @Component
 public class SessionFilter extends OncePerRequestFilter {
+    private static final Logger LOG = LoggerFactory.getLogger(SessionFilter.class);
     public static final String COOKIE = "da-session";
     public static final String SESSION = "archive.session";
     public static final String ACTOR = "archive.actor";
@@ -73,11 +77,20 @@ public class SessionFilter extends OncePerRequestFilter {
             }
             chain.doFilter(request, response);
         } catch (ApiException ex) {
-            var problem = ErrorAdvice.problem(ex, request);
-            response.setStatus(problem.getStatusCode().value());
-            response.setContentType("application/problem+json;charset=UTF-8");
-            response.getWriter().write(json.writeValueAsString(problem.getBody()));
+            write(request, response, ex);
+        } catch (DataAccessException ex) {
+            // The database cannot be reached while checking the session: answer in the usual shape, not a bare 500.
+            LOG.warn("Session check failed for {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().toString());
+            write(request, response, ErrorAdvice.databaseUnavailable());
         }
+    }
+
+    private void write(HttpServletRequest request, HttpServletResponse response, ApiException ex) throws IOException {
+        if (response.isCommitted()) return;
+        var problem = ErrorAdvice.problem(ex, request);
+        response.setStatus(problem.getStatusCode().value());
+        response.setContentType("application/problem+json;charset=UTF-8");
+        response.getWriter().write(json.writeValueAsString(problem.getBody()));
     }
 
     static String cookie(HttpServletRequest request) {

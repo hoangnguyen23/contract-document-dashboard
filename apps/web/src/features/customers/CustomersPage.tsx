@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Form';
-import { EmptyState, LoadingRows, PageHeader, Pagination, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
+import { EmptyState, LoadError, LoadingRows, PageHeader, Pagination, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
 import { usePermission } from '@/hooks/usePermission';
 import { useDebounced } from '@/hooks/useDebounced';
 import { archiveApi } from '@/lib/archiveApi';
@@ -49,7 +49,7 @@ export default function CustomersPage() {
             </Select>
           )}
         </div>
-        {list.isLoading ? <LoadingRows /> : list.data && list.data.items.length > 0 ? (
+        {list.isLoading ? <LoadingRows /> : list.isError ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : list.data && list.data.items.length > 0 ? (
           <>
             <div className="overflow-x-auto">
               <table className={tableClass}>

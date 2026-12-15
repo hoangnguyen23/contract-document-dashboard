@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, FolderPlus, Pencil } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, LoadingRows, PageHeader } from '@/components/ui/Page';
+import { EmptyState, isNotFound, LoadError, LoadingRows, PageHeader } from '@/components/ui/Page';
 import { archiveApi } from '@/lib/archiveApi';
 import { formatDateTime } from '@/lib/format';
 import { DossierForm } from '@/features/dossiers/DossierForm';
@@ -33,6 +33,7 @@ export default function CustomerDetailPage() {
   const documents = useQuery({ queryKey: ['documents', { customerId: id }], queryFn: () => archiveApi.documents({ customerId: id, size: 10 }) });
 
   if (customer.isLoading) return <LoadingRows />;
+  if (customer.isError && !isNotFound(customer.error)) return <LoadError error={customer.error} onRetry={() => void customer.refetch()} />;
   if (!customer.data) return <EmptyState title="Không tìm thấy khách hàng" hint="Khách hàng không tồn tại hoặc thuộc chi nhánh khác." />;
   const c = customer.data;
   return (
@@ -59,7 +60,7 @@ export default function CustomerDetailPage() {
       </Card>
       <Card>
         <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Hồ sơ ({c.dossierCount})</h2></CardHeader>
-        {dossiers.isLoading ? <LoadingRows /> : dossiers.data?.items.length
+        {dossiers.isLoading ? <LoadingRows /> : dossiers.isError ? <LoadError error={dossiers.error} onRetry={() => void dossiers.refetch()} /> : dossiers.data?.items.length
           ? <DossierList items={dossiers.data.items} showCustomer={false} />
           : <EmptyState title="Khách hàng chưa có hồ sơ" hint='Bấm "Tạo hồ sơ" để bắt đầu lưu tài liệu.' />}
       </Card>

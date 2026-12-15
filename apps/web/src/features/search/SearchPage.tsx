@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Form';
-import { EmptyState, LoadingRows, PageHeader, Pagination } from '@/components/ui/Page';
+import { EmptyState, LoadError, LoadingRows, PageHeader, Pagination } from '@/components/ui/Page';
 import { usePermission } from '@/hooks/usePermission';
 import { useDebounced } from '@/hooks/useDebounced';
 import { archiveApi, downloadUrl } from '@/lib/archiveApi';
@@ -101,7 +101,7 @@ export default function SearchPage() {
       </Card>
 
       <Card>
-        {result.isLoading ? <LoadingRows /> : result.data && result.data.items.length > 0 ? (
+        {result.isLoading ? <LoadingRows /> : result.isError ? <LoadError error={result.error} onRetry={() => void result.refetch()} /> : result.data && result.data.items.length > 0 ? (
           <>
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
               <p className="text-sm text-slate-500"><b className="text-slate-900 dark:text-white tabular-nums">{result.data.total.toLocaleString('vi-VN')}</b> tài liệu</p>

@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Form';
-import { EmptyState, LoadingRows, PageHeader, Pagination } from '@/components/ui/Page';
+import { EmptyState, LoadError, LoadingRows, PageHeader, Pagination } from '@/components/ui/Page';
 import { cn } from '@/components/ui/Button';
 import { usePermission } from '@/hooks/usePermission';
 import { useDebounced } from '@/hooks/useDebounced';
@@ -65,7 +65,7 @@ export default function DossiersPage() {
             )}
           </div>
         </div>
-        {list.isLoading ? <LoadingRows /> : list.data && list.data.items.length > 0 ? (
+        {list.isLoading ? <LoadingRows /> : list.isError ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : list.data && list.data.items.length > 0 ? (
           <>
             <DossierList items={list.data.items} />
             <Pagination page={list.data.page} size={list.data.size} total={list.data.total} onChange={(p) => set('page', String(p))} />

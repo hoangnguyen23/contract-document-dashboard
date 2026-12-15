@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DownloadLink } from '@/components/ui/DownloadLink';
-import { EmptyState, LoadingRows, PageHeader } from '@/components/ui/Page';
+import { EmptyState, isNotFound, LoadError, LoadingRows, PageHeader } from '@/components/ui/Page';
 import { useToast } from '@/context/ToastContext';
 import { usePermission } from '@/hooks/usePermission';
 import { archiveApi } from '@/lib/archiveApi';
@@ -53,6 +53,7 @@ export default function DossierDetailPage() {
   });
 
   if (dossier.isLoading) return <LoadingRows />;
+  if (dossier.isError && !isNotFound(dossier.error)) return <LoadError error={dossier.error} onRetry={() => void dossier.refetch()} />;
   if (!dossier.data) return <EmptyState title="Không tìm thấy hồ sơ" hint="Hồ sơ không tồn tại hoặc thuộc chi nhánh khác." />;
   const d = dossier.data;
   const editable = d.status === 'IN_PROGRESS';
@@ -76,7 +77,7 @@ export default function DossierDetailPage() {
               <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu trong hồ sơ ({d.documentCount})</h2>
               {d.documentCount > 0 && <ViewToggle view={view} onChange={setView} />}
             </CardHeader>
-            {documents.isLoading ? <LoadingRows /> : documents.data?.items.length
+            {documents.isLoading ? <LoadingRows /> : documents.isError ? <LoadError error={documents.error} onRetry={() => void documents.refetch()} /> : documents.data?.items.length
               ? view === 'grid'
                 ? <DocumentGrid items={documents.data.items} onOpen={setOpen} showContext={false} />
                 : <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />

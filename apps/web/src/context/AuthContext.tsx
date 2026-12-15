@@ -44,8 +44,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Wire 401 handler: when any API call gets 401, redirect to login
     setUnauthenticatedHandler(() => {
       clearWorkspace();
-      // Use replace to avoid back-button loop
-      window.location.replace('/login');
+      // Use replace to avoid back-button loop. Keep the page the user was on, so signing in again returns there.
+      // Several requests can fail at once; once on the login page, stay there so the remembered page is not lost.
+      const here = window.location.pathname + window.location.search;
+      if (window.location.pathname.startsWith('/login')) return;
+      window.location.replace(here === '/' ? '/login' : `/login?next=${encodeURIComponent(here)}`);
     });
 
     refreshSession().catch(() => {

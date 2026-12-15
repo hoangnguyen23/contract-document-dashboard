@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
 import { Button } from './Button';
 
 export const PageHeader: React.FC<{ title: string; description?: string; actions?: React.ReactNode }> = ({ title, description, actions }) => (
@@ -19,6 +19,22 @@ export const EmptyState: React.FC<{ title: string; hint?: string }> = ({ title, 
     {hint && <p className="text-sm mt-1">{hint}</p>}
   </div>
 );
+
+/** Shown instead of an empty list when the list could not be loaded, so a failure is never mistaken for "no data". */
+export const LoadError: React.FC<{ error: unknown; onRetry?: () => void }> = ({ error, onRetry }) => {
+  const detail = (error as { detail?: string } | null)?.detail;
+  return (
+    <div className="flex flex-col items-center justify-center py-14 text-center text-slate-500 dark:text-slate-400" role="alert">
+      <AlertTriangle className="w-10 h-10 mb-3 text-amber-400" />
+      <p className="font-semibold text-slate-700 dark:text-slate-300">Không tải được dữ liệu</p>
+      <p className="text-sm mt-1">{detail ?? 'Hãy thử lại sau ít phút.'}</p>
+      {onRetry && <Button variant="outline" className="mt-4" onClick={onRetry}><RefreshCw className="w-4 h-4" /> Thử lại</Button>}
+    </div>
+  );
+};
+
+/** True when a failed request was a real "not found" (or outside the user's branch), not an outage. */
+export const isNotFound = (error: unknown) => (error as { status?: number } | null)?.status === 404;
 
 export const LoadingRows: React.FC = () => (
   <div className="p-6 space-y-3" aria-busy="true">
