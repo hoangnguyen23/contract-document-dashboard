@@ -325,6 +325,7 @@ Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "a
 | `INVALID_TWO_FACTOR_CODE` | Mã xác thực sai, hết hạn hoặc đã dùng | Mã xác thực không đúng hoặc đã hết hạn |
 | 403 | Thao tác vượt vai trò | Chỉ kiểm soát viên/quản trị viên được thực hiện |
 | 404 | Dữ liệu ngoài chi nhánh hoặc không tồn tại | Không tìm thấy |
+| `DATABASE_UNAVAILABLE` (503) | Máy chủ không kết nối được cơ sở dữ liệu | Máy chủ tạm thời không kết nối được cơ sở dữ liệu. Hãy thử lại sau ít phút. |
 
 Lỗi trả về dạng RFC 9457 (`application/problem+json`) có `code`, `detail` tiếng Việt và `field` để giao diện đánh dấu đúng ô nhập.
 

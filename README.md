@@ -57,10 +57,12 @@ Mỗi bản sao lưu là một thư mục gồm `database.dump` (pg_dump), `arch
 
 ## Kiểm thử
 
+Danh sách kịch bản đã kiểm và kết quả: [docs/kiem-thu.md](docs/kiem-thu.md).
+
 Tự động (cũng chạy trên GitHub Actions ở mỗi lần push):
 
 ```powershell
-cd apps/api; .\mvnw verify          # 40+ kiểm thử API, PostgreSQL thật qua Testcontainers (cần Docker)
+cd apps/api; .\mvnw verify          # 66 kiểm thử API, PostgreSQL thật qua Testcontainers (cần Docker)
 cd apps/web; npm test              # kiểm thử đơn vị giao diện
 cd apps/web; npm run test:e2e      # kiểm thử trên trình duyệt, cần demo đang chạy và CG_DEMO_PASSWORD
 ```

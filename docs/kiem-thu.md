@@ -1,0 +1,123 @@
+# Kịch bản kiểm thử
+
+Đợt kiểm thử ngày 15/12/2026 trên nhánh `feature/document-archive`. Mỗi kịch bản là một tình huống có thể xảy ra khi dùng thật, kiểm bằng 1–2 trường hợp tiêu biểu (không liệt kê hàng nghìn trường hợp).
+
+**Cách kiểm:**
+- **API**: kiểm thử tự động bằng JUnit trên PostgreSQL thật (Testcontainers), `cd apps/api; .\mvnw verify`.
+- **Trình duyệt**: Playwright điều khiển trình duyệt Edge thật trên bản demo đang chạy, `cd apps/web; npm run test:e2e`.
+- **Chạy thật**: thao tác trên bản demo với ClamAV, PostgreSQL và Tesseract thật, có tắt/bật dịch vụ (Docker).
+
+Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn vị giao diện, **16/16** kịch bản trình duyệt, smoke test API, các kịch bản chạy thật đều **đạt**. 12 lỗi tìm được đã sửa (cột "Đã sửa"), không đổi nghiệp vụ.
+
+## 1. Đăng nhập, phiên làm việc
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 1.1 | Sai mật khẩu: báo lỗi chung, ở lại trang đăng nhập; đúng thì vào | Trình duyệt S1, API `AuthTest` | Đạt |
+| 1.2 | Sai 5 lần trong 15 phút: tạm chặn | API `AuthTest` | Đạt |
+| 1.3 | Tài khoản bị khóa: không đăng nhập được, phiên đang mở bị đăng xuất | API `AuthTest` | Đạt |
+| 1.4 | Xác thực 2 lớp: thiếu mã, mã sai, mã dùng lại; quản trị tắt giúp | API `SecurityTest` | Đạt |
+| 1.5 | Không thao tác 30 phút: phiên hết | API `SecurityTest` | Đạt |
+| 1.6 | Đã đăng xuất, cookie giả hoặc cookie quá dài: bị từ chối (401) | API `ScenarioTest` | Đạt |
+| 1.7 | Thao tác ghi không có mã CSRF: bị từ chối | API `AuthTest` | Đạt |
+| 1.8 | Mở đường dẫn hồ sơ (hoặc quét QR) khi chưa đăng nhập: đăng nhập xong về đúng hồ sơ | Trình duyệt S2 | Đạt |
+| 1.9 | Phiên bị đăng xuất giữa lúc đang làm: về trang đăng nhập, đăng nhập lại thì quay về đúng trang | Trình duyệt S13 | **Đã sửa**: trước đây về trang Tổng quan, mất trang đang làm |
+| 1.10 | Đổi mật khẩu: sai mật khẩu cũ, mật khẩu mới quá ngắn | API `AuthTest` | Đạt |
+
+## 2. Nhập liệu sai
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 2.1 | Mã số thuế sai định dạng, trùng toàn hệ thống | API `CustomerTest`, Trình duyệt (archive) | Đạt |
+| 2.2 | Vượt độ dài (tên 251 ký tự), email sai, mã đơn vị phụ thuộc sai; khoảng trắng thừa được cắt | API `ScenarioTest` | Đạt |
+| 2.3 | Tài liệu: loại không tồn tại, ngày hết hạn trước ngày ban hành, quá 10 thẻ | API `DocumentTest` | Đạt |
+| 2.4 | JSON hỏng, trạng thái không tồn tại, mã định danh sai dạng, ngày `15/12/2026` trong bộ lọc | API `ScenarioTest` | **Đã sửa**: bộ lọc tra cứu có mã sai dạng (`?customerId=xyz`) trả lỗi máy chủ 500, nay trả 400 chỉ rõ tham số |
+| 2.5 | Gửi sai kiểu dữ liệu (JSON thay vì tệp) hoặc sai phương thức | API `ScenarioTest` | **Đã sửa**: trước trả 500, nay 415/405 |
+| 2.6 | Quản trị gán khách hàng cho chi nhánh không tồn tại | API `ScenarioTest` | **Đã sửa**: trước trả 500, nay 400 |
+| 2.7 | Từ khóa có `%`, `_`, `\`, dấu nháy, 5.000 ký tự; trang âm, cỡ trang 100.000 | API `ScenarioTest` | Đạt (tìm đúng chữ, cỡ trang bị giới hạn 100) |
+| 2.8 | Tạo hồ sơ bị từ chối vì thiếu tên | Rà mã | **Đã sửa**: trước vẫn tiêu một số thứ tự, làm mã hồ sơ bị nhảy số |
+
+## 3. Tệp tải lên
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 3.1 | Tệp không phải PDF/JPEG/PNG (đổi đuôi), tệp rỗng | API `DocumentTest`, Trình duyệt S3 | Đạt |
+| 3.2 | PDF bị cắt ngang (hỏng), PDF đặt mật khẩu | API `ScenarioTest` | Đạt (báo "Không đọc được tệp PDF…", không để lại tài liệu dở dang) |
+| 3.3 | Ảnh PNG đặt tên `.pdf`: lưu đúng là ảnh | API `ScenarioTest` | Đạt |
+| 3.4 | Tệp hơn 10 MB | API `ScenarioTest` (413), Trình duyệt S3 (chặn trước khi gửi) | Đạt |
+| 3.5 | Hơn 20 tệp một lần | Trình duyệt S3 | Đạt |
+| 3.6 | Tên tệp chứa đường dẫn `..\..\` và dấu nháy; tên tiếng Việt | API `ScenarioTest` | Đạt (chỉ giữ `evil.pdf`, tải xuống an toàn) |
+| 3.7 | Thiếu tệp, hồ sơ hoặc tài liệu không tồn tại | API `ScenarioTest` | Đạt (404) |
+| 3.8 | Tệp trùng (cùng SHA-256): cảnh báo, không chặn; chi nhánh khác không bị lộ | API `UploadCheckTest` | Đạt |
+| 3.9 | Điền sẵn số hiệu, ngày, cảnh báo lệch mã số thuế/tên doanh nghiệp | API `UploadCheckTest`, `FieldExtractorTest` | Đạt |
+| 3.10 | Ảnh scan: OCR tiếng Việt trên máy chủ rồi tìm được | API `OcrTest` (Tesseract thật) | Đạt |
+| 3.11 | Chụp bằng điện thoại: 2 trang, trang nhỏ và tối bị đánh dấu, ghép thành 1 PDF rồi tải lên | Trình duyệt S8 (màn hình 390×844) | Đạt |
+| 3.12 | PDF có chữ ký số: hợp lệ, ký thêm, bị sửa | API `SignatureTest` | Đạt |
+
+## 4. Quét virus (ClamAV thật)
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 4.1 | PDF chứa mẫu virus EICAR: đánh dấu Nhiễm, không mở, không có ảnh thu nhỏ, không vào ZIP, không xác nhận đủ được hồ sơ | Chạy thật | Đạt |
+| 4.2 | Thay bằng phiên bản sạch: quét Sạch, xác nhận đủ được | Chạy thật | Đạt |
+| 4.3 | Máy quét tắt: vẫn tải lên, tệp ở trạng thái Đang quét, chưa mở được; bật lại thì tự quét xong | Chạy thật (tắt/bật container) | Đạt |
+| 4.4 | Một tệp lưu trữ bị mất/hỏng nằm đầu hàng đợi quét | API `ScanQueueTest` | **Đã sửa**: trước đây cả hàng đợi bị kẹt, mọi tệp tải lên sau đó không bao giờ được quét |
+
+## 5. Phân quyền và phạm vi chi nhánh
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 5.1 | Chi nhánh khác đoán đúng đường dẫn: xem, tải, nội dung chữ, chữ ký, ảnh thu nhỏ, lịch sử, ZIP, sửa, xóa, thêm phiên bản, tải vào hồ sơ: đều "Không tìm thấy" | API `ScenarioTest`, `DossierLifecycleTest`; Trình duyệt S6 | Đạt |
+| 5.2 | Nhân viên: không có nút xác nhận hồ sơ, không vào được Nhật ký, Người dùng (giao diện chuyển về Tổng quan; API 403) | Trình duyệt S6, API `ScenarioTest` | Đạt |
+| 5.3 | Nhân viên gửi kèm mã chi nhánh khác để chuyển khách hàng: bị bỏ qua | API `ScenarioTest` | Đạt |
+| 5.4 | Kiểm soát viên không quản trị người dùng, không kiểm tra toàn vẹn | API `ScenarioTest`, `AdminTest` | Đạt |
+| 5.5 | Tab Lịch sử tài liệu chỉ kiểm soát viên/quản trị thấy | Trình duyệt S7 | Đạt |
+| 5.6 | Quản trị sửa người dùng ở chi nhánh đã ngừng hoạt động (không chuyển chi nhánh) | API `ScenarioTest` | **Đã sửa**: trước bị báo "chi nhánh ngừng hoạt động", không sửa được kể cả họ tên |
+| 5.7 | Không tự khóa/hạ quyền chính mình; tên đăng nhập, mã chi nhánh trùng | API `AdminTest`, `ScenarioTest` | Đạt |
+
+## 6. Vòng đời hồ sơ
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 6.1 | Đang bổ sung → Đã đủ → Lưu trữ, mở lại; chuyển sai sơ đồ bị chặn; hồ sơ rỗng không xác nhận được | API `DossierLifecycleTest`, Trình duyệt (archive) | Đạt |
+| 6.2 | Hồ sơ Đã đủ/Lưu trữ: không thêm, sửa, xóa tài liệu; hồ sơ lưu trữ không sửa tên | API `DossierLifecycleTest` | Đạt |
+| 6.3 | Hai người cùng lúc: nhân viên tải lên đúng lúc kiểm soát viên bấm xác nhận đủ | API `ScenarioTest` (5 lần) | **Đã sửa**: trước đây tài liệu có thể lọt vào hồ sơ đã xác nhận đủ |
+| 6.4 | Hai người cùng thêm phiên bản mới cho một tài liệu | API `ScenarioTest` | **Đã sửa**: trước một người bị báo lỗi "Giá trị đã tồn tại"; nay cả hai được lưu thành phiên bản 2 và 3 |
+| 6.5 | Hai chi nhánh cùng tạo khách hàng một mã số thuế | API `ScenarioTest` | Đạt (một bên được, một bên báo trùng) |
+
+## 7. Tra cứu, xem, xuất
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 7.1 | Không dấu, sai chính tả, xếp hạng, chỉ trong chi nhánh | API `DocumentTest`, Trình duyệt (archive) | Đạt |
+| 7.2 | Xem PDF tô sáng từ khóa, nội dung chữ, thêm phiên bản, so sánh phiên bản | Trình duyệt S7, (archive) | Đạt |
+| 7.3 | Xem/tải được ghi nhật ký; lịch sử tài liệu | API `DocumentTest`, `DocumentHistoryTest` | Đạt |
+| 7.4 | Tải cả hồ sơ ZIP kèm danh mục Excel | Trình duyệt S10, API `ExportTest` | Đạt |
+| 7.5 | In bìa có mã QR và mục lục | Trình duyệt S9 | Đạt |
+| 7.6 | Bộ lọc đã lưu, tài liệu mở gần đây | API `PreferenceTest` | Đạt |
+| 7.7 | Tổng quan và biểu đồ 12 tháng | API `DashboardTest` | Đạt |
+
+## 8. Mất kết nối, máy chủ lỗi
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 8.1 | Mất mạng giữa lúc tải 2 tệp: tệp lên xong rời danh sách, tệp lỗi ở lại với lời báo tiếng Việt; có mạng gửi lại, không bị trùng | Trình duyệt S4 | **Đã sửa**: trước lời báo là "Network Error" tiếng Anh |
+| 8.2 | Máy chủ trả lỗi khi mở danh sách | Trình duyệt S5 | **Đã sửa**: trước trang báo "Chưa có khách hàng — bấm Thêm khách hàng", dễ hiểu nhầm là mất dữ liệu; nay báo "Không tải được dữ liệu" kèm nút Thử lại (áp dụng cho Khách hàng, Hồ sơ, Tra cứu, Nhật ký, chi tiết khách hàng/hồ sơ, Tổng quan) |
+| 8.3 | Tắt PostgreSQL khi đang dùng: API trả lời ngay, không treo; bật lại thì tự hồi phục, phiên cũ vẫn dùng được | Chạy thật (tắt/bật container) | **Đã sửa**: trước trả lỗi 500 dạng mặc định không có lời giải thích; nay 503 "Máy chủ tạm thời không kết nối được cơ sở dữ liệu…" |
+
+## 9. Nhật ký, sao lưu, giao diện
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 9.1 | Nhật ký không sửa/xóa được; sửa, xóa dòng bị phát hiện | API `AuditChainTest` | Đạt |
+| 9.2 | Quản trị bấm Kiểm tra toàn vẹn | Trình duyệt S11 | Đạt |
+| 9.3 | Tệp lưu trữ được mã hóa; chép sang tên khác hoặc sai khóa thì không mở | API `SecurityTest`, `BlobStoreTest` | Đạt |
+| 9.4 | Sao lưu, tạo thêm dữ liệu, khôi phục: dữ liệu mới mất, tệp cũ mở được, nhật ký vẫn toàn vẹn | Chạy thật (`backup.ps1`, `restore.ps1 -Force`) | Đạt |
+| 9.5 | Bản sao lưu bị hỏng; khôi phục không xác nhận | Chạy thật | Đạt (từ chối) |
+| 9.6 | Giao diện tối được nhớ sau khi tải lại; phím `/` mở tra cứu | Trình duyệt S12 | Đạt |
+
+## Chưa kiểm trong đợt này
+
+- Chạy cả ứng dụng bằng Docker (`compose --profile app`): đã có bước build ảnh Docker trên GitHub Actions, chưa chạy lại trên máy.
+- Cảnh báo "Bạn vẫn đang làm việc chứ?" 1 phút trước khi tự đăng xuất: chỉ kiểm phía máy chủ (`SecurityTest`), chưa chờ đủ 29 phút trên trình duyệt.
+- Camera thật của điện thoại: kiểm bằng ảnh chọn từ tệp trên màn hình điện thoại giả lập.
