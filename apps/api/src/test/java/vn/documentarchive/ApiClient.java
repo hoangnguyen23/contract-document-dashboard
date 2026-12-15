@@ -72,6 +72,11 @@ public final class ApiClient {
         return send(HttpRequest.newBuilder(URI.create(base + path)).header("X-CSRF-Token", csrf).DELETE());
     }
 
+    /** Sends a raw JSON body as it is, e.g. one that is cut off. */
+    public Response send(String method, String path, String rawBody) {
+        return send(json(path).method(method, HttpRequest.BodyPublishers.ofString(rawBody)));
+    }
+
     /** Sends a write without the CSRF header, as a forged cross-site request would. */
     public Response postWithoutCsrf(String path, Object body) {
         return send(HttpRequest.newBuilder(URI.create(base + path)).header("Content-Type", "application/json")

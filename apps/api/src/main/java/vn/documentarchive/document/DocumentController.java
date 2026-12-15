@@ -240,8 +240,9 @@ public class DocumentController {
     @PostMapping(path = "/documents/{id}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
     DocumentDetail newVersion(Actor actor, @PathVariable UUID id, @RequestPart("file") MultipartFile file) {
+        requireEditableDossier(actor, find(actor, id).dossierId());
+        // Read again under the dossier lock: two versions sent at the same moment each get their own number.
         DocumentSummary current = find(actor, id);
-        requireEditableDossier(actor, current.dossierId());
         int next = current.currentVersion() + 1;
         String name = originalName(file);
         storeVersion(actor, id, next, file, name);
@@ -252,6 +253,7 @@ public class DocumentController {
     }
 
     @PutMapping("/documents/{id}")
+    @Transactional
     DocumentDetail updateMetadata(Actor actor, @PathVariable UUID id, @RequestBody MetadataRequest body) {
         DocumentSummary current = find(actor, id);
         requireEditableDossier(actor, current.dossierId());
@@ -269,6 +271,7 @@ public class DocumentController {
 
     /** Soft delete: the record and its files stay for audit but disappear from lists and search. */
     @DeleteMapping("/documents/{id}")
+    @Transactional
     ResponseEntity<Void> delete(Actor actor, @PathVariable UUID id) {
         DocumentSummary current = find(actor, id);
         requireEditableDossier(actor, current.dossierId());
@@ -404,7 +407,9 @@ public class DocumentController {
     }
 
     private void requireEditableDossier(Actor actor, UUID dossierId) {
-        var dossier = jdbc.sql("select branch_id, status from dossiers where id = ?").param(dossierId)
+        // Locks the dossier row until the change is saved, so a supervisor confirming the dossier at the same moment waits
+        // for it (and sees the new document) instead of the document landing in a dossier that is already complete.
+        var dossier = jdbc.sql("select branch_id, status from dossiers where id = ? for update").param(dossierId)
                 .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)})
                 .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ."));
         actor.requireBranch((UUID) dossier[0]);

@@ -7,11 +7,15 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -53,6 +57,35 @@ public class ErrorAdvice {
             MethodArgumentTypeMismatchException.class})
     ResponseEntity<Map<String, Object>> badParameter(Exception ex, HttpServletRequest request) {
         return problem(ApiException.badRequest(null, "Thiếu hoặc sai tham số: " + ex.getMessage()), request);
+    }
+
+    /** A query parameter of a filter (bound into a record) that has the wrong shape, e.g. ?customerId=abc. */
+    @ExceptionHandler(BindException.class)
+    ResponseEntity<Map<String, Object>> badFilter(BindException ex, HttpServletRequest request) {
+        var error = ex.getFieldError();
+        String field = error == null ? null : error.getField();
+        return problem(ApiException.badRequest(field, field == null ? "Tham số không hợp lệ."
+                : "Giá trị của tham số " + field + " không hợp lệ."), request);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ResponseEntity<Map<String, Object>> badContentType(HttpServletRequest request) {
+        return problem(new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
+                "Kiểu dữ liệu gửi lên không đúng.", null), request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<Map<String, Object>> badMethod(HttpServletRequest request) {
+        return problem(new ApiException(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED",
+                "Thao tác này không được hỗ trợ.", null), request);
+    }
+
+    /** A reference to something that does not exist (a foreign key), e.g. a branch id that was never created. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<Map<String, Object>> integrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        if (ex instanceof DuplicateKeyException) return duplicate(request);
+        LOG.info("Rejected write {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return problem(ApiException.badRequest(null, "Dữ liệu tham chiếu không tồn tại hoặc không hợp lệ."), request);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

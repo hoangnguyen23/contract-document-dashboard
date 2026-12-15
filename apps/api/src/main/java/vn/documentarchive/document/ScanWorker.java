@@ -30,8 +30,17 @@ class ScanWorker {
         var pending = jdbc.sql("select id from document_versions where scan_status = 'PENDING' order by uploaded_at limit 20")
                 .query(UUID.class).list();
         for (UUID id : pending) {
+            byte[] bytes;
             try {
-                boolean infected = scanner.infected(blobs.read(id));
+                bytes = blobs.read(id);
+            } catch (RuntimeException ex) {
+                // A stored file that is missing or cannot be decrypted stays pending (so it never opens), but it must not
+                // hold up the files queued behind it.
+                LOG.error("Stored file of version {} cannot be read for the virus scan: {}", id, ex.getMessage());
+                continue;
+            }
+            try {
+                boolean infected = scanner.infected(bytes);
                 jdbc.sql("update document_versions set scan_status = ?, scanned_at = now() where id = ? and scan_status = 'PENDING'")
                         .params(infected ? "INFECTED" : "CLEAN", id).update();
                 if (infected) LOG.warn("Malware found in document version {}", id);

@@ -100,20 +100,24 @@ public class DossierController {
                 .optional().orElseThrow(() -> ApiException.badRequest("customerId", "Khách hàng không tồn tại."));
         UUID branch = (UUID) customer[0];
         actor.requireBranch(branch);
+        String title = Text.required(body.title(), "title", 250, "Tên hồ sơ");
+        String note = Text.optional(body.note(), "note", 1000, "Ghi chú");
+        // Numbers are taken only once the input is valid, so a rejected form does not leave a gap in the dossier codes.
         long seq = jdbc.sql("select nextval('dossier_code_seq')").query(Long.class).single();
         String code = "HS-%s-%d-%05d".formatted(customer[1], Year.now().getValue(), seq);
         UUID id = jdbc.sql("""
                 insert into dossiers (code, customer_id, branch_id, title, note, created_by)
                 values (?, ?, ?, ?, ?, ?) returning id""")
-                .params(code, body.customerId(), branch, Text.required(body.title(), "title", 250, "Tên hồ sơ"),
-                        Text.optional(body.note(), "note", 1000, "Ghi chú"), actor.id())
+                .params(code, body.customerId(), branch, title, note, actor.id())
                 .query(UUID.class).single();
-        audit.record(actor, "DOSSIER_CREATED", "DOSSIER", id, code + " – " + body.title());
+        audit.record(actor, "DOSSIER_CREATED", "DOSSIER", id, code + " – " + title);
         return find(id);
     }
 
     @PutMapping("/{id}")
+    @Transactional
     Dossier update(Actor actor, @PathVariable UUID id, @RequestBody DossierRequest body) {
+        lock(id);
         Dossier current = get(actor, id);
         if (current.status() == Status.ARCHIVED) throw ApiException.conflict("DOSSIER_ARCHIVED", "Hồ sơ đã lưu trữ, không thể sửa.");
         jdbc.sql("update dossiers set title = ?, note = ?, updated_at = now() where id = ?")
@@ -128,6 +132,7 @@ public class DossierController {
     @Transactional
     Dossier changeStatus(Actor actor, @PathVariable UUID id, @RequestBody StatusRequest body) {
         actor.requireSupervisor();
+        lock(id);
         Dossier current = get(actor, id);
         Status target = body.status();
         if (target == null) throw ApiException.badRequest("status", "Trạng thái là bắt buộc.");
@@ -162,6 +167,11 @@ public class DossierController {
             case COMPLETE -> "Đã đủ";
             case ARCHIVED -> "Lưu trữ";
         };
+    }
+
+    /** Holds the dossier row until the transaction ends, so status changes and document changes happen one after the other. */
+    private void lock(UUID id) {
+        jdbc.sql("select id from dossiers where id = ? for update").param(id).query(UUID.class).optional();
     }
 
     private Dossier find(UUID id) {

@@ -59,7 +59,7 @@ public class UserController {
                 values (?, ?, ?, ?, ?, ?) returning id""")
                 .params(username, Text.required(body.displayName(), "displayName", 120, "Họ tên"),
                         Text.optional(body.email(), "email", 200, "Email"), PasswordHash.encode(body.password()),
-                        role.name(), branch(role, body.branchId()))
+                        role.name(), branch(role, body.branchId(), null))
                 .query(UUID.class).single();
         audit.record(actor, "USER_CREATED", "USER", id, username + " (" + role + ")");
         return find(id);
@@ -68,14 +68,14 @@ public class UserController {
     @PutMapping("/{id}")
     User update(Actor actor, @PathVariable UUID id, @RequestBody UserRequest body) {
         actor.requireAdmin();
-        find(id);
+        User existing = find(id);
         Role role = role(body);
         boolean active = body.active() == null || body.active();
         if (id.equals(actor.id()) && (!active || role != Role.ADMIN))
             throw ApiException.badRequest("role", "Bạn không thể tự khóa hoặc hạ quyền tài khoản của mình.");
         jdbc.sql("update users set display_name = ?, email = ?, role = ?, branch_id = ?, active = ? where id = ?")
                 .params(Text.required(body.displayName(), "displayName", 120, "Họ tên"),
-                        Text.optional(body.email(), "email", 200, "Email"), role.name(), branch(role, body.branchId()),
+                        Text.optional(body.email(), "email", 200, "Email"), role.name(), branch(role, body.branchId(), existing.branchId()),
                         active, id)
                 .update();
         if (!active) jdbc.sql("delete from sessions where user_id = ?").param(id).update();
@@ -110,9 +110,11 @@ public class UserController {
         return body.role();
     }
 
-    private UUID branch(Role role, UUID branchId) {
+    /** A closed branch cannot receive new people, but someone already in it can still be edited without being moved. */
+    private UUID branch(Role role, UUID branchId, UUID currentBranch) {
         if (role == Role.ADMIN) return branchId;
         if (branchId == null) throw ApiException.badRequest("branchId", "Nhân viên và kiểm soát viên phải thuộc một chi nhánh.");
+        if (branchId.equals(currentBranch)) return branchId;
         boolean exists = jdbc.sql("select count(*) from branches where id = ? and active").param(branchId).query(Long.class).single() > 0;
         if (!exists) throw ApiException.badRequest("branchId", "Chi nhánh không tồn tại hoặc đã ngừng hoạt động.");
         return branchId;
