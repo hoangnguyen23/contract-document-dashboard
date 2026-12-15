@@ -13,6 +13,7 @@ import { archiveApi } from '@/lib/archiveApi';
 import { auditActionLabels, dossierStatusLabels, dossierStatusVariant, formatDateTime } from '@/lib/format';
 import type { DossierStatus } from '@/types/archive';
 import { DocumentTable } from '@/features/documents/DocumentTable';
+import { DocumentGrid, ViewToggle, useDocumentView } from '@/features/documents/DocumentGrid';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { UploadDialog } from '@/features/documents/UploadDialog';
 import { DossierForm } from './DossierForm';
@@ -27,6 +28,7 @@ export default function DossierDetailPage() {
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [view, setView] = useDocumentView();
   const dossier = useQuery({ queryKey: ['dossier', id], queryFn: () => archiveApi.dossier(id) });
   const documents = useQuery({
     queryKey: ['documents', { dossierId: id }],
@@ -70,9 +72,14 @@ export default function DossierDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6 min-w-0">
           <Card>
-            <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Tài liệu trong hồ sơ ({d.documentCount})</h2></CardHeader>
+            <CardHeader className="flex items-center justify-between gap-2">
+              <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu trong hồ sơ ({d.documentCount})</h2>
+              {d.documentCount > 0 && <ViewToggle view={view} onChange={setView} />}
+            </CardHeader>
             {documents.isLoading ? <LoadingRows /> : documents.data?.items.length
-              ? <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />
+              ? view === 'grid'
+                ? <DocumentGrid items={documents.data.items} onOpen={setOpen} showContext={false} />
+                : <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />
               : <EmptyState title="Hồ sơ chưa có tài liệu" hint={editable ? 'Bấm "Tải lên tài liệu" để thêm.' : undefined} />}
           </Card>
         </div>

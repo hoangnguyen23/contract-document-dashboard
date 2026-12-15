@@ -14,6 +14,7 @@ import { DownloadLink } from '@/components/ui/DownloadLink';
 import { SavedSearches } from './SavedSearches';
 import { dossierStatusLabels } from '@/lib/format';
 import { DocumentTable } from '@/features/documents/DocumentTable';
+import { DocumentGrid, ViewToggle, useDocumentView } from '@/features/documents/DocumentGrid';
 import { queryWords } from '@/lib/text';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { useDocumentTypes } from '@/features/documents/DocumentFields';
@@ -22,6 +23,7 @@ const FILTERS = ['q', 'typeCode', 'branchId', 'dossierStatus', 'issuedFrom', 'is
 
 /** Search every document the user may see by text, classification, dates and expiry. */
 export default function SearchPage() {
+  const [view, setView] = useDocumentView();
   const [params, setParams] = useSearchParams();
   const { isAdmin } = usePermission();
   const types = useDocumentTypes();
@@ -101,7 +103,13 @@ export default function SearchPage() {
       <Card>
         {result.isLoading ? <LoadingRows /> : result.data && result.data.items.length > 0 ? (
           <>
-            <DocumentTable items={result.data.items} onOpen={setOpen} highlight={queryWords(filters.q)} />
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
+              <p className="text-sm text-slate-500"><b className="text-slate-900 dark:text-white tabular-nums">{result.data.total.toLocaleString('vi-VN')}</b> tài liệu</p>
+              <ViewToggle view={view} onChange={setView} />
+            </div>
+            {view === 'grid'
+              ? <DocumentGrid items={result.data.items} onOpen={setOpen} highlight={queryWords(filters.q)} />
+              : <DocumentTable items={result.data.items} onOpen={setOpen} highlight={queryWords(filters.q)} />}
             <Pagination page={result.data.page} size={result.data.size} total={result.data.total}
               onChange={(p) => { const next = new URLSearchParams(params); next.set('page', String(p)); setParams(next); }} />
           </>
