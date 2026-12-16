@@ -86,6 +86,39 @@ export interface Dossier {
   completedAt: string | null;
   archivedByName: string | null;
   archivedAt: string | null;
+  typeCode: string | null;
+  typeName: string | null;
+  requiredTotal: number;
+  requiredMet: number;
+}
+
+export interface DossierTypeRequirement {
+  documentTypeCode: string;
+  documentTypeName?: string;
+  required: boolean;
+  note: string | null;
+}
+
+export interface DossierType {
+  code: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+  sortOrder: number;
+  requirements: DossierTypeRequirement[];
+  dossierCount: number;
+}
+
+export type ChecklistItemStatus = 'OK' | 'MISSING' | 'EXPIRED' | 'REJECTED';
+
+export interface DossierChecklist {
+  dossierTypeCode: string | null;
+  dossierTypeName: string | null;
+  items: { documentTypeCode: string; documentTypeName: string; required: boolean; note: string | null; documentCount: number; status: ChecklistItemStatus }[];
+  requiredTotal: number;
+  requiredMet: number;
+  percent: number;
+  extras: { documentTypeCode: string; documentTypeName: string; documentCount: number }[];
 }
 
 export type ScanStatus = 'PENDING' | 'CLEAN' | 'INFECTED' | 'SKIPPED';

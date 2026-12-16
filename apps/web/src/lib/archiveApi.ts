@@ -1,7 +1,7 @@
 import { apiClient } from './api';
 import type {
   AppUser, AuditEntry, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
-  DocumentSummary, DocumentType, Dossier, DossierStatus, Page, SavedSearch, UploadCheck, VersionText,
+  DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
@@ -56,11 +56,15 @@ export const archiveApi = {
   createCustomer: (body: CustomerInput) => post<Customer>('/api/v1/customers', body),
   updateCustomer: (id: string, body: CustomerInput) => put<Customer>(`/api/v1/customers/${id}`, body),
 
-  dossiers: (params: { q?: string; status?: string; customerId?: string; branchId?: string; page?: number; size?: number }) =>
+  dossiers: (params: { q?: string; status?: string; customerId?: string; branchId?: string; typeCode?: string; page?: number; size?: number }) =>
     get<Page<Dossier>>('/api/v1/dossiers', params),
   dossier: (id: string) => get<Dossier>(`/api/v1/dossiers/${id}`),
-  createDossier: (body: { customerId: string; title: string; note: string }) => post<Dossier>('/api/v1/dossiers', body),
-  updateDossier: (id: string, body: { title: string; note: string }) => put<Dossier>(`/api/v1/dossiers/${id}`, body),
+  createDossier: (body: { customerId: string; title: string; note: string; typeCode: string }) => post<Dossier>('/api/v1/dossiers', body),
+  updateDossier: (id: string, body: { title: string; note: string; typeCode: string | null }) => put<Dossier>(`/api/v1/dossiers/${id}`, body),
+  dossierChecklist: (id: string) => get<DossierChecklist>(`/api/v1/dossiers/${id}/checklist`),
+  dossierTypes: () => get<DossierType[]>('/api/v1/dossier-types'),
+  createDossierType: (body: Omit<DossierType, 'dossierCount' | 'active'>) => post<DossierType>('/api/v1/dossier-types', body),
+  updateDossierType: (code: string, body: Omit<DossierType, 'code' | 'dossierCount'>) => put<DossierType>(`/api/v1/dossier-types/${code}`, body),
   changeDossierStatus: (id: string, status: DossierStatus) => post<Dossier>(`/api/v1/dossiers/${id}/status`, { status }),
 
   documents: (query: DocumentQuery) => get<Page<DocumentSummary>>('/api/v1/documents', query),

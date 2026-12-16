@@ -23,6 +23,7 @@ export function DossierForm({ open, onClose, customerId, dossier, onSaved }: {
   const [search, setSearch] = useState('');
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
+  const [typeCode, setTypeCode] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const q = useDebounced(search);
   const customers = useQuery({
@@ -30,6 +31,8 @@ export function DossierForm({ open, onClose, customerId, dossier, onSaved }: {
     queryFn: () => archiveApi.customers({ q, size: 50 }),
     enabled: open && !customerId && !dossier,
   });
+  const types = useQuery({ queryKey: ['dossier-types'], queryFn: archiveApi.dossierTypes, enabled: open, staleTime: 300_000 });
+  const typeLocked = !!dossier && dossier.status !== 'IN_PROGRESS';
 
   useEffect(() => {
     if (!open) return;
@@ -38,12 +41,13 @@ export function DossierForm({ open, onClose, customerId, dossier, onSaved }: {
     setCustomer(customerId ?? '');
     setTitle(dossier?.title ?? '');
     setNote(dossier?.note ?? '');
+    setTypeCode(dossier?.typeCode ?? '');
   }, [open, customerId, dossier]);
 
   const save = useMutation({
     mutationFn: () => dossier
-      ? archiveApi.updateDossier(dossier.id, { title, note })
-      : archiveApi.createDossier({ customerId: customer, title, note }),
+      ? archiveApi.updateDossier(dossier.id, { title, note, typeCode: typeCode || null })
+      : archiveApi.createDossier({ customerId: customer, title, note, typeCode }),
     onSuccess: (saved) => {
       success(dossier ? 'Đã cập nhật hồ sơ' : 'Đã tạo hồ sơ', saved.code);
       void client.invalidateQueries({ queryKey: ['dossiers'] });
@@ -82,6 +86,15 @@ export function DossierForm({ open, onClose, customerId, dossier, onSaved }: {
         )}
         <Input label="Tên hồ sơ *" value={title} error={errors.title} maxLength={250}
           placeholder="VD: Hồ sơ mở dịch vụ thu hộ 2026" onChange={(e) => setTitle(e.target.value)} />
+        <div>
+          <Select label="Loại hồ sơ" value={typeCode} error={errors.typeCode} disabled={typeLocked} onChange={(e) => setTypeCode(e.target.value)}>
+            <option value="">Không theo danh mục</option>
+            {types.data?.filter((t) => t.active || t.code === typeCode).map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
+          </Select>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {typeLocked ? 'Hồ sơ đã chốt nên không đổi loại được.' : 'Loại hồ sơ quyết định các giấy tờ bắt buộc phải có trước khi kiểm soát viên xác nhận đủ.'}
+          </p>
+        </div>
         <Textarea label="Ghi chú" value={note} error={errors.note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
       </div>
     </Modal>

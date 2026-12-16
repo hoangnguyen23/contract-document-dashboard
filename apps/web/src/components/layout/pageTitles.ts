@@ -7,6 +7,7 @@ export const pageTitles: Record<string, string> = {
   '/users': 'Người dùng',
   '/branches': 'Chi nhánh',
   '/document-types': 'Loại tài liệu',
+  '/dossier-types': 'Loại hồ sơ',
   '/settings': 'Tài khoản của tôi',
 };
 

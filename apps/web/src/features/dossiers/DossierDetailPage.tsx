@@ -17,6 +17,7 @@ import { DocumentGrid, ViewToggle, useDocumentView } from '@/features/documents/
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { UploadDialog } from '@/features/documents/UploadDialog';
 import { DossierForm } from './DossierForm';
+import { ChecklistCard } from './ChecklistCard';
 
 const steps: DossierStatus[] = ['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'];
 
@@ -86,6 +87,7 @@ export default function DossierDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <ChecklistCard dossierId={d.id} version={`${d.updatedAt}-${documents.dataUpdatedAt}`} />
           <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
@@ -123,6 +125,7 @@ export default function DossierDetailPage() {
           <Card>
             <CardContent>
               <dl className="space-y-3 text-sm">
+                {d.typeName && <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Loại hồ sơ</dt><dd className="text-slate-700 dark:text-slate-300">{d.typeName}</dd></div>}
                 <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Khách hàng</dt>
                   <dd><Link className="text-indigo-600 dark:text-indigo-400 hover:underline" to={`/customers/${d.customerId}`}>{d.customerName}</Link><span className="block text-xs text-slate-500">MST {d.customerTaxCode}</span></dd></div>
                 {d.note && <div><dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Ghi chú</dt><dd className="text-slate-700 dark:text-slate-300">{d.note}</dd></div>}

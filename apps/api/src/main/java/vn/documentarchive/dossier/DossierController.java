@@ -33,15 +33,19 @@ public class DossierController {
     public record Dossier(UUID id, String code, UUID customerId, String customerName, String customerTaxCode,
                           UUID branchId, String branchCode, String branchName, String title, Status status, String note,
                           long documentCount, String createdByName, Instant createdAt, Instant updatedAt,
-                          String completedByName, Instant completedAt, String archivedByName, Instant archivedAt) {}
-    record DossierRequest(UUID customerId, String title, String note) {}
+                          String completedByName, Instant completedAt, String archivedByName, Instant archivedAt,
+                          String typeCode, String typeName, int requiredTotal, int requiredMet) {}
+    record DossierRequest(UUID customerId, String title, String note, String typeCode) {}
     record StatusRequest(Status status) {}
 
     private static final String SELECT = """
             select d.id, d.code, d.customer_id, c.name, c.tax_code, d.branch_id, b.code, b.name, d.title, d.status, d.note,
               (select count(*) from documents doc where doc.dossier_id = d.id and doc.deleted_at is null),
-              cu.display_name, d.created_at, d.updated_at, co.display_name, d.completed_at, ar.display_name, d.archived_at
+              cu.display_name, d.created_at, d.updated_at, co.display_name, d.completed_at, ar.display_name, d.archived_at,
+              d.type_code, dt.name, cl.total, cl.met
             from dossiers d
+              left join dossier_types dt on dt.code = d.type_code
+              left join lateral dossier_checklist_counts(d.id) cl on true
               join customers c on c.id = d.customer_id
               join branches b on b.id = d.branch_id
               left join users cu on cu.id = d.created_by
@@ -49,10 +53,12 @@ public class DossierController {
               left join users ar on ar.id = d.archived_by""";
     private final JdbcClient jdbc;
     private final AuditService audit;
+    private final Checklist checklist;
 
-    public DossierController(JdbcClient jdbc, AuditService audit) {
+    public DossierController(JdbcClient jdbc, AuditService audit, Checklist checklist) {
         this.jdbc = jdbc;
         this.audit = audit;
+        this.checklist = checklist;
     }
 
     @GetMapping
@@ -60,6 +66,7 @@ public class DossierController {
                              @RequestParam(required = false) Status status,
                              @RequestParam(required = false) UUID customerId,
                              @RequestParam(required = false) UUID branchId,
+                             @RequestParam(required = false) String typeCode,
                              @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
         List<String> where = new ArrayList<>();
         List<Object> params = new ArrayList<>();
@@ -67,6 +74,7 @@ public class DossierController {
         if (branch != null) { where.add("d.branch_id = ?"); params.add(branch); }
         if (status != null) { where.add("d.status = ?"); params.add(status.name()); }
         if (customerId != null) { where.add("d.customer_id = ?"); params.add(customerId); }
+        if (typeCode != null && !typeCode.isBlank()) { where.add("d.type_code = ?"); params.add(typeCode); }
         if (q != null && !q.isBlank()) {
             where.add("(unaccent(lower(d.title)) like unaccent(lower(?)) or lower(d.code) like lower(?) "
                     + "or unaccent(lower(c.name)) like unaccent(lower(?)) or c.tax_code like ?)");
@@ -102,13 +110,14 @@ public class DossierController {
         actor.requireBranch(branch);
         String title = Text.required(body.title(), "title", 250, "Tên hồ sơ");
         String note = Text.optional(body.note(), "note", 1000, "Ghi chú");
+        String type = dossierType(body.typeCode());
         // Numbers are taken only once the input is valid, so a rejected form does not leave a gap in the dossier codes.
         long seq = jdbc.sql("select nextval('dossier_code_seq')").query(Long.class).single();
         String code = "HS-%s-%d-%05d".formatted(customer[1], Year.now().getValue(), seq);
         UUID id = jdbc.sql("""
-                insert into dossiers (code, customer_id, branch_id, title, note, created_by)
-                values (?, ?, ?, ?, ?, ?) returning id""")
-                .params(code, body.customerId(), branch, title, note, actor.id())
+                insert into dossiers (code, customer_id, branch_id, title, note, created_by, type_code)
+                values (?, ?, ?, ?, ?, ?, ?) returning id""")
+                .params(code, body.customerId(), branch, title, note, actor.id(), type)
                 .query(UUID.class).single();
         audit.record(actor, "DOSSIER_CREATED", "DOSSIER", id, code + " – " + title);
         return find(id);
@@ -120,9 +129,12 @@ public class DossierController {
         lock(id);
         Dossier current = get(actor, id);
         if (current.status() == Status.ARCHIVED) throw ApiException.conflict("DOSSIER_ARCHIVED", "Hồ sơ đã lưu trữ, không thể sửa.");
-        jdbc.sql("update dossiers set title = ?, note = ?, updated_at = now() where id = ?")
+        // The type decides what a complete dossier must hold, so it cannot change once the dossier is confirmed.
+        String type = current.status() != Status.IN_PROGRESS || java.util.Objects.equals(body.typeCode(), current.typeCode())
+                ? current.typeCode() : dossierType(body.typeCode());
+        jdbc.sql("update dossiers set title = ?, note = ?, type_code = ?, updated_at = now() where id = ?")
                 .params(Text.required(body.title(), "title", 250, "Tên hồ sơ"),
-                        Text.optional(body.note(), "note", 1000, "Ghi chú"), id)
+                        Text.optional(body.note(), "note", 1000, "Ghi chú"), type, id)
                 .update();
         audit.record(actor, "DOSSIER_UPDATED", "DOSSIER", id, body.title());
         return find(id);
@@ -148,6 +160,7 @@ public class DossierController {
                     where doc.dossier_id = ? and doc.deleted_at is null and v.scan_status in ('INFECTED', 'PENDING')""")
                     .param(id).query(Long.class).single();
             if (infected > 0) throw ApiException.conflict("DOSSIER_NOT_CLEAN", "Còn tài liệu đang quét virus hoặc bị nhiễm mã độc.");
+            checklist.requireComplete(id);
             jdbc.sql("update dossiers set status = 'COMPLETE', completed_by = ?, completed_at = now(), updated_at = now() where id = ?")
                     .params(actor.id(), id).update();
         } else if (target == Status.ARCHIVED) {
@@ -159,6 +172,21 @@ public class DossierController {
         }
         audit.record(actor, "DOSSIER_STATUS", "DOSSIER", id, label(from) + " → " + label(target));
         return find(id);
+    }
+
+    /** The dossier's checklist: each kind of document its type requires, and whether the dossier has it. */
+    @GetMapping("/{id}/checklist")
+    Checklist.Result checklist(Actor actor, @PathVariable UUID id) {
+        get(actor, id);
+        return checklist.of(id);
+    }
+
+    /** A dossier type that can be chosen, or null when none was given. */
+    private String dossierType(String code) {
+        if (code == null || code.isBlank()) return null;
+        Boolean active = jdbc.sql("select active from dossier_types where code = ?").param(code.strip()).query(Boolean.class).optional().orElse(null);
+        if (active == null || !active) throw ApiException.badRequest("typeCode", "Loại hồ sơ không tồn tại hoặc đã ngừng sử dụng.");
+        return code.strip();
     }
 
     private static String label(Status status) {
@@ -184,7 +212,7 @@ public class DossierController {
                 rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getString(8), rs.getString(9),
                 Status.valueOf(rs.getString(10)), rs.getString(11), rs.getLong(12), rs.getString(13),
                 rs.getTimestamp(14).toInstant(), rs.getTimestamp(15).toInstant(), rs.getString(16), instant(rs, 17),
-                rs.getString(18), instant(rs, 19));
+                rs.getString(18), instant(rs, 19), rs.getString(20), rs.getString(21), rs.getInt(22), rs.getInt(23));
     }
 
     private static Instant instant(java.sql.ResultSet rs, int column) throws java.sql.SQLException {
