@@ -29,6 +29,12 @@ Script tự tạo mật khẩu và khóa mã hóa tệp `CG_STORAGE_KEY` trong `
 | `demo.supervisor2` | Kiểm soát viên | B02 TP. HCM |
 | `demo.admin` | Quản trị | Toàn hệ thống |
 
+Lần đầu chạy, hệ thống chỉ có chi nhánh và tài khoản. Nạp bộ dữ liệu mẫu (8 khách hàng, 12 hồ sơ, mỗi hồ sơ một tình huống để trình diễn; danh sách ở [docs/du-lieu-demo.md](docs/du-lieu-demo.md)), hoặc đưa demo về đúng bộ dữ liệu này sau khi đã thử nghiệm (dữ liệu cũ được sao lưu trước):
+
+```powershell
+.\scripts\reset-demo-data.ps1 -JavaHome 'C:\Program Files\Java\jdk-25'
+```
+
 Thêm `-NoScanner` nếu không muốn chờ ClamAV tải chữ ký virus lần đầu, `-SkipBuild` để dùng lại bản build cũ. `Ctrl+C` dừng giao diện. Dừng API và container (dữ liệu được giữ):
 
 ```powershell

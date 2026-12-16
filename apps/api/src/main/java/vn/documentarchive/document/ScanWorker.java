@@ -43,6 +43,8 @@ class ScanWorker {
                 boolean infected = scanner.infected(bytes);
                 jdbc.sql("update document_versions set scan_status = ?, scanned_at = now() where id = ? and scan_status = 'PENDING'")
                         .params(infected ? "INFECTED" : "CLEAN", id).update();
+                // An infected file is never read for text, so it must not show as waiting for OCR.
+                if (infected) jdbc.sql("update document_versions set ocr_status = 'NONE' where id = ? and ocr_status = 'PENDING'").param(id).update();
                 if (infected) LOG.warn("Malware found in document version {}", id);
             } catch (Exception ex) {
                 LOG.warn("Virus scan unavailable, version {} stays pending: {}", id, ex.getMessage());
