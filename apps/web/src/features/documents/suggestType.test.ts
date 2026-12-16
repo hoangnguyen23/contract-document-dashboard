@@ -3,7 +3,7 @@ import type { DocumentType } from '@/types/archive';
 import { fileWords, suggestType, titleFromFile } from './suggestType';
 
 const type = (code: string, name: string, active = true): DocumentType =>
-  ({ code, name, active, description: null, hasExpiry: false, sortOrder: 0, documentCount: 0, watermark: true });
+  ({ code, name, active, description: null, hasExpiry: false, sortOrder: 0, documentCount: 0, watermark: true, retentionYears: 10 });
 
 const types = [
   type('DE_NGHI_DICH_VU', 'Đề nghị sử dụng dịch vụ'),

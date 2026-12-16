@@ -3,6 +3,7 @@ import type {
   AccessAlert, AccessAlertRule, AccessRequest, AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
   SealInfo, SealVerification, StorageLocation, DossierLoan, DossierPaper,
+  RetentionInfo, RetentionRow, RetentionView,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
@@ -75,6 +76,11 @@ export const archiveApi = {
   lendDossier: (id: string, body: { borrowerName: string; borrowerUnit: string; purpose: string; dueOn: string }) => post<DossierPaper>(`/api/v1/dossiers/${id}/loans`, body),
   returnDossier: (loanId: string, note: string) => post<DossierPaper>(`/api/v1/loans/${loanId}/return`, { note }),
   loans: (status: 'open' | 'overdue') => get<DossierLoan[]>('/api/v1/loans', { status }),
+  retention: (view: RetentionView) => get<RetentionRow[]>('/api/v1/retention', { view }),
+  dossierRetention: (id: string) => get<RetentionInfo>(`/api/v1/dossiers/${id}/retention`),
+  setLegalHold: (id: string, hold: boolean, reason: string) => put<RetentionInfo>(`/api/v1/dossiers/${id}/legal-hold`, { hold, reason }),
+  proposeDisposal: (id: string, reason: string) => post<RetentionInfo>(`/api/v1/dossiers/${id}/disposal`, { reason }),
+  decideDisposal: (disposalId: string, approve: boolean, note: string) => post<RetentionInfo>(`/api/v1/disposals/${disposalId}/decide`, { approve, note }),
   dossierSeal: (id: string) => get<SealInfo>(`/api/v1/dossiers/${id}/seal`),
   verifySeal: (id: string) => post<SealVerification>(`/api/v1/dossiers/${id}/seal/verify`, {}),
   sealDossier: (id: string) => post<SealInfo>(`/api/v1/dossiers/${id}/seal`, {}),

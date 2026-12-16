@@ -111,7 +111,7 @@ export default function DashboardPage() {
           <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Hồ sơ theo trạng thái & tài liệu theo loại</h2></CardHeader>
           <div className="p-6 space-y-6">
             <div className="grid grid-cols-3 gap-3 text-center">
-              {(Object.keys(dossierStatusLabels) as DossierStatus[]).map((k) => (
+              {(['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'] as DossierStatus[]).map((k) => (
                 <Link key={k} to={`/dossiers?status=${k}`} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 hover:bg-slate-100 dark:hover:bg-slate-800">
                   <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{s?.dossiers[k] ?? '–'}</p>
                   <p className="text-xs text-slate-500">{dossierStatusLabels[k]}</p>

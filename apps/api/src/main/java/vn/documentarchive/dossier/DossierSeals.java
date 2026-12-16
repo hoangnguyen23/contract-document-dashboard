@@ -1,8 +1,6 @@
 package vn.documentarchive.dossier;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -10,17 +8,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
-import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import vn.documentarchive.common.ApiException;
@@ -190,157 +180,44 @@ public class DossierSeals {
     }
 
     private byte[] render(String[] head, List<Row> rows, Instant at, Object[] audit, String manifestSha) {
-        try (var doc = new PDDocument()) {
-            PDFont regular = font(doc, "/fonts/DejaVuSans.ttf");
-            PDFont bold = font(doc, "/fonts/DejaVuSans-Bold.ttf");
-            var w = new Writer(doc, regular, bold);
-            w.center("BIÊN BẢN NIÊM PHONG HỒ SƠ ĐIỆN TỬ", bold, 15);
+        try (var w = new RecordPdf()) {
+            w.title("BIÊN BẢN NIÊM PHONG HỒ SƠ ĐIỆN TỬ");
             w.gap(6);
-            w.center("Lập tự động khi hồ sơ được chuyển vào lưu trữ", regular, 9);
+            w.center("Lập tự động khi hồ sơ được chuyển vào lưu trữ", w.regular, 9);
             w.gap(14);
             w.field("Mã hồ sơ", head[0]);
             w.field("Tên hồ sơ", head[1]);
             w.field("Khách hàng", head[2] + " (MST " + head[3] + ")");
             w.field("Chi nhánh", head[4]);
-            w.field("Người lưu trữ", head[5] == null ? "" : head[5]);
+            w.field("Người lưu trữ", head[5]);
             w.field("Thời điểm niêm phong", TIME.format(at.atZone(VN)) + " (giờ Việt Nam)");
             w.field("Số tài liệu", String.valueOf(rows.size()));
             w.gap(10);
-            w.line("Danh mục tài liệu được niêm phong", bold, 11);
+            w.heading("Danh mục tài liệu được niêm phong");
             w.gap(4);
             int i = 1;
             for (Row r : rows) {
-                w.line(i++ + ". " + r.typeName() + ": " + r.title() + " (phiên bản " + r.versionNo() + ")", bold, 9.5f);
-                w.line("    Tệp: " + r.fileName() + ", " + r.size() + " byte", regular, 9);
-                w.line("    SHA-256: " + r.sha256(), regular, 8.5f);
+                w.paragraph(i++ + ". " + r.typeName() + ": " + r.title() + " (phiên bản " + r.versionNo() + ")", w.bold, 9.5f);
+                w.paragraph("    Tệp: " + r.fileName() + ", " + r.size() + " byte", w.regular, 9);
+                w.paragraph("    SHA-256: " + r.sha256(), w.regular, 8.5f);
                 w.gap(3);
             }
             w.gap(10);
-            w.line("Liên kết với nhật ký kiểm toán", bold, 11);
-            w.line("Mục nhật ký số " + audit[0] + ", mã băm " + audit[1], regular, 8.5f);
+            w.heading("Liên kết với nhật ký kiểm toán");
+            w.paragraph("Mục nhật ký số " + audit[0] + ", mã băm " + audit[1], w.regular, 8.5f);
             w.gap(10);
-            w.line("Mã băm bản kê niêm phong (SHA-256)", bold, 11);
-            w.line(manifestSha, regular, 9);
+            w.heading("Mã băm bản kê niêm phong (SHA-256)");
+            w.paragraph(manifestSha, w.regular, 9);
             w.gap(10);
             w.paragraph("Biên bản này được ký số bằng dấu niêm phong của hệ thống. Mọi thay đổi trên tệp tài liệu, bản kê hoặc"
-                    + " chính biên bản này đều bị phát hiện khi kiểm tra niêm phong trên hệ thống.", regular, 9);
-            w.close();
-            var unsigned = new ByteArrayOutputStream();
-            doc.save(unsigned);
-            return sign(unsigned.toByteArray(), head[0], at);
+                    + " chính biên bản này đều bị phát hiện khi kiểm tra niêm phong trên hệ thống.", w.regular, 9);
+            return w.signed(sealKey, "Niêm phong hồ sơ " + head[0] + " khi lưu trữ", at);
         } catch (IOException ex) {
             throw new UncheckedIOException("Cannot create the seal record", ex);
         }
     }
 
-    private byte[] sign(byte[] unsigned, String code, Instant at) throws IOException {
-        try (var doc = org.apache.pdfbox.Loader.loadPDF(unsigned)) {
-            var signature = new PDSignature();
-            signature.setFilter(PDSignature.FILTER_ADOBE_PPKLITE);
-            signature.setSubFilter(PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED);
-            signature.setName("Dau niem phong Kho luu tru ho so");
-            signature.setReason("Niêm phong hồ sơ " + code + " khi lưu trữ");
-            var calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(at.toEpochMilli());
-            signature.setSignDate(calendar);
-            doc.addSignature(signature, sealKey::sign);
-            var out = new ByteArrayOutputStream();
-            doc.saveIncremental(out);
-            return out.toByteArray();
-        }
-    }
-
-    private static PDFont font(PDDocument doc, String resource) throws IOException {
-        try (InputStream in = DossierSeals.class.getResourceAsStream(resource)) {
-            if (in == null) throw new IOException("Missing font " + resource);
-            return PDType0Font.load(doc, in);
-        }
-    }
-
-    private static String hex(byte[] bytes) {
+    static String hex(byte[] bytes) {
         return HexFormat.of().formatHex(bytes);
-    }
-
-    /** Lays text out top to bottom on A4 pages, wrapping long lines and adding pages as needed. */
-    private static final class Writer {
-        private static final float MARGIN = 56;
-        private final PDDocument doc;
-        private final PDFont regular;
-        private final PDFont bold;
-        private PDPageContentStream out;
-        private float y;
-
-        Writer(PDDocument doc, PDFont regular, PDFont bold) throws IOException {
-            this.doc = doc;
-            this.regular = regular;
-            this.bold = bold;
-            newPage();
-        }
-
-        private float width() { return PDRectangle.A4.getWidth() - 2 * MARGIN; }
-
-        private void newPage() throws IOException {
-            if (out != null) out.close();
-            var page = new PDPage(PDRectangle.A4);
-            doc.addPage(page);
-            out = new PDPageContentStream(doc, page);
-            y = PDRectangle.A4.getHeight() - MARGIN;
-        }
-
-        void gap(float points) { y -= points; }
-
-        void center(String text, PDFont font, float size) throws IOException {
-            float textWidth = font.getStringWidth(text) / 1000 * size;
-            write(text, font, size, (PDRectangle.A4.getWidth() - textWidth) / 2);
-        }
-
-        void field(String label, String value) throws IOException {
-            paragraph(label + ": " + value, regular, 10);
-        }
-
-        void line(String text, PDFont font, float size) throws IOException {
-            paragraph(text, font, size);
-        }
-
-        void paragraph(String text, PDFont font, float size) throws IOException {
-            StringBuilder current = new StringBuilder();
-            for (String word : text.split(" ", -1)) {
-                String candidate = current.isEmpty() ? word : current + " " + word;
-                if (!current.isEmpty() && font.getStringWidth(candidate) / 1000 * size > width()) {
-                    write(current.toString(), font, size, MARGIN);
-                    current = new StringBuilder("    " + word);
-                } else {
-                    current = new StringBuilder(candidate);
-                }
-            }
-            write(current.toString(), font, size, MARGIN);
-        }
-
-        private void write(String text, PDFont font, float size, float x) throws IOException {
-            if (y - size * 1.4f < MARGIN) newPage();
-            y -= size * 1.4f;
-            out.beginText();
-            out.setFont(font, size);
-            out.newLineAtOffset(x, y);
-            out.showText(printable(font, text));
-            out.endText();
-        }
-
-        void close() throws IOException { out.close(); }
-
-        /** The text with characters the font cannot draw replaced by '?', so an odd file name cannot stop the seal. */
-        private static String printable(PDFont font, String text) {
-            StringBuilder sb = new StringBuilder();
-            text.codePoints().forEach(cp -> {
-                String ch = new String(Character.toChars(cp));
-                try {
-                    font.encode(ch);
-                    sb.append(ch);
-                } catch (IOException | IllegalArgumentException ex) {
-                    sb.append('?');
-                }
-            });
-            return sb.toString();
-        }
     }
 }

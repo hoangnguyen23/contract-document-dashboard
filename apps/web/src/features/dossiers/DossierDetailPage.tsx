@@ -22,6 +22,7 @@ import { ConsistencyCard, useConsistency } from './ConsistencyCard';
 import { LinkedDocumentsCard } from './LinkedDocumentsCard';
 import { SealCard } from './SealCard';
 import { PaperCard } from '@/features/paper/PaperCard';
+import { RetentionCard } from '@/features/retention/RetentionCard';
 
 const steps: DossierStatus[] = ['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'];
 
@@ -77,6 +78,11 @@ export default function DossierDetailPage() {
           Bạn đang xem hồ sơ của chi nhánh {d.branchCode} bằng quyền xem tạm thời: chỉ đọc, mọi lượt mở tài liệu đều được ghi nhật ký.
         </div>
       )}
+      {d.status === 'DISPOSED' && (
+        <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-sm text-rose-800 dark:text-rose-200">
+          Hồ sơ đã hết thời hạn lưu trữ và đã được tiêu hủy: tệp tài liệu không còn. Thông tin mô tả, nhật ký và biên bản tiêu hủy được giữ lại.
+        </div>
+      )}
       {legal && (
         <div className="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 px-4 py-3 text-sm text-indigo-800 dark:text-indigo-200">
           Đây là hồ sơ pháp lý dùng chung của {d.customerName}: ĐKKD, điều lệ, giấy tờ người đại diện… lưu một lần ở đây và được liên kết vào các hồ sơ nghiệp vụ.
@@ -85,7 +91,7 @@ export default function DossierDetailPage() {
       )}
       <PageHeader title={d.title} description={`${d.code} · ${d.branchName}`} actions={
         <>
-          {d.status !== 'ARCHIVED' && !borrowed && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
+          {d.status !== 'ARCHIVED' && d.status !== 'DISPOSED' && !borrowed && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
           <Link to={`/dossiers/${d.id}/cover`} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"><QrCode className="w-4 h-4" /> In bìa có mã QR</Link>
           {d.documentCount + d.linkedCount > 0 && !borrowed && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
           {editable && <Button onClick={() => setUploading(true)}><Upload className="w-4 h-4" /> Tải lên tài liệu</Button>}
@@ -111,7 +117,8 @@ export default function DossierDetailPage() {
 
         <div className="space-y-6">
           <ChecklistCard dossierId={d.id} version={version} />
-          {!legal && <PaperCard dossierId={d.id} branchId={d.branchId} editable={!borrowed} />}
+          {!legal && d.status !== 'DISPOSED' && <PaperCard dossierId={d.id} branchId={d.branchId} editable={!borrowed} />}
+          {(d.status === 'ARCHIVED' || d.status === 'DISPOSED') && <RetentionCard dossierId={d.id} branchWritable={!borrowed} />}
           {d.status === 'ARCHIVED' && <SealCard dossierId={d.id} canSeal={canReview && !borrowed} />}
           {!legal && <Card>
             <CardContent className="space-y-4">

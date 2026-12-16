@@ -87,6 +87,15 @@ public class BlobStore {
         return decrypt(versionId, stored);
     }
 
+    /** Destroys a stored file for good (disposal at the end of retention). Returns false if it was already gone. */
+    public boolean delete(UUID versionId) {
+        try {
+            return Files.deleteIfExists(path(versionId));
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Cannot delete stored file", ex);
+        }
+    }
+
     /** Encrypts files stored before the key was configured, one at a time, without blocking startup. */
     @EventListener(ApplicationReadyEvent.class)
     public void startEncryptingExisting() {

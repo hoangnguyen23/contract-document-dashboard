@@ -42,6 +42,8 @@ export interface DocumentType {
   documentCount: number;
   /** Viewed and downloaded files of this type carry the viewer's name. */
   watermark: boolean;
+  /** Years kept after archiving; null means permanently. */
+  retentionYears: number | null;
 }
 
 export interface Customer {
@@ -66,7 +68,7 @@ export type CustomerInput = Pick<Customer, 'name' | 'taxCode' | 'address' | 'con
   branchId?: string | null;
 };
 
-export type DossierStatus = 'IN_PROGRESS' | 'COMPLETE' | 'ARCHIVED';
+export type DossierStatus = 'IN_PROGRESS' | 'COMPLETE' | 'ARCHIVED' | 'DISPOSED';
 
 export interface Dossier {
   id: string;
@@ -472,3 +474,48 @@ export interface DossierPaper {
   currentLoan: DossierLoan | null;
   history: DossierLoan[];
 }
+
+export interface Disposal {
+  id: string;
+  dossierId: string;
+  reason: string;
+  status: 'PROPOSED' | 'APPROVED' | 'REJECTED';
+  proposedByName: string;
+  proposedAt: string;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  documentCount: number | null;
+  totalBytes: number | null;
+  hasRecord: boolean;
+}
+
+export interface RetentionInfo {
+  retentionUntil: string | null;
+  due: boolean;
+  legalHold: boolean;
+  legalHoldReason: string | null;
+  legalHoldByName: string | null;
+  legalHoldAt: string | null;
+  disposedAt: string | null;
+  proposal: Disposal | null;
+  history: Disposal[];
+}
+
+export interface RetentionRow {
+  dossierId: string;
+  code: string;
+  title: string;
+  customerName: string;
+  branchCode: string;
+  status: DossierStatus;
+  archivedAt: string | null;
+  retentionUntil: string | null;
+  due: boolean;
+  legalHold: boolean;
+  legalHoldReason: string | null;
+  proposal: Disposal | null;
+  disposedAt: string | null;
+}
+
+export type RetentionView = 'due' | 'proposed' | 'held' | 'disposed' | 'all';

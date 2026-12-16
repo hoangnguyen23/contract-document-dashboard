@@ -6,6 +6,8 @@ const kinds: Record<string, { label: (n: number) => string; to: string }> = {
   pendingAccessRequests: { label: (n) => `${n} yêu cầu xem hồ sơ từ chi nhánh khác chờ duyệt`, to: '/access-requests' },
   openAlerts: { label: (n) => `${n} cảnh báo truy cập bất thường chưa xử lý`, to: '/access-alerts' },
   overdueLoans: { label: (n) => `${n} hồ sơ giấy quá hạn trả`, to: '/paper-storage?tab=overdue' },
+  retentionDue: { label: (n) => `${n} hồ sơ hết thời hạn lưu trữ, cần xem xét tiêu hủy`, to: '/retention?view=due' },
+  pendingDisposals: { label: (n) => `${n} đề xuất tiêu hủy hồ sơ chờ duyệt`, to: '/retention?view=proposed' },
   rejectedDocuments: { label: (n) => `${n} tài liệu bị kiểm soát viên trả lại, cần sửa`, to: '/search?review=REJECTED&dossierStatus=IN_PROGRESS' },
 };
 

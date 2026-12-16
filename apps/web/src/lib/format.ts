@@ -11,12 +11,14 @@ export const dossierStatusLabels: Record<DossierStatus, string> = {
   IN_PROGRESS: 'Đang bổ sung',
   COMPLETE: 'Đã đủ',
   ARCHIVED: 'Lưu trữ',
+  DISPOSED: 'Đã tiêu hủy',
 };
 
-export const dossierStatusVariant: Record<DossierStatus, 'amber' | 'emerald' | 'slate'> = {
+export const dossierStatusVariant: Record<DossierStatus, 'amber' | 'emerald' | 'slate' | 'rose'> = {
   IN_PROGRESS: 'amber',
   COMPLETE: 'emerald',
   ARCHIVED: 'slate',
+  DISPOSED: 'rose',
 };
 
 export const scanLabels: Record<ScanStatus, string> = {

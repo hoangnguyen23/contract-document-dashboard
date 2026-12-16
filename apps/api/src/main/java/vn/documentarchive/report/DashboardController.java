@@ -51,6 +51,10 @@ public class DashboardController {
         todo.put("overdueLoans", count("select count(*) from dossier_loans o join dossiers d on d.id = o.dossier_id"
                 + " where o.returned_at is null and o.due_on < (now() at time zone 'Asia/Ho_Chi_Minh')::date" + dossierScope));
         if (actor.isSupervisorOrAdmin()) {
+            todo.put("retentionDue", count("select count(*) from dossiers d where d.status = 'ARCHIVED' and not d.legal_hold"
+                    + " and dossier_retention_until(d.id) <= current_date"
+                    + " and not exists (select 1 from dossier_disposals x where x.dossier_id = d.id and x.status = 'PROPOSED')" + dossierScope));
+            if (actor.isAdmin()) todo.put("pendingDisposals", count("select count(*) from dossier_disposals where status = 'PROPOSED'"));
             todo.put("pendingAccessRequests", count("select count(*) from access_grants g join dossiers d on d.id = g.dossier_id"
                     + " where g.status = 'PENDING'" + dossierScope));
             todo.put("openAlerts", count("select count(*) from access_alerts where status = 'OPEN'"

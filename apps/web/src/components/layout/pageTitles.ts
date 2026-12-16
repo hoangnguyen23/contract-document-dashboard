@@ -6,6 +6,7 @@ export const pageTitles: Record<string, string> = {
   '/paper-storage': 'Kho hồ sơ giấy',
   '/access-requests': 'Quyền xem liên chi nhánh',
   '/audit-logs': 'Nhật ký thao tác',
+  '/retention': 'Thời hạn lưu trữ',
   '/access-alerts': 'Cảnh báo truy cập',
   '/users': 'Người dùng',
   '/branches': 'Chi nhánh',

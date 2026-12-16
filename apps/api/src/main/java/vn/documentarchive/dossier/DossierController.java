@@ -29,7 +29,7 @@ import vn.documentarchive.common.Text;
 @RestController
 @RequestMapping("/api/v1/dossiers")
 public class DossierController {
-    public enum Status { IN_PROGRESS, COMPLETE, ARCHIVED }
+    public enum Status { IN_PROGRESS, COMPLETE, ARCHIVED, DISPOSED }
 
     public record Dossier(UUID id, String code, UUID customerId, String customerName, String customerTaxCode,
                           UUID branchId, String branchCode, String branchName, String title, Status status, String note,
@@ -140,7 +140,8 @@ public class DossierController {
         lock(id);
         Dossier current = get(actor, id);
         actor.requireBranch(current.branchId());
-        if (current.status() == Status.ARCHIVED) throw ApiException.conflict("DOSSIER_ARCHIVED", "Hồ sơ đã lưu trữ, không thể sửa.");
+        if (current.status() == Status.ARCHIVED || current.status() == Status.DISPOSED)
+            throw ApiException.conflict("DOSSIER_ARCHIVED", "Hồ sơ đã lưu trữ, không thể sửa.");
         // The type decides what a complete dossier must hold, so it cannot change once the dossier is confirmed.
         String type = current.status() != Status.IN_PROGRESS || java.util.Objects.equals(body.typeCode(), current.typeCode())
                 ? current.typeCode() : dossierType(body.typeCode());
@@ -229,6 +230,7 @@ public class DossierController {
             case IN_PROGRESS -> "Đang bổ sung";
             case COMPLETE -> "Đã đủ";
             case ARCHIVED -> "Lưu trữ";
+            case DISPOSED -> "Đã tiêu hủy";
         };
     }
 

@@ -79,7 +79,7 @@ public class ThumbnailController {
     }
 
     /** Stable id for the stored thumbnail of a version, so it is found again and replaced with a new version. */
-    static UUID thumbnailId(UUID versionId) {
+    public static UUID thumbnailId(UUID versionId) {
         return UUID.nameUUIDFromBytes(("thumbnail:" + versionId).getBytes(StandardCharsets.UTF_8));
     }
 

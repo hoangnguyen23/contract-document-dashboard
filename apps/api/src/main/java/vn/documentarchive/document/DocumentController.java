@@ -126,7 +126,7 @@ public class DocumentController {
 
     private static final int EXPORT_LIMIT = 5000;
     private static final java.util.Map<String, String> DOSSIER_STATUS = java.util.Map.of(
-            "IN_PROGRESS", "Đang bổ sung", "COMPLETE", "Đã đủ", "ARCHIVED", "Lưu trữ");
+            "IN_PROGRESS", "Đang bổ sung", "COMPLETE", "Đã đủ", "ARCHIVED", "Lưu trữ", "DISPOSED", "Đã tiêu hủy");
 
     private static Object nz(Object value) {
         return value == null ? "" : value;
