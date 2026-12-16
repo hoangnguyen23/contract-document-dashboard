@@ -32,6 +32,7 @@ public class NearDuplicates {
 
     public List<Match> find(UUID customerId, UUID dossierId, String sha256, String text, Long pageHash) {
         boolean hasText = text != null && text.replaceAll("\\s+", "").length() >= 120;
+        boolean someText = text != null && text.replaceAll("\\s+", "").length() >= 20;
         if (!hasText && pageHash == null) return List.of();
         record Candidate(UUID id, String title, UUID dossier, String code, int version, String status, String text, Long hash) {}
         var candidates = jdbc.sql("""
@@ -55,7 +56,11 @@ public class NearDuplicates {
                 basis = "TEXT";
             } else if (!hasText && pageHash != null && c.hash() != null) {
                 int distance = Long.bitCount(pageHash ^ c.hash());
-                if (distance <= MAX_IMAGE_DISTANCE) { score = 100 - distance * 4; basis = "IMAGE"; }
+                // A mostly white page with a line or two looks alike to the fingerprint whatever the lines say: when both
+                // files have a few words, the words must match as well.
+                boolean otherSomeText = c.text() != null && c.text().replaceAll("\\s+", "").length() >= 20;
+                boolean wordsDiffer = someText && otherSomeText && textScore(shingles(text), numbers(text), c.text()) < MIN_SCORE;
+                if (distance <= MAX_IMAGE_DISTANCE && !wordsDiffer) { score = 100 - distance * 4; basis = "IMAGE"; }
             }
             if (score >= MIN_SCORE)
                 matches.add(new Match(c.id(), c.title(), c.dossier(), c.code(), c.version(), score, basis, c.dossier().equals(dossierId),

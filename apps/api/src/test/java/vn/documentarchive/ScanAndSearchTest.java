@@ -161,6 +161,12 @@ class ScanAndSearchTest extends ApiTest {
         var different = staff.upload("/api/v1/dossiers/" + dossier + "/documents/check", "khac.pdf", "application/pdf", pdf(other), Map.of())
                 .expect(200).json();
         assertThat(different.path("nearDuplicates")).isEmpty();
+
+        // Two short one-line papers: their mostly white first pages look alike, but the words differ, so no match.
+        uploadPdf(staff, dossier, "Bien nhan giu ho so so 771", Map.of("title", "Bien nhan")).expect(200);
+        var shortOther = staff.upload("/api/v1/dossiers/" + dossier + "/documents/check", "giay-moi.pdf", "application/pdf",
+                pdf("Giay moi hop hoi dong quan tri"), Map.of()).expect(200).json();
+        assertThat(shortOther.path("nearDuplicates").toString()).doesNotContain("Bien nhan");
     }
 
     @Test
