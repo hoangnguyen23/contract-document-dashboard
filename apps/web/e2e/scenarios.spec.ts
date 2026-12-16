@@ -172,6 +172,9 @@ test('S6 phân quyền giao diện: nhân viên không thấy nút kiểm soát,
   await page.goto('/users');
   await expect(page).toHaveURL(/dashboard/);
 
+  // Leave the live app first: a background call it makes after the cookies are gone would send it to the login page
+  // in the middle of the next sign-in.
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, 'demo.staff2');
   await page.goto(`/dossiers/${shared.dossier}`);
@@ -194,6 +197,9 @@ test('S7 xem tài liệu: nội dung chữ, phiên bản mới, so sánh và l�
   await viewer.getByRole('tab', { name: /So sánh phiên bản/ }).click();
   await expect(viewer.getByText('sua', { exact: false }).first()).toBeVisible();
 
+  // Leave the live app first: a background call it makes after the cookies are gone would send it to the login page
+  // in the middle of the next sign-in.
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, 'demo.supervisor');
   await page.goto(`/dossiers/${shared.dossier}`);

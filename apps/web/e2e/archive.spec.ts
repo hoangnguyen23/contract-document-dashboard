@@ -92,6 +92,9 @@ test('another branch cannot see the dossier, the supervisor confirms it', async 
   await page.goto(`/search?q=${RUN}`);
   await expect(page.getByText('Không tìm thấy tài liệu phù hợp')).toBeVisible();
 
+  // Leave the live app first: a background call it makes after the cookies are gone would send it to the login page
+  // in the middle of the next sign-in.
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, 'demo.supervisor');
   await page.goto(dossierUrl);

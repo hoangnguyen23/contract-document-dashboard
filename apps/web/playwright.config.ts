@@ -7,6 +7,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   retries: process.env.CI ? 1 : 0,
+  // On a developer machine the same computer also virus-scans, OCRs and runs the local AI for every upload of every
+  // test, and each change makes the other open pages reload (live updates): one browser at a time keeps timings honest.
+  workers: process.env.CI ? undefined : 1,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173',

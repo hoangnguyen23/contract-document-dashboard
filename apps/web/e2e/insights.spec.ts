@@ -64,6 +64,8 @@ test('the relationship graph and the customer timeline', async ({ page }) => {
 });
 
 test('two people on one dossier: presence, live notes and the time machine', async ({ browser }) => {
+  // Two browsers at once while the server reads uploads (OCR, AI) of the other tests: give it more time than one page.
+  test.slow();
   const staff = await as(browser, 'demo.staff');
   const supervisor = await as(browser, 'demo.supervisor');
   await staff.goto('/dossiers');
@@ -78,7 +80,7 @@ test('two people on one dossier: presence, live notes and the time machine', asy
   await supervisor.locator('main').getByRole('row').filter({ hasText: /Hợp đồng tín dụng/ }).first().click();
   const notes = supervisor.getByTestId('annotations');
   await expect(notes).toBeVisible();
-  await notes.getByRole('button', { name: 'Ghi chú' }).click();
+  await notes.getByRole('button', { name: 'Ghi chú', exact: true }).click();
   const layer = supervisor.locator('[data-annotation-layer="1"]');
   await expect(layer).toBeVisible({ timeout: 30_000 });
   const area = (await layer.boundingBox())!;

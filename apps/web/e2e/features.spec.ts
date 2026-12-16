@@ -216,6 +216,9 @@ test('F7 xác thực 2 lớp: bật bằng mã, đăng nhập phải nhập mã,
   await expect(page.getByText('Đang bật')).toBeVisible();
   const enabledAt = Date.now();
 
+  // Leave the live app first: a background call it makes after the cookies are gone would send it to the login page
+  // in the middle of the next sign-in.
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await page.goto('/login');
   await page.getByLabel('Tên đăng nhập').fill('demo.supervisor2');

@@ -1,19 +1,28 @@
 import { apiClient } from '@/lib/api';
+import type { ApiProblem } from '@/lib/apiUtils';
 import type { SessionData } from '@/types/auth';
 
+// Without a cookie, each call to /session gets a new pre-login session and CSRF token, and the browser keeps only the
+// last cookie. Two calls at once (React runs effects twice in development) could leave a token that no longer matches
+// the cookie, and signing in then failed with 403. Calls made while one is under way share its answer.
+let pendingSession: Promise<SessionData> | null = null;
+
 export const authApi = {
-  getSession: async (): Promise<SessionData> => {
-    const response = await apiClient.get<SessionData>('/api/v1/session');
-    return response.data;
+  getSession: (): Promise<SessionData> => {
+    pendingSession ??= apiClient.get<SessionData>('/api/v1/session').then((r) => r.data).finally(() => { pendingSession = null; });
+    return pendingSession;
   },
 
   login: async (username: string, password: string, code?: string): Promise<SessionData> => {
-    const response = await apiClient.post<SessionData>('/api/v1/session/login', {
-      username,
-      password,
-      code,
-    });
-    return response.data;
+    const send = async () => (await apiClient.post<SessionData>('/api/v1/session/login', { username, password, code })).data;
+    try {
+      return await send();
+    } catch (error) {
+      // Another tab opened since this page loaded replaces the pre-login cookie: take a fresh token and try once more.
+      if ((error as ApiProblem).code !== 'CSRF_INVALID') throw error;
+      await authApi.getSession();
+      return send();
+    }
   },
 
   /** Keeps the server session alive while the user is active without making requests (e.g. reading a long file). */
