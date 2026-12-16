@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './Button';
 
@@ -20,13 +21,14 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, fo
   }, [open, onClose]);
   if (!open) return null;
   const width = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' }[size];
-  return (
-    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-950/50 backdrop-blur-[2px] p-4 overflow-y-auto animate-fade-in" onMouseDown={onClose}>
+  // Rendered at the end of <body>, so no page element (the sticky header included) can sit above it.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 backdrop-blur-[2px] p-4 overflow-y-auto animate-fade-in" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cn('w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-overlay my-8 animate-pop-in', width)}
+        className={cn('w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-overlay my-8 sm:my-auto animate-pop-in', width)}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-4">
@@ -38,6 +40,7 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, fo
         <div className="px-6 pb-6">{children}</div>
         {footer && <div className="px-6 py-4 bg-slate-50/80 dark:bg-slate-950/30 border-t border-slate-100 dark:border-slate-800 rounded-b-2xl flex flex-wrap justify-end gap-2">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

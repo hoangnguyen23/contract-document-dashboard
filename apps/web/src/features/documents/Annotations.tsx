@@ -102,8 +102,9 @@ export function AnnotationsCard({ documentId, versionNo, notes, canWrite, isSupe
 
   const jump = (n: Annotation) => {
     setSelected(n.id);
-    document.querySelector(`[data-annot="${n.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      ?? document.querySelector(`[data-page="${n.page}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const pin = document.querySelector(`[data-annot="${n.id}"]`);
+    if (pin) pin.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    else document.querySelector(`[data-page="${n.page}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 
   return (

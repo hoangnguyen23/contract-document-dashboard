@@ -65,8 +65,10 @@ export function Shortcuts() {
       }
       pendingG.current = key === 'g' ? Date.now() : 0;
     };
+    const openPalette = () => setPalette(true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('open-palette', openPalette);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('open-palette', openPalette); };
   }, [navigate]);
 
   return (
