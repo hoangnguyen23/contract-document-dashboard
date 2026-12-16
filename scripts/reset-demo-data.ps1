@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Replaces everything in the local demo with the prepared sample data: 8 customers, 12 dossiers, each showing a
   different situation (see the list in docs/du-lieu-demo.md).
@@ -18,6 +18,12 @@ param(
     [switch]$Force
 )
 $ErrorActionPreference = 'Stop'
+# psql and docker print notices and progress on stderr; with the output redirected, Windows PowerShell would stop on
+# them. Each of those commands is judged by its exit code instead.
+function Invoke-Psql([string]$sql) {
+    $ErrorActionPreference = 'Continue'
+    docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U document_archive -d document_archive -c $sql 2>&1 | ForEach-Object { Write-Host "$_" }
+}
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 if (-not $JavaHome -or -not (Test-Path (Join-Path $JavaHome 'bin\java.exe'))) { throw 'Pass -JavaHome pointing to a JDK 25 folder.' }
@@ -32,7 +38,7 @@ if ($LASTEXITCODE) { throw 'Backup failed, nothing was changed.' }
 
 Write-Host '2/4 Dừng API, làm trống cơ sở dữ liệu và kho tệp...'
 & (Join-Path $PSScriptRoot 'stop-demo.ps1')
-docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U document_archive -d document_archive -c 'drop schema public cascade; create schema public;'
+Invoke-Psql 'drop schema public cascade; create schema public;'
 if ($LASTEXITCODE) { throw 'Could not empty the database.' }
 $files = Join-Path $root 'var\archive-files'
 if (Test-Path $files) { Move-Item $files "$files.cu-$(Get-Date -Format 'yyyyMMdd-HHmmss')" }
@@ -49,10 +55,13 @@ foreach ($line in Get-Content (Join-Path $root '.env')) {
 $env:JAVA_HOME = $JavaHome
 Push-Location (Join-Path $root 'apps\web')
 try {
-    node scripts/demo-data/seed.mjs $tryFiles
+    $ErrorActionPreference = 'Continue'
+    node scripts/demo-data/seed.mjs $tryFiles 2>&1 | ForEach-Object { Write-Host "$_" }
+    $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE) { throw 'Seeding failed. See the messages above.' }
 } finally { Pop-Location }
 # Demo only: move the archiving date of the archived dossier of B01 back 11 years, so that its retention has ended
 # and the disposal flow can be shown. The dossiers table is not part of the audit chain, so the check still passes.
-docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U document_archive -d document_archive -c "update dossiers set archived_at = archived_at - interval '11 years' where status = 'ARCHIVED' and kind = 'BUSINESS' and branch_id = (select id from branches where code = 'B01')"
+Invoke-Psql "update dossiers set archived_at = archived_at - interval '11 years' where status = 'ARCHIVED' and kind = 'BUSINESS' and branch_id = (select id from branches where code = 'B01')"
+if ($LASTEXITCODE) { throw 'Could not move the archiving date of the demo dossier.' }
 Write-Host 'Xong. Danh sách hồ sơ và tình huống: docs\du-lieu-demo.md. Tệp mẫu để tự thử tải lên: var\demo-files'

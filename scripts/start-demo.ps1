@@ -73,7 +73,10 @@ $env:CG_TESSDATA = $tessdata
 # 2. Database and virus scanner.
 Push-Location $root
 try {
-    if ($NoScanner) { docker compose up -d postgres } else { docker compose up -d }
+    # Docker reports progress on stderr; with the output redirected, Windows PowerShell would stop on it. The exit code decides.
+    $ErrorActionPreference = 'Continue'
+    if ($NoScanner) { docker compose up -d postgres 2>&1 | ForEach-Object { Write-Host "$_" } } else { docker compose up -d 2>&1 | ForEach-Object { Write-Host "$_" } }
+    $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0) { throw 'docker compose failed. Is Docker Desktop running?' }
 } finally { Pop-Location }
 
@@ -92,7 +95,10 @@ if (Test-Path $pidFile) {
 if (-not $SkipBuild) {
     Push-Location $api
     try {
-        & .\mvnw.cmd -B -q -DskipTests clean package
+        # The JDK and Maven print warnings on stderr: let the exit code decide (see the docker step above).
+        $ErrorActionPreference = 'Continue'
+        & .\mvnw.cmd -B -q -DskipTests clean package 2>&1 | ForEach-Object { Write-Host "$_" }
+        $ErrorActionPreference = 'Stop'
         if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
     } finally { Pop-Location }
 }

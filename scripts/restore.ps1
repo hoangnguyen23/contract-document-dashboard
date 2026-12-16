@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Restores a backup made by backup.ps1: replaces the database and puts the stored files back.
 .DESCRIPTION
@@ -41,7 +41,11 @@ function Get-KeyFingerprint([string]$key) {
 }
 
 function Invoke-Checked([scriptblock]$command, [string]$what) {
-    & $command
+    # Docker prints progress on stderr. Windows PowerShell 5.1 turns that into an error that stops the script when the
+    # output is redirected (a log file, a scheduled task), so run it with 'Continue' and judge by the exit code only.
+    $saved = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $command 2>&1 | ForEach-Object { Write-Host "$_" } } finally { $ErrorActionPreference = $saved }
     if ($LASTEXITCODE -ne 0) { throw "$what failed (exit code $LASTEXITCODE)." }
 }
 
