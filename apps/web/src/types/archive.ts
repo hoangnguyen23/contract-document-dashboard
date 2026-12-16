@@ -199,6 +199,8 @@ export interface UploadCheck {
   };
   /** Things that do not fit the dossier; they never block the upload. */
   warnings: { code: 'TAX_CODE_MISMATCH' | 'COMPANY_MISMATCH' | 'DUPLICATE_FILE'; message: string }[];
+  /** Earlier scans of the same paper for this customer (a rescan), best match first. */
+  nearDuplicates?: import('./insights').NearDuplicate[];
 }
 
 export interface SavedSearch {

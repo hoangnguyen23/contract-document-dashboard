@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Camera, CheckCircle2, Loader2, Sparkles, Upload, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Camera, CheckCircle2, CopyCheck, Loader2, Scissors, Sparkles, Upload, X, XCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -16,6 +16,8 @@ import { checkImage, type QualityIssue } from '@/lib/imageQuality';
 import type { AiSuggestion } from '@/types/archive';
 import { applyAi, confirmedDetails, emptyDetails, type CommonHint, type CommonKey, type Details } from './aiFields';
 import { AiStatusNote, CommonHints, DetailsEditor, SourceText, useDetailFields, type AiRun } from './AiPanel';
+// pdf.js is heavy; load the stack splitter only when it is opened.
+const SplitScanDialog = lazy(() => import('./SplitScanDialog'));
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -125,6 +127,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   const [busy, setBusy] = useState(false);
   const [limitError, setLimitError] = useState<string>();
   const [capturing, setCapturing] = useState(false);
+  const [splitting, setSplitting] = useState<{ file: File | null } | null>(null);
   const nextKey = useRef(1);
   const cancelled = useRef(false);
   const toRead = useRef<Item[]>([]);
@@ -291,6 +294,21 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
     }
   }
 
+  /** Store a rescan as a new version of the paper it matches instead of a second copy. */
+  async function asVersion(item: Item, documentId: string) {
+    patch(item.key, { status: 'working', message: 'Đang thêm làm phiên bản mới…' });
+    try {
+      await archiveApi.uploadVersion(documentId, item.file);
+      patch(item.key, { status: 'done', message: 'Đã thêm làm phiên bản mới', errors: {} });
+      void client.invalidateQueries({ queryKey: ['documents'] });
+      void client.invalidateQueries({ queryKey: ['document', documentId] });
+      success('Đã thêm làm phiên bản mới', item.file.name);
+      if (itemsRef.current.every((i) => i.key === item.key || i.status === 'done')) close();
+    } catch (error) {
+      patch(item.key, { status: 'error', message: (error as { detail?: string })?.detail ?? 'Không thêm được phiên bản.' });
+    }
+  }
+
   const uploadable = items.filter((i) => i.status === 'ready' || i.status === 'error').length;
   const single = items.length === 1 && items[0].status !== 'invalid' ? items[0] : null;
 
@@ -319,12 +337,24 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
             <Camera className="w-4 h-4" /> Chụp giấy tờ bằng camera và ghép thành PDF
           </button>
         )}
+        {!capturing && items.length === 0 && (
+          <button type="button" onClick={() => setSplitting({ file: null })} disabled={busy}
+            className="w-full flex items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30">
+            <Scissors className="w-4 h-4" /> Scan cả xấp giấy tờ: tách thành từng tài liệu, bỏ trang trắng, xoay và cắt mép tự động
+          </button>
+        )}
 
         {single && (
           <div className={single.check?.text ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]' : ''}>
             <div className="space-y-3 min-w-0">
               <ItemHeader item={single} onRemove={busy ? undefined : () => setItems([])} />
               <ReadNote item={single} />
+              <NearDuplicateNote item={single} busy={busy} onVersion={(id) => void asVersion(single, id)} onIgnore={() => patch(single.key, { check: { ...single.check!, nearDuplicates: [] } })} />
+              {single.file.type === 'application/pdf' && !busy && (
+                <button type="button" onClick={() => setSplitting({ file: single.file })} className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:underline">
+                  <Scissors className="w-3.5 h-3.5" /> Tệp này gồm nhiều giấy tờ? Tách tự động thành từng tài liệu
+                </button>
+              )}
               <AiNotes item={single} disabled={busy} onPatch={(change) => patch(single.key, change)} onRetry={() => askAi(single.key)} />
               <DocumentFields value={single.meta} errors={single.errors} onChange={(meta) => patch(single.key, { meta })}
                 onFocusField={(key) => patch(single.key, { active: single.ai?.result?.fields.find((s) => s.key === key) ?? null })} />
@@ -362,6 +392,9 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
                 )}
                 {item.status !== 'invalid' && item.status !== 'done' && <ReadNote item={item} />}
                 {item.status !== 'invalid' && item.status !== 'done' && (
+                  <NearDuplicateNote item={item} busy={busy} onVersion={(id) => void asVersion(item, id)} onIgnore={() => patch(item.key, { check: { ...item.check!, nearDuplicates: [] } })} />
+                )}
+                {item.status !== 'invalid' && item.status !== 'done' && (
                   <AiNotes item={item} disabled={busy} onPatch={(change) => patch(item.key, change)} onRetry={() => askAi(item.key)} />
                 )}
                 {item.status !== 'invalid' && item.status !== 'done' && item.check?.text && (
@@ -388,7 +421,31 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
           PDF có sẵn chữ được đọc ngay.
         </p>
       </div>
+      {splitting && <Suspense fallback={null}><SplitScanDialog dossierId={dossierId} open file={splitting?.file} onClose={() => setSplitting(null)} onSaved={() => { setSplitting(null); close(); }} /></Suspense>}
     </Modal>
+  );
+}
+
+/** A rescan of a paper already stored for this customer: offer to keep it as that paper's new version. */
+function NearDuplicateNote({ item, busy, onVersion, onIgnore }: {
+  item: Item; busy: boolean; onVersion: (documentId: string) => void; onIgnore: () => void;
+}) {
+  const match = item.check?.nearDuplicates?.[0];
+  if (!match) return null;
+  return (
+    <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3 text-sm space-y-2" data-testid="near-duplicate">
+      <p className="flex items-start gap-2 text-amber-900 dark:text-amber-100">
+        <CopyCheck className="w-4 h-4 shrink-0 mt-0.5" />
+        <span>Có vẻ là bản scan lại của <b>“{match.title}”</b> (hồ sơ {match.dossierCode}, đang ở phiên bản {match.currentVersion}):
+          giống {match.score}% {match.basis === 'TEXT' ? 'về nội dung chữ' : 'về hình ảnh trang'}.</span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {match.dossierEditable
+          ? <Button size="sm" disabled={busy} onClick={() => onVersion(match.documentId)}>Thêm làm phiên bản {match.currentVersion + 1}{match.sameDossier ? '' : ` trong ${match.dossierCode}`}</Button>
+          : <span className="text-xs text-amber-800 dark:text-amber-200 self-center">Hồ sơ {match.dossierCode} đã chốt nên không thêm phiên bản được.</span>}
+        <Button size="sm" variant="outline" disabled={busy} onClick={onIgnore}>Vẫn lưu thành tài liệu mới</Button>
+      </div>
+    </div>
   );
 }
 
