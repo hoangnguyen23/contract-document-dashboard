@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArrowLeft, Check, CheckCircle2, Pencil, QrCode, RotateCcw, Upload } from 'lucide-react';
+import { Archive, ArrowLeft, Check, CheckCircle2, History, Pencil, QrCode, RotateCcw, Upload } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button, cn } from '@/components/ui/Button';
@@ -24,6 +24,9 @@ import { LinkedDocumentsCard } from './LinkedDocumentsCard';
 import { SealCard } from './SealCard';
 import { PaperCard } from '@/features/paper/PaperCard';
 import { RetentionCard } from '@/features/retention/RetentionCard';
+import { Viewers } from '@/components/ui/Viewers';
+import { usePresence } from '@/context/LiveContext';
+import { TimeMachine } from './TimeMachine';
 
 const steps: DossierStatus[] = ['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'];
 
@@ -34,7 +37,12 @@ export default function DossierDetailPage() {
   const { canReview, canViewAudit, canWriteBranch } = usePermission();
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const open = params.get('doc');
+  // The open document is part of the address, so a link from “Việc của tôi” or Ctrl+K lands on it.
+  const setOpen = (doc: string | null) => setParams((p) => { const next = new URLSearchParams(p); if (doc) next.set('doc', doc); else next.delete('doc'); return next; }, { replace: !doc });
+  const [traveling, setTraveling] = useState(false);
+  const viewers = usePresence(id, open);
   const [view, setView] = useDocumentView();
   const dossier = useQuery({ queryKey: ['dossier', id], queryFn: () => archiveApi.dossier(id) });
   const documents = useQuery({
@@ -92,6 +100,8 @@ export default function DossierDetailPage() {
       )}
       <PageHeader title={d.title} description={`${d.code} · ${d.branchName}`} actions={
         <>
+          <Viewers viewers={viewers} />
+          <Button variant="outline" onClick={() => setTraveling(true)}><History className="w-4 h-4" /> Cỗ máy thời gian</Button>
           {d.status !== 'ARCHIVED' && d.status !== 'DISPOSED' && !borrowed && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
           <Link to={`/dossiers/${d.id}/cover`} className={cn(buttonBase, buttonVariants.outline, buttonSizes.md)}><QrCode className="w-4 h-4" /> In bìa có mã QR</Link>
           {d.documentCount + d.linkedCount > 0 && !borrowed && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
@@ -200,6 +210,7 @@ export default function DossierDetailPage() {
       <UploadDialog dossierId={d.id} open={uploading} onClose={() => setUploading(false)} />
       <DossierForm open={editing} dossier={d} onClose={() => setEditing(false)} />
       <DocumentViewer documentId={open} onClose={() => setOpen(null)} />
+      <TimeMachine dossierId={d.id} open={traveling} onClose={() => setTraveling(false)} />
     </div>
   );
 }

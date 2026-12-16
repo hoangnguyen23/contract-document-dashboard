@@ -102,6 +102,37 @@ public class AuditController {
         return result;
     }
 
+    /** One link of the chain with exactly the fields its hash covers, so the browser can recompute it on its own. */
+    public record ChainEntry(long chainNo, long id, String atUtc, Instant at, String userId, String username, String branchId,
+                             String branchCode, String action, String targetType, String targetId, String detail, String ipAddress,
+                             String prevHash, String hash, boolean valid) {}
+    public record Chain(List<ChainEntry> entries, long lastChainNo, String separator) {}
+
+    /**
+     * A stretch of the chain (newest first, or ending before a chain number), for the chain view: each entry with the
+     * values its SHA-256 is computed from. valid says whether the stored hash still matches; the browser checks again
+     * itself and also that each entry points at the hash of the one before.
+     */
+    @GetMapping("/chain")
+    Chain chain(Actor actor, @RequestParam(required = false) Long before, @RequestParam(required = false) Integer limit) {
+        actor.requireAdmin();
+        int size = limit == null ? 24 : Math.clamp(limit, 2, 200);
+        long last = jdbc.sql("select coalesce(max(chain_no), 0) from audit_logs").query(Long.class).single();
+        var entries = jdbc.sql("""
+                select a.chain_no, a.id, to_char(a.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US'), a.at, coalesce(a.user_id::text, ''),
+                  coalesce(a.username, ''), coalesce(a.branch_id::text, ''), b.code, a.action, coalesce(a.target_type, ''),
+                  coalesce(a.target_id, ''), coalesce(a.detail, ''), coalesce(a.ip_address, ''), coalesce(a.prev_hash, ''), a.hash,
+                  a.hash = audit_entry_hash(a)
+                from audit_logs a left join branches b on b.id = a.branch_id
+                where a.chain_no < ? order by a.chain_no desc limit ?""")
+                .params(before == null ? Long.MAX_VALUE : before, size)
+                .query((rs, n) -> new ChainEntry(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getTimestamp(4).toInstant(), rs.getString(5),
+                        rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12),
+                        rs.getString(13), rs.getString(14), rs.getString(15), rs.getBoolean(16)))
+                .list();
+        return new Chain(entries, last, "\u001f");
+    }
+
     private PageResult<Entry> query(Actor actor, AuditFilter f, int p, int s) {
         String action = f.action(), username = f.username(), targetType = f.targetType(), targetId = f.targetId(),
                 from = f.from(), to = f.to();

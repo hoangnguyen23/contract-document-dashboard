@@ -49,13 +49,7 @@ public class OcrEngine {
     }
 
     synchronized String read(byte[] bytes, String contentType, int maxPages) throws IOException, TesseractException {
-        if (tesseract == null) {
-            tesseract = new Tesseract();
-            tesseract.setDatapath(tessdata.toString());
-            tesseract.setLanguage("vie");
-            tesseract.setOcrEngineMode(1);
-            tesseract.setVariable("user_defined_dpi", "300");
-        }
+        init();
         StringBuilder text = new StringBuilder();
         if (contentType.equals("application/pdf")) {
             try (var pdf = Loader.loadPDF(bytes)) {
@@ -71,6 +65,37 @@ public class OcrEngine {
             text.append(tesseract.doOCR(shrink(image)).strip());
         }
         return text.toString().strip();
+    }
+
+    /** Text read from one page image, and how sure Tesseract was of its words on average (0–100). */
+    public record PageReading(String text, double confidence, int words) {}
+
+    /** Reads one page image: the words with their confidence (to tell which way up the page is), or the full text. */
+    synchronized PageReading readPage(BufferedImage image, boolean fullText) throws TesseractException {
+        init();
+        // Full text first: reading the words afterwards leaves Tesseract set up for word boxes only.
+        String text = fullText ? tesseract.doOCR(image).strip() : null;
+        var words = tesseract.getWords(image, 3);
+        double sum = 0;
+        int counted = 0;
+        for (var w : words) {
+            String t = w.getText() == null ? "" : w.getText().strip();
+            if (t.length() < 2) continue;
+            // Long words count more: upside-down text yields short fragments read with false confidence.
+            sum += w.getConfidence() * Math.min(t.length(), 8);
+            counted += Math.min(t.length(), 8);
+        }
+        double confidence = counted == 0 ? 0 : sum / counted;
+        return new PageReading(text, confidence, words.size());
+    }
+
+    private void init() {
+        if (tesseract != null) return;
+        tesseract = new Tesseract();
+        tesseract.setDatapath(tessdata.toString());
+        tesseract.setLanguage("vie");
+        tesseract.setOcrEngineMode(1);
+        tesseract.setVariable("user_defined_dpi", "300");
     }
 
     /** Very large photos are scaled down; Tesseract gains nothing above ~4000 px and memory use grows fast. */

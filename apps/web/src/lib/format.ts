@@ -93,6 +93,13 @@ export const auditActionLabels: Record<string, string> = {
   DOSSIER_DISPOSAL_PROPOSED: 'Đề xuất tiêu hủy',
   DOSSIER_DISPOSAL_REJECTED: 'Từ chối tiêu hủy',
   DOSSIER_DISPOSED: 'Tiêu hủy hồ sơ',
+  DOCUMENTS_SPLIT: 'Tách tệp scan thành nhiều giấy tờ',
+  ANNOTATION_ADDED: 'Ghi chú trên trang',
+  ANNOTATION_RESOLVED: 'Đánh dấu ghi chú đã xử lý',
+  ANNOTATION_REOPENED: 'Mở lại ghi chú',
+  ANNOTATION_DELETED: 'Xóa ghi chú',
+  ABBREVIATION_SAVED: 'Lưu từ viết tắt',
+  ABBREVIATION_DELETED: 'Xóa từ viết tắt',
 };
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });

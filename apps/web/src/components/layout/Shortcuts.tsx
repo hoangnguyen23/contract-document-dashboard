@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '@/components/ui/Modal';
+import { CommandPalette } from './CommandPalette';
 
 const GO: Record<string, [string, string]> = {
   t: ['/dashboard', 'Tổng quan'],
@@ -8,11 +9,14 @@ const GO: Record<string, [string, string]> = {
   k: ['/customers', 'Khách hàng'],
   h: ['/dossiers', 'Hồ sơ'],
   n: ['/audit-logs', 'Nhật ký thao tác'],
+  v: ['/my-work', 'Việc của tôi'],
+  q: ['/network', 'Sơ đồ quan hệ'],
+  b: ['/board', 'Bảng luồng hồ sơ'],
 };
 
 const LIST: [string[], string][] = [
   [['/'], 'Tìm kiếm: mở trang Tra cứu và đặt con trỏ vào ô từ khóa'],
-  [['Ctrl', 'K'], 'Như trên, dùng được cả khi đang gõ'],
+  [['Ctrl', 'K'], 'Tìm nhanh: nhảy tới khách hàng, hồ sơ, tài liệu hay trang bất kỳ (dùng được cả khi đang gõ)'],
   ...Object.entries(GO).map(([key, [, label]]) => [['G', key.toUpperCase()], `Đi tới ${label}`] as [string[], string]),
   [['Enter'], 'Trong ô tìm trong tài liệu: kết quả tiếp theo (Shift+Enter: kết quả trước)'],
   [['Esc'], 'Đóng cửa sổ đang mở'],
@@ -34,14 +38,14 @@ function focusSearch() {
 export function Shortcuts() {
   const navigate = useNavigate();
   const [help, setHelp] = useState(false);
+  const [palette, setPalette] = useState(false);
   const pendingG = useRef(0);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (window.location.pathname !== '/search') navigate('/search');
-        window.setTimeout(focusSearch, 50);
+        setPalette((p) => !p);
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
@@ -66,6 +70,8 @@ export function Shortcuts() {
   }, [navigate]);
 
   return (
+    <>
+    <CommandPalette open={palette} onClose={() => setPalette(false)} />
     <Modal open={help} onClose={() => setHelp(false)} title="Phím tắt">
       <table className="w-full text-sm">
         <tbody>
@@ -85,5 +91,6 @@ export function Shortcuts() {
         </tbody>
       </table>
     </Modal>
+    </>
   );
 }

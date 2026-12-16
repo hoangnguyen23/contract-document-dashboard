@@ -60,6 +60,18 @@ public final class ApiClient {
         return send(HttpRequest.newBuilder(URI.create(base + path)).GET());
     }
 
+    /** Opens a streaming GET (server-sent events) with this client's session; the caller closes the stream. */
+    public java.io.InputStream stream(String path) {
+        try {
+            var response = http.send(HttpRequest.newBuilder(URI.create(base + path)).header("Accept", "text/event-stream").GET().build(),
+                    HttpResponse.BodyHandlers.ofInputStream());
+            assertThat(response.statusCode()).isEqualTo(200);
+            return response.body();
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     public Response post(String path, Object body) {
         return send(json(path).POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))));
     }

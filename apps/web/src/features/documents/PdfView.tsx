@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GlobalWorkerOptions, TextLayer, getDocument, type PDFDocumentProxy } from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import 'pdfjs-dist/web/pdf_viewer.css';
@@ -42,11 +42,13 @@ interface PageState { width: number; height: number }
  * Renders a PDF with pdf.js so search words can be highlighted in place. Pages render lazily when they
  * scroll into view, so long files stay light. `onMatches` reports the highlighted elements in page order.
  */
-export function PdfView({ url, words, onMatches, className }: {
+export function PdfView({ url, words, onMatches, className, overlay }: {
   url: string;
   words: string[];
   onMatches?: (marks: HTMLElement[]) => void;
   className?: string;
+  /** Drawn over each page (page notes); kept outside the element pdf.js repaints. */
+  overlay?: (page: number) => ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
@@ -151,8 +153,11 @@ export function PdfView({ url, words, onMatches, className }: {
     <div ref={scroller} className={`overflow-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-950 p-3 space-y-3 ${className ?? 'h-[70vh]'}`}>
       {!pdf && <p className="text-sm text-slate-500">Đang mở tệp…</p>}
       {pdf && width > 0 && pages.map((size, i) => (
-        <div key={i} data-page={i + 1} className="relative mx-auto bg-white shadow"
-          style={{ width, height: (size.height * width) / size.width, ['--scale-round-x' as string]: '1px', ['--scale-round-y' as string]: '1px' }} />
+        <div key={i} className="relative mx-auto" style={{ width, height: (size.height * width) / size.width }}>
+          <div data-page={i + 1} className="absolute inset-0 bg-white shadow"
+            style={{ ['--scale-round-x' as string]: '1px', ['--scale-round-y' as string]: '1px' }} />
+          {overlay?.(i + 1)}
+        </div>
       ))}
     </div>
   );

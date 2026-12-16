@@ -83,10 +83,12 @@ public class DocumentController {
     private final boolean scannerEnabled;
     private final Watermarks watermarks;
     private final vn.documentarchive.common.AccessGrants access;
+    private final Abbreviations abbreviations;
 
     public DocumentController(JdbcClient jdbc, AuditService audit, BlobStore blobs, FileInspector inspector, OcrEngine ocr,
                               @Value("${archive.scanner.enabled}") boolean scannerEnabled, Watermarks watermarks,
-                              vn.documentarchive.common.AccessGrants access) {
+                              vn.documentarchive.common.AccessGrants access, Abbreviations abbreviations) {
+        this.abbreviations = abbreviations;
         this.watermarks = watermarks;
         this.access = access;
         this.jdbc = jdbc;
@@ -178,7 +180,13 @@ public class DocumentController {
             params.add(f.review());
         }
         List<String> words = searchWords(q);
-        for (String word : words) {
+        // Abbreviations: "hdtd" also finds "hợp đồng tín dụng" written out, and the other way round.
+        var expanded = abbreviations.expand(words);
+        for (var condition : expanded.conditions()) {
+            where.add(condition.sql());
+            params.addAll(condition.params());
+        }
+        for (String word : expanded.plainWords()) {
             // Every word must appear (ignoring case and diacritics). Longer words also match with a small typo in the
             // name, number, customer, dossier or file name; comparing against all the extracted text would be too slow.
             if (word.length() >= 4) {
@@ -213,6 +221,39 @@ public class DocumentController {
         var items = jdbc.sql(SELECT + filter + order + " limit ? offset ?").params(paged)
                 .query((rs, n) -> map(rs, q)).list();
         return new PageResult<>(items, total, p, s);
+    }
+
+    public record QuickResult(String kind, UUID id, String title, String subtitle, String to) {}
+    public record QuickSearch(List<QuickResult> customers, List<QuickResult> dossiers, List<QuickResult> documents,
+                              List<Abbreviations.Used> expanded) {}
+
+    /** The command palette (Ctrl+K): a few customers, dossiers and documents matching what is typed, in the user's scope. */
+    @GetMapping("/quick-search")
+    QuickSearch quick(Actor actor, @RequestParam(required = false) String q) {
+        List<String> words = searchWords(q);
+        if (words.isEmpty()) return new QuickSearch(List.of(), List.of(), List.of(), List.of());
+        UUID branch = actor.scopeBranch(null);
+        String like = Text.likePattern(String.join(" ", words));
+        List<Object> params = new ArrayList<>(List.of(like, like));
+        if (branch != null) params.add(branch);
+        var customers = jdbc.sql("select c.id, c.name, c.tax_code, b.code from customers c join branches b on b.id = c.branch_id"
+                        + " where (archive_fold(c.name) like ? or c.tax_code like ?)" + (branch == null ? "" : " and c.branch_id = ?")
+                        + " order by c.name limit 5")
+                .params(params)
+                .query((rs, n) -> new QuickResult("CUSTOMER", rs.getObject(1, UUID.class), rs.getString(2), "MST " + rs.getString(3) + " · " + rs.getString(4),
+                        "/customers/" + rs.getObject(1, UUID.class))).list();
+        List<Object> dossierParams = new ArrayList<>(List.of(like, like, like));
+        if (branch != null) dossierParams.add(branch);
+        var dossiers = jdbc.sql("select d.id, d.code, d.title, c.name, d.status from dossiers d join customers c on c.id = d.customer_id"
+                        + " where d.kind = 'BUSINESS' and (archive_fold(d.code) like ? or archive_fold(d.title) like ? or archive_fold(c.name) like ?)"
+                        + (branch == null ? "" : " and d.branch_id = ?") + " order by d.updated_at desc limit 5")
+                .params(dossierParams)
+                .query((rs, n) -> new QuickResult("DOSSIER", rs.getObject(1, UUID.class), rs.getString(2) + " – " + rs.getString(3),
+                        rs.getString(4) + " · " + DOSSIER_STATUS.getOrDefault(rs.getString(5), rs.getString(5)), "/dossiers/" + rs.getObject(1, UUID.class))).list();
+        var documents = query(actor, new SearchFilter(q, null, null, null, null, null, null, null, null, null, null, null, null), 0, 6).items()
+                .stream().map(d -> new QuickResult("DOCUMENT", d.id(), d.title(), d.typeName() + " · " + d.dossierCode() + " · " + d.customerName(),
+                        "/dossiers/" + d.dossierId() + "?doc=" + d.id())).toList();
+        return new QuickSearch(customers, dossiers, documents, abbreviations.expand(words).used());
     }
 
     @GetMapping("/documents/{id}")
@@ -256,6 +297,69 @@ public class DocumentController {
         touchDossier(dossierId);
         audit.record(actor, "DOCUMENT_UPLOADED", "DOCUMENT", id, clean.title() + " (" + name + ")");
         return get(actor, id);
+    }
+
+    record SplitPart(Integer fromPage, Integer toPage, String typeCode, String title, String documentNumber, String issuedOn,
+                     String expiresOn, Map<String, String> details) {}
+
+    /**
+     * Files one cleaned stack of papers (see ScanCleaner) as several documents, one per page range the user kept. All or
+     * nothing: if one part is invalid, no document is created.
+     */
+    @PostMapping(path = "/dossiers/{dossierId}/documents/split", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    List<DocumentDetail> split(Actor actor, @PathVariable UUID dossierId, @RequestPart("file") MultipartFile file, @RequestParam String parts) {
+        requireEditableDossier(actor, dossierId);
+        byte[] pdf;
+        try {
+            pdf = file.getBytes();
+        } catch (IOException ex) {
+            throw ApiException.badRequest("file", "Không đọc được tệp tải lên.");
+        }
+        if (!"application/pdf".equals(inspector.contentType(pdf))) throw ApiException.badRequest("file", "Tệp đã làm sạch phải là PDF.");
+        List<SplitPart> list;
+        try {
+            list = List.of(JSON.readValue(parts, SplitPart[].class));
+        } catch (RuntimeException ex) {
+            throw ApiException.badRequest("parts", "Danh sách phần tách không hợp lệ.");
+        }
+        if (list.isEmpty() || list.size() > ScanCleaner.MAX_PAGES) throw ApiException.badRequest("parts", "Hãy giữ lại ít nhất một phần.");
+        int pages = ScanCleaner.pageCount(pdf);
+        boolean[] used = new boolean[pages + 1];
+        for (SplitPart part : list) {
+            if (part.fromPage() == null || part.toPage() == null || part.fromPage() < 1 || part.toPage() > pages || part.toPage() < part.fromPage())
+                throw ApiException.badRequest("parts", "Khoảng trang không hợp lệ.");
+            for (int i = part.fromPage(); i <= part.toPage(); i++) {
+                if (used[i]) throw ApiException.badRequest("parts", "Trang " + i + " nằm trong hai phần.");
+                used[i] = true;
+            }
+        }
+        String base = stripExtension(originalName(file));
+        var created = new ArrayList<DocumentDetail>();
+        int n = 0;
+        for (SplitPart part : list) {
+            n++;
+            byte[] bytes = ScanCleaner.extract(pdf, part.fromPage(), part.toPage());
+            String range = part.fromPage().equals(part.toPage()) ? "trang " + part.fromPage() : "trang " + part.fromPage() + "–" + part.toPage();
+            var piece = new BytesFile(base + "-phan-" + n + ".pdf", bytes);
+            created.add(upload(actor, dossierId, piece, part.typeCode(), part.title(), part.documentNumber(), part.issuedOn(), part.expiresOn(),
+                    null, "Tách từ tệp " + originalName(file) + ", " + range + ".",
+                    part.details() == null || part.details().isEmpty() ? null : JSON.writeValueAsString(part.details())));
+        }
+        audit.record(actor, "DOCUMENTS_SPLIT", "DOSSIER", dossierId, "Tách " + originalName(file) + " thành " + created.size() + " tài liệu");
+        return created;
+    }
+
+    /** An in-memory file, for the pieces of a split stack. */
+    private record BytesFile(String filename, byte[] bytes) implements MultipartFile {
+        @Override public String getName() { return "file"; }
+        @Override public String getOriginalFilename() { return filename; }
+        @Override public String getContentType() { return "application/pdf"; }
+        @Override public boolean isEmpty() { return bytes.length == 0; }
+        @Override public long getSize() { return bytes.length; }
+        @Override public byte[] getBytes() { return bytes; }
+        @Override public java.io.InputStream getInputStream() { return new java.io.ByteArrayInputStream(bytes); }
+        @Override public void transferTo(java.io.File dest) throws IOException { java.nio.file.Files.write(dest.toPath(), bytes); }
     }
 
     @PostMapping(path = "/documents/{id}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -486,11 +590,11 @@ public class DocumentController {
         blobs.write(versionId, bytes);
         jdbc.sql("""
                 insert into document_versions (id, document_id, version_no, original_name, content_type, size_bytes, sha256,
-                  scan_status, content_text, ocr_status, uploaded_by)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                  scan_status, content_text, ocr_status, uploaded_by, page_hash)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(versionId, documentId, versionNo, name, type, (long) bytes.length, sha256(bytes),
                         scannerEnabled ? "PENDING" : "SKIPPED", inspection.text(),
-                        inspection.needsOcr() && ocr.available() ? "PENDING" : "NONE", actor.id())
+                        inspection.needsOcr() && ocr.available() ? "PENDING" : "NONE", actor.id(), ScanCleaner.pageHash(bytes, type))
                 .update();
     }
 

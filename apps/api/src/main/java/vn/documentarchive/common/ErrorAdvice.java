@@ -117,6 +117,12 @@ public class ErrorAdvice {
         return problem(databaseUnavailable(), request);
     }
 
+    /** A browser tab that closed its live event stream: nothing to answer, nobody to answer to. */
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    void clientGone() {
+        // Ignored on purpose.
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<Map<String, Object>> unexpected(Exception ex, HttpServletRequest request) {
         LOG.error("Request {} {} failed", request.getMethod(), request.getRequestURI(), ex);

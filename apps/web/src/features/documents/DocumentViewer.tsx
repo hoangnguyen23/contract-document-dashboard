@@ -21,6 +21,7 @@ import { ReviewPanel } from './ReviewPanel';
 import { UsagesList } from '@/features/dossiers/LinkedDocumentsCard';
 import { usePermission } from '@/hooks/usePermission';
 import { queryWords } from '@/lib/text';
+import { AnnotationOverlay, AnnotationsCard, useAnnotations, type Rect } from './Annotations';
 
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -52,7 +53,7 @@ export function ExpiryBadge({ expiresOn }: { expiresOn: string | null }) {
 /** Full view of one document: preview, details, version history and edit actions. */
 export function DocumentViewer({ documentId, onClose, highlight = '' }: { documentId: string | null; onClose: () => void; highlight?: string }) {
   const client = useQueryClient();
-  const { canViewAudit, canWriteBranch } = usePermission();
+  const { canViewAudit, canWriteBranch, canReview } = usePermission();
   const { success, showApiError } = useToast();
   const [versionNo, setVersionNo] = useState<number | null>(null);
   const [mode, setMode] = useState<'view' | 'edit' | 'version' | 'delete'>('view');
@@ -68,6 +69,9 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
   const [hints, setHints] = useState<Partial<Record<CommonKey, CommonHint>>>({});
   const [active, setActive] = useState<AiSuggestion | null>(null);
   const extractionFields = useExtractionFields();
+  const [drawing, setDrawing] = useState(false);
+  const [draft, setDraft] = useState<Rect | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   const detail = useQuery({
     queryKey: ['document', documentId],
@@ -76,7 +80,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
     refetchInterval: (query) => (query.state.data?.versions.some((v) => v.scanStatus === 'PENDING' || v.ocrStatus === 'PENDING') ? 3000 : false),
   });
 
-  useEffect(() => { setVersionNo(null); setMode('view'); setErrors({}); setTab('file'); setFind(highlight); setMarks([]); setAi(null); }, [documentId, highlight]);
+  useEffect(() => { setVersionNo(null); setMode('view'); setErrors({}); setTab('file'); setFind(highlight); setMarks([]); setAi(null); setDrawing(false); setDraft(null); setSelected(null); }, [documentId, highlight]);
 
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['documents'] });
@@ -118,6 +122,12 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
   const doc = data?.document;
   const version = data?.versions.find((v) => v.versionNo === (versionNo ?? doc?.currentVersion)) ?? data?.versions[0];
   const editable = doc?.dossierStatus === 'IN_PROGRESS' && canWriteBranch(doc?.branchId);
+  const notes = useAnnotations(documentId, version?.versionNo);
+  const canNote = !!doc && doc.dossierStatus !== 'DISPOSED' && canWriteBranch(doc.branchId);
+  const overlay = (page: number) => (
+    <AnnotationOverlay page={page} notes={notes.data ?? []} drawing={drawing} draft={draft} selected={selected}
+      onDraw={(rect) => setDraft(rect)} onSelect={setSelected} />
+  );
 
   return (
     <Modal open={!!documentId} onClose={onClose} title={doc?.title ?? 'Tài liệu'} size="xl">
@@ -138,7 +148,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
                   ? 'Ảnh không có lớp chữ để tô sáng; xem tab Nội dung chữ để thấy chữ máy đã đọc được.' : undefined} />
             )}
             {tab === 'file' && <SignaturePanel doc={doc} version={version} />}
-            {tab === 'file' && <FilePreview doc={doc} version={version} words={words} onMatches={setMarks} />}
+            {tab === 'file' && <FilePreview doc={doc} version={version} words={words} onMatches={setMarks} overlay={overlay} />}
             {tab === 'text' && <TextPanel doc={doc} version={version} words={words} onMatches={setMarks} />}
             {tab === 'history' && <HistoryPanel documentId={doc.id} />}
             {tab === 'compare' && <VersionCompare key={doc.id} doc={doc} versions={data.versions} />}
@@ -164,6 +174,10 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
 
           <div className="space-y-5">
             <ReviewPanel doc={doc} editable={editable} />
+            {tab === 'file' && (version.scanStatus === 'CLEAN' || version.scanStatus === 'SKIPPED') && (
+              <AnnotationsCard documentId={doc.id} versionNo={version.versionNo} notes={notes.data ?? []} canWrite={canNote} isSupervisor={canReview}
+                drawing={drawing} setDrawing={setDrawing} draft={draft} setDraft={setDraft} selected={selected} setSelected={setSelected} />
+            )}
             <UsagesList documentId={doc.id} onNavigate={onClose} />
             {mode === 'edit' && meta ? (
               <div className="space-y-4">

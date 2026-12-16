@@ -36,14 +36,22 @@ public class UploadCheckController {
     public record Suggestion(String documentNumber, LocalDate issuedOn, LocalDate expiresOn, String taxCode, String companyName) {}
     public record Warning(String code, String message) {}
     /** text: everything read from the file (up to 50,000 characters), for the AI to read and the screen to highlight in. */
-    public record CheckResult(String source, String textStart, String text, Suggestion fields, List<Warning> warnings) {}
-    private record Dossier(UUID branchId, String customerName, String taxCode) {}
+    public record CheckResult(String source, String textStart, String text, Suggestion fields, List<Warning> warnings,
+                              List<NearDuplicates.Match> nearDuplicates) {}
+    private record Dossier(UUID branchId, String customerName, String taxCode, UUID customerId) {}
+    public record ScanSegment(int fromPage, int toPage, String textStart, String text, Suggestion fields) {}
+    public record ScanAnalysis(List<ScanCleaner.PageInfo> pages, List<ScanSegment> segments, String pdfBase64, int originalPages,
+                               int keptPages, boolean ocr, long millis) {}
 
     private final JdbcClient jdbc;
     private final FileInspector inspector;
     private final OcrEngine ocr;
+    private final ScanCleaner cleaner;
+    private final NearDuplicates nearDuplicates;
 
-    UploadCheckController(JdbcClient jdbc, FileInspector inspector, OcrEngine ocr) {
+    UploadCheckController(JdbcClient jdbc, FileInspector inspector, OcrEngine ocr, ScanCleaner cleaner, NearDuplicates nearDuplicates) {
+        this.cleaner = cleaner;
+        this.nearDuplicates = nearDuplicates;
         this.jdbc = jdbc;
         this.inspector = inspector;
         this.ocr = ocr;
@@ -52,9 +60,9 @@ public class UploadCheckController {
     @PostMapping(path = "/{dossierId}/documents/check", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     CheckResult check(Actor actor, @PathVariable UUID dossierId, @RequestPart("file") MultipartFile file) {
         var dossier = jdbc.sql("""
-                select d.branch_id, c.name, c.tax_code from dossiers d join customers c on c.id = d.customer_id where d.id = ?""")
+                select d.branch_id, c.name, c.tax_code, c.id from dossiers d join customers c on c.id = d.customer_id where d.id = ?""")
                 .param(dossierId)
-                .query((rs, n) -> new Dossier(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)))
+                .query((rs, n) -> new Dossier(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class)))
                 .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ."));
         actor.requireBranch(dossier.branchId());
         byte[] bytes = read(file);
@@ -85,8 +93,33 @@ public class UploadCheckController {
                     + ") khác tên khách hàng (" + dossier.customerName() + ")."));
         warnings.addAll(duplicates(actor, bytes));
         String full = text == null || text.isBlank() ? null : text.length() > 50_000 ? text.substring(0, 50_000) : text;
+        var near = nearDuplicates.find(dossier.customerId(), dossierId, sha256(bytes), text, ScanCleaner.pageHash(bytes, type));
         return new CheckResult(source, start, full, new Suggestion(f.documentNumber(), f.issuedOn(), f.expiresOn(), f.taxCode(), f.companyName()),
-                warnings);
+                warnings, near);
+    }
+
+    /**
+     * Cleans a scan of one or more papers (blank pages out, pages turned upright, desk trimmed off photos) and proposes
+     * where each paper starts, with the details read from each part. Nothing is stored: the cleaned file comes back to
+     * the browser, which shows the pages and sends the parts the user keeps to the split upload.
+     */
+    @PostMapping(path = "/{dossierId}/documents/analyze-scan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ScanAnalysis analyzeScan(Actor actor, @PathVariable UUID dossierId, @RequestPart("file") MultipartFile file) {
+        UUID branch = jdbc.sql("select branch_id from dossiers where id = ?").param(dossierId).query(UUID.class).optional()
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ."));
+        actor.requireBranch(branch);
+        long started = System.currentTimeMillis();
+        byte[] bytes = read(file);
+        var result = cleaner.clean(bytes, inspector.contentType(bytes));
+        var segments = result.segments().stream().map(seg -> {
+            var f = FieldExtractor.extract(seg.text());
+            String start = seg.text() == null ? null : seg.text().strip().replaceAll("\\s+", " ");
+            if (start != null && start.length() > 300) start = start.substring(0, 300);
+            return new ScanSegment(seg.fromPage(), seg.toPage(), start, seg.text(),
+                    new Suggestion(f.documentNumber(), f.issuedOn(), f.expiresOn(), f.taxCode(), f.companyName()));
+        }).toList();
+        return new ScanAnalysis(result.pages(), segments, java.util.Base64.getEncoder().encodeToString(result.pdf()), result.originalPages(),
+                result.keptPages(), result.ocr(), System.currentTimeMillis() - started);
     }
 
     /** Identical files (same SHA-256) already stored in documents this user may see. Other branches are not revealed. */

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { Highlight } from '@/components/ui/Highlight';
@@ -81,12 +81,13 @@ export function TextPanel({ doc, version, words, onMatches }: {
   );
 }
 
-export function FilePreview({ doc, version, words, onMatches, height = 'h-[70vh]' }: {
+export function FilePreview({ doc, version, words, onMatches, height = 'h-[70vh]', overlay }: {
   doc: DocumentSummary;
   version: DocumentVersion;
   words: string[];
   onMatches?: (marks: HTMLElement[]) => void;
   height?: string;
+  overlay?: (page: number) => ReactNode;
 }) {
   if (version.scanStatus === 'PENDING' || version.scanStatus === 'INFECTED')
     return (
@@ -95,10 +96,13 @@ export function FilePreview({ doc, version, words, onMatches, height = 'h-[70vh]
       </div>
     );
   const url = archiveApi.contentUrl(doc.id, version.versionNo);
-  if (version.contentType === 'application/pdf') return <PdfView url={url} words={words} onMatches={onMatches} className={height} />;
+  if (version.contentType === 'application/pdf') return <PdfView url={url} words={words} onMatches={onMatches} className={height} overlay={overlay} />;
   return (
     <div className={`flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 overflow-auto ${height}`}>
-      <img src={url} alt={version.originalName} className="max-w-full max-h-full object-contain" />
+      <div className="relative max-w-full max-h-full">
+        <img src={url} alt={version.originalName} className="block max-w-full max-h-[68vh] object-contain" draggable={false} />
+        {overlay?.(1)}
+      </div>
     </div>
   );
 }

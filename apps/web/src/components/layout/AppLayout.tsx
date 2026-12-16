@@ -4,11 +4,13 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { IdleGuard } from './IdleGuard';
 import { Shortcuts } from './Shortcuts';
+import { LiveProvider } from '@/context/LiveContext';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
+    <LiveProvider>
     <div className="flex h-screen bg-[#f4f6f9] dark:bg-slate-950 overflow-hidden font-sans">
       {/* Mobile overlay */}
       {sidebarOpen && (
@@ -38,5 +40,6 @@ export const AppLayout: React.FC = () => {
         <Shortcuts />
       </div>
     </div>
+    </LiveProvider>
   );
 };
