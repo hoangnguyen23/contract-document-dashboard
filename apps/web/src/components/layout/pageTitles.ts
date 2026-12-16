@@ -4,6 +4,7 @@ export const pageTitles: Record<string, string> = {
   '/customers': 'Khách hàng',
   '/dossiers': 'Hồ sơ',
   '/audit-logs': 'Nhật ký thao tác',
+  '/access-alerts': 'Cảnh báo truy cập',
   '/users': 'Người dùng',
   '/branches': 'Chi nhánh',
   '/document-types': 'Loại tài liệu',

@@ -18,6 +18,7 @@ const UsersPage = lazy(() => import('./features/admin/UsersPage'));
 const BranchesPage = lazy(() => import('./features/admin/BranchesPage'));
 const DocumentTypesPage = lazy(() => import('./features/admin/DocumentTypesPage'));
 const DossierTypesPage = lazy(() => import('./features/admin/DossierTypesPage'));
+const AccessAlertsPage = lazy(() => import('./features/security/AccessAlertsPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const DossierCoverPage = lazy(() => import('./features/dossiers/DossierCoverPage'));
 
@@ -73,6 +74,7 @@ function AppRoutes() {
         <Route path="dossiers" element={page(<DossiersPage />)} />
         <Route path="dossiers/:id" element={page(<DossierDetailPage />)} />
         <Route path="audit-logs" element={<Guard allow={canViewAudit}>{page(<AuditLogsPage />)}</Guard>} />
+        <Route path="access-alerts" element={<Guard allow={canViewAudit}>{page(<AccessAlertsPage />)}</Guard>} />
         <Route path="users" element={<Guard allow={canManageSystem}>{page(<UsersPage />)}</Guard>} />
         <Route path="branches" element={<Guard allow={canManageSystem}>{page(<BranchesPage />)}</Guard>} />
         <Route path="document-types" element={<Guard allow={canManageSystem}>{page(<DocumentTypesPage />)}</Guard>} />

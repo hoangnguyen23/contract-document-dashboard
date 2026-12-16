@@ -1,6 +1,6 @@
 import { apiClient } from './api';
 import type {
-  AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
+  AccessAlert, AccessAlertRule, AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
@@ -106,6 +106,11 @@ export const archiveApi = {
   contentUrl: (id: string, versionNo: number, download = false, original = false) =>
     `/api/v1/documents/${id}/versions/${versionNo}/content${download ? '?download=true' : ''}${original ? `${download ? '&' : '?'}original=true` : ''}`,
 
+  accessAlerts: (params: { status?: string; page?: number; size?: number }) => get<Page<AccessAlert>>('/api/v1/access-alerts', params),
+  resolveAlert: (id: string, status: 'RESOLVED' | 'DISMISSED', note: string) => post<AccessAlert>(`/api/v1/access-alerts/${id}/resolve`, { status, note }),
+  scanAlerts: () => post<{ changed: number; open: number }>('/api/v1/access-alerts/scan', {}),
+  alertRules: () => get<AccessAlertRule[]>('/api/v1/access-alert-rules'),
+  updateAlertRule: (code: string, body: { enabled: boolean; threshold: number; windowMinutes: number }) => put<AccessAlertRule>(`/api/v1/access-alert-rules/${code}`, body),
   auditLogs: (params: { action?: string; username?: string; targetType?: string; targetId?: string; from?: string; to?: string; branchId?: string; page?: number; size?: number }) =>
     get<Page<AuditEntry>>('/api/v1/audit-logs', params),
   verifyAudit: (anchor?: { anchorNo: number; anchorHash: string }) => get<AuditVerification>('/api/v1/audit-logs/verify', anchor),

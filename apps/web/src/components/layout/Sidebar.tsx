@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Archive, Building, Building2, ClipboardList, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
+import { Archive, Building, Building2, ClipboardList, ShieldAlert, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePermission } from '@/hooks/usePermission';
 import { cn } from '@/components/ui/Button';
@@ -24,7 +24,10 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     },
     {
       group: 'Kiểm soát',
-      items: [{ path: '/audit-logs', icon: <History className="w-5 h-5" />, show: canViewAudit }],
+      items: [
+        { path: '/audit-logs', icon: <History className="w-5 h-5" />, show: canViewAudit },
+        { path: '/access-alerts', icon: <ShieldAlert className="w-5 h-5" />, show: canViewAudit },
+      ],
     },
     {
       group: 'Quản trị hệ thống',

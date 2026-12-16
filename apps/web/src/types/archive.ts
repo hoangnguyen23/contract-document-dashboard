@@ -348,3 +348,27 @@ export interface LinkedDocument {
 }
 
 export interface DocumentUsage { dossierId: string; dossierCode: string; dossierTitle: string; dossierStatus: DossierStatus; linkedVersion: number }
+
+export type AlertStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+
+export interface AccessAlert {
+  id: string;
+  ruleCode: string;
+  ruleName: string;
+  userId: string | null;
+  username: string;
+  displayName: string | null;
+  branchCode: string | null;
+  windowStart: string;
+  windowEnd: string;
+  firstAt: string;
+  lastAt: string;
+  eventCount: number;
+  detail: string | null;
+  status: AlertStatus;
+  resolutionNote: string | null;
+  resolvedByName: string | null;
+  resolvedAt: string | null;
+}
+
+export interface AccessAlertRule { code: string; name: string; description: string; enabled: boolean; threshold: number; windowMinutes: number }

@@ -48,6 +48,10 @@ public class DashboardController {
         // Work waiting for someone, shown as links at the top of the home page; every count is scoped like the rest.
         Map<String, Long> todo = new LinkedHashMap<>();
         todo.put("rejectedDocuments", count("select count(*)" + docs + " and doc.review_status = 'REJECTED' and d.status = 'IN_PROGRESS'"));
+        if (actor.isSupervisorOrAdmin()) {
+            todo.put("openAlerts", count("select count(*) from access_alerts where status = 'OPEN'"
+                    + (actor.isAdmin() ? "" : " and branch_id = '" + actor.branchId() + "'")));
+        }
         body.put("todo", todo);
         body.put("byType", jdbc.sql("""
                 select t.code, t.name, count(x.id) from document_types t
