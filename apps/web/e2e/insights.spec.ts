@@ -88,7 +88,7 @@ test('two people on one dossier: presence, live notes and the time machine', asy
   await supervisor.mouse.up();
   const text = `Kiểm tra lại số tiền ${Date.now() % 10000}`;
   await notes.getByLabel('Nội dung ghi chú').fill(text);
-  await notes.getByRole('button', { name: 'Lưu' }).click();
+  await notes.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(notes.getByText(text)).toBeVisible();
   await shot(supervisor, 'note');
 

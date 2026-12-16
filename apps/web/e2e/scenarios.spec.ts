@@ -265,10 +265,17 @@ test('S13 phiên bị đăng xuất giữa chừng: về trang đăng nhập và
   await login(page, 'demo.staff');
   await page.goto(`/dossiers/${shared.dossier}`);
   await expect(page.getByText(`Hồ sơ Lien ket ${RUN}`).first()).toBeVisible();
+  // Let the live connection settle first: its first call after the cookies are gone would end the session by itself.
+  await expect(page.getByTestId('live-state')).toHaveAttribute('data-state', 'live');
   await page.context().clearCookies();
-  await page.getByRole('button', { name: 'Tải lên tài liệu' }).click();
-  await page.getByRole('dialog').locator('input[type=file]').first()
-    .setInputFiles({ name: 'het-phien.pdf', mimeType: 'application/pdf', buffer: pdf('Het phien') });
+  // Either the upload hits the dead session, or a live refresh caused by colleagues (other tests) gets there first.
+  try {
+    await page.getByRole('button', { name: 'Tải lên tài liệu' }).click({ timeout: 5_000 });
+    await page.getByRole('dialog').locator('input[type=file]').first()
+      .setInputFiles({ name: 'het-phien.pdf', mimeType: 'application/pdf', buffer: pdf('Het phien') }, { timeout: 5_000 });
+  } catch {
+    // already on its way to the login page
+  }
   await expect(page).toHaveURL(/\/login\?next=/, { timeout: 20_000 });
   await login(page, 'demo.staff', new RegExp(`/dossiers/${shared.dossier}$`), true);
 });
