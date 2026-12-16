@@ -43,9 +43,9 @@ public class ScanCleaner {
     private static final Pattern MOTTO = Pattern.compile("cong hoa xa hoi chu nghia viet nam");
     private static final Pattern FIRST_PAGE = Pattern.compile("(trang|page) 1 ?(/|tren|of) ?\\d");
     private static final Pattern LATER_PAGE = Pattern.compile("(trang|page) ([2-9]|\\d{2,}) ?(/|tren|of) ?\\d");
-    /** Titles that open a paper of their own. */
-    private static final Pattern TITLE = Pattern.compile("(^|\\n)\\s*(hop dong|phu luc hop dong|giay uy quyen|giay chung nhan dang ky|bien ban|"
-            + "nghi quyet|giay de nghi|don de nghi|bao cao tai chinh|dieu le|thu bao lanh|can cuoc|phuong an (kinh doanh|su dung von)|quyet dinh)");
+    /** Titles that open a paper of their own; a scanned frame or stray marks before the title are allowed. */
+    private static final Pattern TITLE = Pattern.compile("(^|\\n)(?:[^a-z\\n]|\\b[a-z]\\b){0,20}(ban sao )?(hop dong|phu luc hop dong|giay uy quyen|giay chung nhan dang ky|bien ban|"
+            + "nghi quyet|giay de nghi|don de nghi|bao cao tai chinh|dieu le|thu bao lanh|can cuoc|bang ke|phuong an (kinh doanh|su dung von)|quyet dinh)");
 
     public record PageInfo(int index, boolean kept, boolean blank, int rotation, boolean cropped, boolean textLayer, boolean startsDocument,
                            String reason, String textStart, double ink) {}
@@ -278,7 +278,7 @@ public class ScanCleaner {
         if (ys == null) return null;
         int bw = Math.min(w - xs[0], xs[1] - xs[0] + step), bh = Math.min(h - ys[0], ys[1] - ys[0] + step);
         // Only worth trimming when at least 6% of the picture is desk, and what remains is a real page.
-        if ((double) bw * bh > 0.94 * w * h || bw < w * 0.3 || bh < h * 0.3) return null;
+        if ((double) bw * bh > 0.94 * w * h || bw < w * 0.3 || bh < h * 0.2) return null;
         return new int[] {xs[0], ys[0], bw, bh};
     }
 
@@ -300,11 +300,17 @@ public class ScanCleaner {
         return out;
     }
 
-    /** The longest run of sampled lines that are mostly paper. */
+    /**
+     * The longest run of sampled lines that are mostly paper. "Mostly" is relative to the lightest line, so a small
+     * paper (an ID copy, a receipt) on a large desk still stands out from the desk around it.
+     */
     private static int[] band(double[] share, int step) {
+        double lightest = 0;
+        for (int i = 0; i < share.length; i += step) lightest = Math.max(lightest, share[i]);
+        double threshold = Math.max(0.12, Math.min(0.5, lightest * 0.5));
         int bestStart = -1, bestEnd = -1, start = -1, last = -1;
         for (int i = 0; i < share.length; i += step) {
-            boolean paper = share[i] >= 0.5;
+            boolean paper = share[i] >= threshold;
             if (paper && start < 0) start = i;
             if (paper) last = i;
             if (!paper && start >= 0) {
