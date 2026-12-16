@@ -2,7 +2,7 @@
 
 Hệ thống lưu trữ và tra cứu hồ sơ khách hàng doanh nghiệp cho ngân hàng. Nhân viên tạo khách hàng, lập hồ sơ, tải lên và phân loại tài liệu. Kiểm soát viên xác nhận hồ sơ đã đủ và chuyển vào lưu trữ. Mọi người tra cứu nhanh theo khách hàng, loại tài liệu, ngày tháng, thẻ hoặc nội dung chữ trong tài liệu. Mọi thao tác xem, tải, sửa, xóa đều được ghi nhật ký.
 
-Điểm nổi bật: danh mục giấy tờ theo loại hồ sơ, kiểm soát viên rà soát từng tài liệu, đối chiếu chéo nội dung giấy tờ, giấy tờ pháp lý dùng chung, đóng dấu tên người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy và thời hạn lưu trữ, tiêu hủy hai người duyệt (mục 5b của đặc tả).
+Điểm nổi bật: danh mục giấy tờ theo loại hồ sơ, kiểm soát viên rà soát từng tài liệu, đối chiếu chéo nội dung giấy tờ, giấy tờ pháp lý dùng chung, đóng dấu tên người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy và thời hạn lưu trữ, tiêu hủy hai người duyệt, trích thông tin giấy tờ bằng AI chạy cục bộ (mục 5b của đặc tả); việc của tôi, tìm nhanh Ctrl K, cập nhật tức thời và “ai đang xem”, ghi chú trên trang tài liệu, cỗ máy thời gian của hồ sơ, sơ đồ quan hệ, dòng thời gian 360° khách hàng, bảng luồng hồ sơ, phân tích luồng và lịch hết hạn, sơ đồ kho giấy, xem chuỗi chống sửa nhật ký, tách xấp giấy tờ scan chung (mục 5c).
 
 Nghiệp vụ chi tiết: [docs/nghiep-vu.md](docs/nghiep-vu.md).
 Hiệu năng với 50.000 tài liệu: [docs/hieu-nang.md](docs/hieu-nang.md).
@@ -37,11 +37,23 @@ Lần đầu chạy, hệ thống chỉ có chi nhánh và tài khoản. Nạp b
 .\scripts\reset-demo-data.ps1 -JavaHome 'C:\Program Files\Java\jdk-25'
 ```
 
-Thêm `-NoScanner` nếu không muốn chờ ClamAV tải chữ ký virus lần đầu, `-SkipBuild` để dùng lại bản build cũ. `Ctrl+C` dừng giao diện. Dừng API và container (dữ liệu được giữ):
+Script hỏi xác nhận (gõ `co`), thêm `-Force` để bỏ qua câu hỏi; mất khoảng 3–4 phút. Với `start-demo.ps1`: thêm `-NoScanner` nếu không muốn chờ ClamAV tải chữ ký virus lần đầu, `-SkipBuild` để dùng lại bản build cũ, `-ApiOnly` để chỉ build và chạy lại API. `Ctrl+C` dừng giao diện. Dừng API và container (dữ liệu được giữ):
 
 ```powershell
 .\scripts\stop-demo.ps1 -StopServices
 ```
+
+## Trợ lý AI cục bộ (tùy chọn)
+
+Chức năng gợi ý thông tin giấy tờ bằng AI (mục 5b.11 của đặc tả) dùng [Ollama](https://ollama.com) chạy trên chính máy này; dữ liệu không rời máy. Không có Ollama thì mọi chức năng vẫn chạy, màn hình ghi "Trợ lý AI không chạy" và hệ thống tự dùng quy tắc đọc chữ như trước.
+
+```powershell
+winget install Ollama.Ollama      # một lần
+ollama pull qwen2.5:3b            # một lần, khoảng 1,9 GB
+ollama serve                      # để chạy trong một cửa sổ riêng (hoặc mở ứng dụng Ollama)
+```
+
+API tìm Ollama ở `http://127.0.0.1:11434` và tự nhận ra khi Ollama được bật hay tắt (trong khoảng 10 giây), không cần khởi động lại API. Đổi bằng biến môi trường trước khi chạy `start-demo.ps1`: `CG_AI_URL`, `CG_AI_MODEL` (ví dụ `qwen2.5:7b`), `CG_AI_ENABLED=false` để tắt hẳn.
 
 ## Chạy cả ứng dụng bằng Docker
 
@@ -70,9 +82,9 @@ Danh sách kịch bản đã kiểm và kết quả: [docs/kiem-thu.md](docs/kie
 Tự động (cũng chạy trên GitHub Actions ở mỗi lần push):
 
 ```powershell
-cd apps/api; .\mvnw verify          # 66 kiểm thử API, PostgreSQL thật qua Testcontainers (cần Docker)
-cd apps/web; npm test              # kiểm thử đơn vị giao diện
-cd apps/web; npm run test:e2e      # kiểm thử trên trình duyệt, cần demo đang chạy và CG_DEMO_PASSWORD
+cd apps/api; .\mvnw verify          # 117 kiểm thử API, PostgreSQL thật qua Testcontainers (cần Docker; dừng API demo trước vì Windows khóa tệp jar)
+cd apps/web; npm test              # 47 kiểm thử đơn vị giao diện
+cd apps/web; npm run test:e2e      # 31 kịch bản trên trình duyệt, cần demo đang chạy và CG_DEMO_PASSWORD; tạo thêm dữ liệu kiểm thử, chạy lại reset-demo-data.ps1 sau đó
 ```
 
 Kiểm thử nhanh qua API khi demo đang chạy (tạo khách hàng, hồ sơ, tải tài liệu, tra cứu, phân quyền, nhật ký):

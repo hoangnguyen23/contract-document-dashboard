@@ -135,6 +135,23 @@ Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn v�
 
 Toàn bộ kiểm thử API (`mvn verify`, 94 bài) và kiểm thử đơn vị giao diện (32 bài) đạt. Kiểm thử trình duyệt (`npm run test:e2e`) chưa được bổ sung kịch bản cho các chức năng này.
 
+## 11. Rà soát cuối trước khi chốt bản chạy cục bộ (16/12/2026, nhánh `feature/final-upgrade`)
+
+Chạy lại toàn bộ kiểm thử, đi qua mọi trang bằng trình duyệt Edge thật với 3 vai trò (nhân viên, kiểm soát viên, quản trị) ở giao diện sáng, tối và màn hình điện thoại (390 px), chạy lại dữ liệu demo từ đầu, bật và tắt Ollama. Không đổi nghiệp vụ.
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 11.1 | Mọi trang của 3 vai trò, sáng, tối, điện thoại: không lỗi trên console, không lời gọi API lỗi, không tràn ngang | Script Playwright đi qua 23 trang × 3 vai trò × 3 kiểu màn hình | Đạt |
+| 11.2 | Quản trị viên sửa khách hàng của chi nhánh B: nhân viên chi nhánh A không được nhận tin cập nhật tức thời về việc đó | API `LiveTest` | **Đã sửa**: trước đây thao tác của quản trị viên (không thuộc chi nhánh) được phát cho mọi chi nhánh, kèm tên khách hàng |
+| 11.3 | Mở trang đăng nhập rồi đăng nhập ngay | Trình duyệt (toàn bộ e2e), giao diện `authApi` | **Đã sửa**: đôi khi báo 403 vì trang hỏi phiên hai lần cùng lúc, trình duyệt giữ cookie của lần sau nhưng mã CSRF của lần trước; nay hai lần hỏi dùng chung một câu trả lời, và nếu mã CSRF đã cũ (mở thêm tab) thì tự lấy mã mới và thử lại một lần |
+| 11.4 | Tải lên một giấy một dòng chữ (biên nhận, giấy mời) khi khách hàng đã có giấy khác cũng ít chữ | API `ScanAndSearchTest` | **Đã sửa**: trang gần như trắng nên dấu vân tay ảnh giống nhau, hệ thống báo nhầm "có vẻ là bản scan lại"; nay khi cả hai tệp có chữ thì chữ cũng phải khớp |
+| 11.5 | Tắt Ollama khi đang dùng | Trình duyệt: mở hộp tải lên với tệp mẫu 1 khi Ollama bật (AI gợi ý sau khoảng 5 giây) và khi tắt | Đạt: màn hình ghi "Không kết nối được Ollama… hệ thống chỉ dùng quy tắc", số hiệu và các ngày vẫn được điền bằng quy tắc |
+| 11.6 | `reset-demo-data.ps1` chạy từ đầu, kể cả khi ghi kết quả ra tệp (chạy nền, lịch tự động) | Chạy thật 4 lần | **Đã sửa**: Windows PowerShell 5.1 dừng script khi Docker, psql, Maven ghi thông báo ra stderr lúc đầu ra bị chuyển hướng; ba script `backup`, `restore`, `reset-demo-data` thiếu BOM nên chữ tiếng Việt hỏng trên máy dùng bảng mã mặc định của Windows |
+| 11.7 | Biểu đồ luồng hồ sơ: tên loại hồ sơ dài, màn hình điện thoại | Trình duyệt | **Đã sửa**: tên bị cắt ở hai bên; nay đủ chỗ và cuộn ngang trên điện thoại. Bảng luồng hồ sơ không còn tràn khỏi màn hình điện thoại. Số thập phân viết kiểu Việt (0,0 ngày; 102,5 KB) |
+| 11.8 | Kiểm thử trình duyệt đổi người dùng ngay trên trang đang mở | Trình duyệt S6, kịch bản chi nhánh khác, F7 | Sửa kịch bản: rời trang trước khi xóa cookie, vì lời gọi nền của trang (cập nhật tức thời) sau khi mất cookie sẽ đưa về trang đăng nhập giữa lúc đăng nhập người khác. Kiểm thử trình duyệt chạy lần lượt từng trình duyệt trên máy cá nhân (máy cũng quét virus, OCR và chạy AI cho mỗi tệp tải lên) |
+
+Kết quả đợt này: **117/117** kiểm thử API, **47/47** kiểm thử đơn vị giao diện, **31/31** kịch bản trình duyệt (chạy 2 lần liên tiếp), smoke test API, `vite build` và oxlint (0 lỗi, 41 cảnh báo về cách viết React, không ảnh hưởng chạy) đều đạt.
+
 ## Chưa kiểm trong đợt này
 
 - Chạy cả ứng dụng bằng Docker (`compose --profile app`): đã có bước build ảnh Docker trên GitHub Actions, chưa chạy lại trên máy.

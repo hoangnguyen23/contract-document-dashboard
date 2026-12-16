@@ -1,6 +1,6 @@
 # Đặc tả nghiệp vụ: Kho lưu trữ hồ sơ khách hàng
 
-Phiên bản 0.3, tháng 12/2026. Tài liệu này mô tả hệ thống trên nhánh `feature/highlights` (tách từ `feature/document-archive`), gồm 10 chức năng nổi bật ở mục 5b.
+Phiên bản 0.4, tháng 12/2026. Tài liệu này mô tả hệ thống trên nhánh `feature/final-upgrade` (nối tiếp `feature/document-archive` → `feature/highlights` → `feature/ui-refresh` → `feature/ai-extraction`), gồm các chức năng nổi bật ở mục 5b và các chức năng làm việc cùng nhau, nhìn toàn cảnh ở mục 5c.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -57,6 +57,12 @@ Mỗi nhân viên và kiểm soát viên bắt buộc thuộc đúng một chi n
 | Phong tỏa hồ sơ, đề xuất tiêu hủy | | ✓ | ✓ |
 | Duyệt tiêu hủy (không tự duyệt đề xuất của mình) | | | ✓ |
 | Quản lý loại hồ sơ, thời hạn lưu trữ của loại tài liệu | | | ✓ |
+| Việc của tôi, tìm nhanh Ctrl K, sơ đồ quan hệ, dòng thời gian khách hàng, cỗ máy thời gian, phân tích luồng, sơ đồ kho (mục 5c) | ✓ (chi nhánh) | ✓ (chi nhánh) | ✓ |
+| Viết ghi chú trên trang tài liệu, đánh dấu đã xử lý | ✓ | ✓ | ✓ |
+| Xóa ghi chú của người khác | | ✓ | ✓ |
+| Xem bảng luồng hồ sơ | ✓ (chi nhánh) | ✓ (chi nhánh) | ✓ |
+| Kéo thẻ để chuyển trạng thái trên bảng luồng (máy chủ kiểm tra như mục 4) | | ✓ | ✓ |
+| Xem chuỗi chống sửa nhật ký, quản lý từ viết tắt khi tìm | | | ✓ |
 
 **Quy tắc phạm vi chi nhánh:** khi nhân viên hoặc kiểm soát viên truy cập dữ liệu của chi nhánh khác (kể cả đoán đúng đường dẫn), máy chủ trả về "Không tìm thấy" thay vì "Không có quyền", để không lộ việc dữ liệu đó tồn tại. Thao tác vượt vai trò trong chi nhánh của mình thì trả về "Không có quyền" (403).
 

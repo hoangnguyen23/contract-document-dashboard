@@ -1,6 +1,6 @@
 # Dữ liệu demo
 
-Bộ dữ liệu mẫu để trình diễn: 8 khách hàng doanh nghiệp, 12 hồ sơ nghiệp vụ và 1 hồ sơ pháp lý dùng chung, 43 tài liệu ở 2 chi nhánh. Mỗi hồ sơ thể hiện một tình huống khác nhau. Tài liệu có nội dung đầy đủ như giấy tờ thật (hợp đồng tín dụng nhiều điều khoản, giấy chứng nhận đăng ký doanh nghiệp, điều lệ, báo cáo tài chính có bảng số liệu, thư bảo lãnh, hợp đồng ngoại thương, biên bản họp, ảnh chụp giấy tờ…).
+Bộ dữ liệu mẫu để trình diễn: 8 khách hàng doanh nghiệp, 12 hồ sơ nghiệp vụ và 1 hồ sơ pháp lý dùng chung, 44 tài liệu ở 2 chi nhánh. Mỗi hồ sơ thể hiện một tình huống khác nhau. Tài liệu có nội dung đầy đủ như giấy tờ thật (hợp đồng tín dụng nhiều điều khoản, giấy chứng nhận đăng ký doanh nghiệp, điều lệ, báo cáo tài chính có bảng số liệu, thư bảo lãnh, hợp đồng ngoại thương, biên bản họp, ảnh chụp giấy tờ…).
 
 Toàn bộ là **dữ liệu giả**: tên ngân hàng (Ngân hàng TMCP Hưng Thịnh), doanh nghiệp, người, số giấy tờ, chữ ký số (chứng thư của một "DEMO CA" tự tạo) đều bịa ra để trình diễn.
 
