@@ -387,6 +387,75 @@ Kết quả là gợi ý để kiểm soát viên kiểm tra, không chặn vi�
 - **Trang Độ chính xác AI** (quản trị): chạy nền trên mọi tài liệu có chữ, so giá trị của AI và của quy tắc cũ với giá trị con người đã lưu (số hiệu, các ngày, thông tin chính đã xác nhận). Trang hiện tỷ lệ đúng của mỗi bên theo từng trường, số giá trị AI bịa đã bị chặn, thời gian trung bình và chi tiết từng tài liệu; lượt gần nhất được lưu lại. Bắt đầu một lượt đánh giá được ghi nhật ký `AI_EVALUATION_STARTED`.
 - Bước gợi ý không lưu tệp và không ghi nhật ký (như mục 5.3a); quyền xem hồ sơ vẫn được kiểm tra.
 
+## 5c. Làm việc cùng nhau, nhìn toàn cảnh (phiên bản 0.4)
+
+### 5c.1. Việc của tôi
+Trang mở đầu ngày làm việc, lời chào theo buổi và tên người đăng nhập, rồi các thẻ việc, mỗi thẻ là một danh sách bấm thẳng tới tài liệu hoặc hồ sơ cần xử lý (việc của chính mình xếp trước):
+- **Tài liệu bị trả lại cần sửa**, kèm lý do.
+- **Hồ sơ đủ giấy tờ, chờ xác nhận** và **Tài liệu chưa rà soát** (chỉ kiểm soát viên, quản trị).
+- **Hồ sơ treo lâu**: đang bổ sung, hơn 7 ngày không thay đổi.
+- **Tệp đọc chữ lỗi hoặc bị chặn** (không đọc được chữ, nhiễm mã độc): nên chụp, quét lại.
+- **Giấy tờ sắp hết hạn (30 ngày)**.
+- **Hồ sơ giấy quá hạn trả**.
+- **Yêu cầu xem hồ sơ chờ duyệt** (người duyệt được).
+- **Ghi chú chưa xử lý trên tài liệu** (mục 5c.4).
+Thẻ không có việc thì ẩn; hết việc thì trang ghi "Mọi việc đã xong". Trang tự làm mới khi có người khác thay đổi dữ liệu (mục 5c.3).
+
+### 5c.2. Tìm nhanh mọi thứ (Ctrl K)
+Phím **Ctrl K** (hoặc nút "Tìm nhanh" trên thanh đầu trang) mở một ô tìm duy nhất cho khách hàng (theo tên, mã số thuế), hồ sơ (theo mã, tên), tài liệu (theo tên, số hiệu) và các trang, lệnh của ứng dụng. Gõ không dấu, gõ tắt (mục 5c.9) đều được; mũi tên lên xuống để chọn, Enter để mở. Kết quả chỉ gồm những gì người dùng được xem (đúng chi nhánh, đúng quyền).
+
+### 5c.3. Cập nhật tức thời và "ai đang xem"
+- Ứng dụng giữ một kết nối thường trực tới máy chủ (Server-Sent Events). Khi ai đó tải lên, sửa, rà soát, chuyển trạng thái, ghi chú…, mọi người **cùng chi nhánh** (và quản trị) thấy màn hình của mình tự làm mới trong vòng một giây, không cần bấm tải lại. Nếu người khác vừa thay đổi chính hồ sơ mình đang mở, góc màn hình hiện thông báo ngắn ai đã làm gì.
+- Thanh đầu trang có chấm trạng thái: **Trực tiếp** (đang nối), **Đang nối** (mất mạng, tự thử lại), **Ngoại tuyến**.
+- Trên trang hồ sơ có dãy ảnh đại diện **những người khác đang mở hồ sơ này**, và tài liệu cụ thể họ đang xem. Hai người cùng sửa một hồ sơ biết nhau trước khi giẫm lên nhau.
+- Thao tác chỉ xem (mở tệp, tải xuống, đăng nhập) không phát đi để không làm phiền. Khi phiên bị đăng xuất ở nơi khác, kết nối báo cho trình duyệt để quay về trang đăng nhập.
+
+### 5c.4. Ghi chú trên trang tài liệu
+- Khi xem tệp PDF hoặc ảnh, bấm **Ghi chú** rồi kéo chuột khoanh một vùng trên trang, viết nội dung, chọn màu (vàng, đỏ, xanh dương, xanh lá) và lưu. Ghi chú gắn với **phiên bản và trang** cụ thể; vùng khoanh lưu theo tỷ lệ trang nên vẫn đúng chỗ khi phóng to, thu nhỏ.
+- Danh sách ghi chú bên cạnh tệp: bấm một ghi chú để cuộn tới đúng vùng; đánh dấu **Đã xử lý** hoặc mở lại; người viết hoặc kiểm soát viên xóa được. Ghi chú của phiên bản cũ vẫn hiện khi xem phiên bản đó.
+- Người khác đang mở cùng tài liệu thấy ghi chú mới hiện ngay (mục 5c.3). Đây là cách kiểm soát viên chỉ đúng chỗ cần sửa thay vì viết mô tả dài khi trả lại.
+- Ghi nhật ký: `ANNOTATION_ADDED`, `ANNOTATION_RESOLVED`, `ANNOTATION_REOPENED`, `ANNOTATION_DELETED`. Hồ sơ đã tiêu hủy không ghi chú được.
+
+### 5c.5. Cỗ máy thời gian của hồ sơ
+Nút **Cỗ máy thời gian** trên trang hồ sơ mở một thanh kéo theo thời gian, dựng lại từ nhật ký: tại mỗi thời điểm hồ sơ có những tài liệu nào, mỗi tài liệu ở phiên bản mấy, kết quả rà soát ra sao, hồ sơ ở trạng thái nào. Kéo về đầu thấy hồ sơ lúc mới lập (chưa có tài liệu); nút phát chạy lại toàn bộ quá trình. Dùng để trả lời "ngày ký hợp đồng, hồ sơ đã có giấy ủy quyền chưa?" mà không phải đọc nhật ký từng dòng.
+
+### 5c.6. Sơ đồ quan hệ
+- Trang **Sơ đồ quan hệ** vẽ khách hàng, hồ sơ, tài liệu và **con người** (người đại diện theo pháp luật, người từng là đại diện, người được ủy quyền) thành một mạng lưới. Con người được lấy từ giấy chứng nhận ĐKKD và giấy ủy quyền (thông tin chính đã xác nhận, hoặc đọc từ chữ nếu chưa có); cùng một người ở hai công ty được nhận ra theo họ tên chuẩn hóa.
+- **Người liên quan nhiều công ty** được tô viền vàng và có bộ lọc riêng: ví dụ giám đốc công ty A đồng thời được ủy quyền giao dịch ở công ty B, một dấu hiệu cần biết khi thẩm định.
+- Đường đỏ đứt nét nối các giấy tờ **mâu thuẫn** theo kết quả đối chiếu chéo (mục 5b.4).
+- Kéo để di chuyển, cuộn để phóng to, bấm một nút để xem chi tiết và đi tới khách hàng, hồ sơ, tài liệu. Trên trang khách hàng, thẻ **Toàn cảnh khách hàng** hiện sơ đồ thu gọn quanh khách hàng đó và những công ty có chung người với họ.
+- Chỉ gồm dữ liệu người dùng được xem.
+
+### 5c.7. Dòng thời gian 360° của khách hàng
+Trên trang khách hàng, thẻ **Toàn cảnh khách hàng → Dòng thời gian 360°** đặt mọi sự kiện của khách hàng lên một trục thời gian chia làn: hồ sơ (lập, đủ, lưu trữ), tài liệu (tải lên, phiên bản mới, rà soát), hiệu lực giấy tờ (ngày ban hành, ngày hết hạn, kể cả ngày trong tương lai), hồ sơ giấy (mượn, trả). Có vạch **hôm nay**, các mức xem Toàn bộ / 2 năm / 1 năm / 6 tháng, cuộn để phóng to, kéo để di chuyển, bấm một chấm để xem chi tiết và mở tài liệu.
+
+### 5c.8. Bảng luồng hồ sơ (Kanban)
+- Ba cột **Đang bổ sung → Đã đủ → Lưu trữ**, mỗi thẻ là một hồ sơ (mã, tên, khách hàng). Ô lọc theo mã, tên, khách hàng.
+- Kéo thẻ sang cột khác để chuyển trạng thái. Trong lúc kéo, cột được phép tô xanh, cột không được phép tô đỏ theo vai trò. **Máy chủ vẫn kiểm tra lại** quyền và điều kiện (danh mục đủ, không có tệp nhiễm virus…): nếu bị từ chối, thẻ trở về chỗ cũ và hiện lý do của máy chủ. Không có đường tắt nào vượt quy tắc ở mục 4.
+
+### 5c.9. Từ viết tắt khi tìm
+- Ô tìm hiểu các từ viết tắt quen dùng trong ngân hàng: gõ "hdtd" tìm cả "hợp đồng tín dụng", "dkkd" tìm "đăng ký kinh doanh", "guq" tìm "giấy ủy quyền"… Dưới ô tìm hiện các chip giải thích từ nào đã được mở rộng.
+- Quản trị quản lý danh sách ở trang **Từ viết tắt khi tìm** (thêm, sửa, xóa; có ô thử một câu tìm). Từ khóa 2–20 chữ cái hoặc số, không dấu. Ghi nhật ký `ABBREVIATION_SAVED`, `ABBREVIATION_DELETED`.
+
+### 5c.10. Phân tích luồng và lịch hết hạn
+- **Biểu đồ luồng (Sankey):** hồ sơ chảy từ loại hồ sơ, qua kết quả rà soát (có tài liệu từng bị trả lại hay không), tới trạng thái hiện nay; kèm số ngày trung bình ở mỗi chặng. Nhìn ra loại hồ sơ nào hay bị trả lại.
+- **Lịch hết hạn:** mỗi ô là một ngày, màu càng đậm càng nhiều giấy tờ hết hạn hôm đó (đỏ: đã qua, vàng: sắp tới). Bấm một ngày để xem danh sách và mở giấy tờ.
+
+### 5c.11. Sơ đồ kho hồ sơ giấy
+Trang **Kho hồ sơ giấy** có sơ đồ phòng → tủ → ngăn dựng từ mã vị trí (ví dụ `T2-A-01` là tầng 2, tủ A, ngăn 01; `K1-01` là kho 1, ngăn 01). Mỗi ngăn hiện số hồ sơ đang xếp và hồ sơ đang cho mượn. Gõ tên khách hàng hoặc mã hồ sơ, ngăn chứa nó sáng lên và màn hình ghi "Tìm thấy ở …".
+
+### 5c.12. Chuỗi chống sửa nhật ký, xem bằng mắt
+Trang **Chuỗi chống sửa nhật ký** (quản trị) tải các dòng nhật ký mới nhất cùng mã băm và **tính lại SHA-256 ngay trong trình duyệt**, không tin máy chủ: mỗi dòng là một khối, nối với khối trước bằng mã băm, khớp thì xanh. Phần **Thử sửa lén** cho sửa nội dung một dòng (chỉ trên trình duyệt, không ghi gì vào máy chủ) để thấy mắt xích đứt ngay ở dòng đó; tích "kẻ gian tính lại dấu băm" thì dòng đó khớp lại nhưng **dòng ngay sau** đứt. Đó là lý do sửa một dòng bất kỳ đều lộ (mục 6).
+
+### 5c.13. Scan cả xấp giấy tờ, nhận ra bản scan lại
+- **Tách tệp:** khi khách đưa cả xấp giấy và chuyên viên scan một lần thành một tệp, bấm **Scan cả xấp giấy tờ** (hoặc "Tệp này gồm nhiều giấy tờ?" khi tải lên một PDF). Máy chủ:
+  - **bỏ trang trắng** (tờ lót, mặt sau trống);
+  - **xoay** trang bị lộn ngược hoặc nằm ngang, chọn hướng mà chữ đọc rõ nhất;
+  - **cắt mép bàn** quanh tờ giấy khi chụp hoặc scan có nền bàn;
+  - **đoán chỗ bắt đầu giấy tờ mới** theo quốc hiệu ở đầu trang, tên văn bản ở đầu trang (hợp đồng, giấy ủy quyền, bản sao căn cước, bảng kê…) hoặc "trang 1/n".
+  Màn hình hiện dải ảnh thu nhỏ của từng trang và lý do; bấm vào khe giữa hai trang để thêm hoặc bỏ chỗ cắt. Mỗi phần có loại, tên, số hiệu, ngày gợi ý sẵn từ chữ đọc được; lưu một lần thành nhiều tài liệu, mỗi tài liệu vẫn qua quét virus, OCR, kiểm tra như tải lên thường. Ghi nhật ký `DOCUMENTS_SPLIT` cùng từng `DOCUMENT_UPLOADED`.
+- **Bản scan lại:** khi tải lên một tệp khác tệp cũ về byte nhưng **cùng nội dung** với một tài liệu đã có của khách hàng (chữ khớp phần lớn và các con số: ngày, số tiền, số hiệu đều khớp; nếu không có chữ thì so dấu vân tay ảnh trang đầu), màn hình báo "Có vẻ là bản scan lại của …" với mức giống, và đề nghị **Thêm làm phiên bản N** của tài liệu đó thay vì tạo bản trùng. Vẫn có thể chọn "Vẫn lưu thành tài liệu mới". Hai hợp đồng cùng mẫu nhưng khác số tiền không bị nhận nhầm.
+
 ## 6. Nhật ký (audit)
 
 Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồm: thời điểm, người thực hiện, chi nhánh, hành động, đối tượng, chi tiết và địa chỉ IP.
@@ -400,6 +469,7 @@ Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồ
 | Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `DOSSIER_TYPE_CREATED`, `DOSSIER_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED`, `AUDIT_VERIFIED`, `ACCESS_ALERT_RULES_UPDATED`, `AI_EVALUATION_STARTED` |
 | Rà soát, liên kết | `DOCUMENT_REVIEWED`, `DOCUMENT_LINKED`, `DOCUMENT_UNLINKED` |
 | Truy cập | `ACCESS_REQUESTED`, `ACCESS_APPROVED`, `ACCESS_REJECTED`, `ACCESS_REVOKED`, `ACCESS_ALERT_RESOLVED` |
+| Ghi chú, tách tệp, từ viết tắt | `ANNOTATION_ADDED`, `ANNOTATION_RESOLVED`, `ANNOTATION_REOPENED`, `ANNOTATION_DELETED`, `DOCUMENTS_SPLIT`, `ABBREVIATION_SAVED`, `ABBREVIATION_DELETED` |
 | Lưu trữ | `DOSSIER_SEALED`, `DOSSIER_SEAL_VERIFIED`, `STORAGE_LOCATION_CREATED`, `STORAGE_LOCATION_UPDATED`, `DOSSIER_LOCATION_SET`, `DOSSIER_LENT`, `DOSSIER_RETURNED`, `DOSSIER_LEGAL_HOLD`, `DOSSIER_DISPOSAL_PROPOSED`, `DOSSIER_DISPOSAL_REJECTED`, `DOSSIER_DISPOSED` |
 
 Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "ai đã mở giấy tờ của khách hàng X". Kiểm soát viên xem nhật ký chi nhánh mình, quản trị xem toàn bộ; lọc theo người dùng, hành động, đối tượng, chi nhánh (quản trị) và khoảng thời gian (theo giờ Việt Nam); xuất Excel theo bộ lọc (tối đa 10.000 dòng).
@@ -408,6 +478,7 @@ Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "a
 - Mỗi dòng có **số thứ tự liên tục** và **mã băm SHA-256** tính từ nội dung của nó cộng mã băm của dòng trước, tạo thành một chuỗi. Cơ sở dữ liệu tự tính khi ghi, và **từ chối mọi lệnh sửa, xóa** trên bảng nhật ký.
 - Quản trị bấm **Kiểm tra toàn vẹn** ở trang Nhật ký: hệ thống tính lại toàn bộ chuỗi và báo **toàn vẹn**, hoặc chỉ ra **dòng đầu tiên bị sai** và lý do (nội dung bị sửa, thiếu dòng ngay trước, liên kết không khớp). Cách này phát hiện cả trường hợp ai đó có quyền quản trị cơ sở dữ liệu tắt lớp bảo vệ để sửa.
 - Xóa các dòng **mới nhất** không làm gãy chuỗi, nên mỗi lần kiểm tra đạt, trình duyệt ghi nhớ số và mã băm của dòng cuối (**mốc**) và gửi lại ở lần sau; nếu dòng mốc không còn như cũ, kết quả báo bị can thiệp. Có thể chép mã băm dòng cuối ra giấy hoặc biên bản để đối chiếu độc lập.
+- Trang **Chuỗi chống sửa nhật ký** (mục 5c.12) cho xem từng mắt xích và thử sửa lén ngay trên trình duyệt.
 - Mỗi lần kiểm tra được ghi `AUDIT_VERIFIED`. Nhật ký có sẵn trước phiên bản này được nối chuỗi theo thứ tự ghi khi nâng cấp.
 
 ## 7. Thông báo lỗi nghiệp vụ
@@ -470,6 +541,10 @@ Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM
 | Hồ sơ giấy | `GET/POST /storage-locations`, `PUT /storage-locations/{id}`, `GET /dossiers/{id}/paper`, `PUT /dossiers/{id}/location`, `POST /dossiers/{id}/loans`, `POST /loans/{id}/return`, `GET /loans?status=open|overdue` |
 | Lưu trữ, tiêu hủy | `GET /retention?view=due|proposed|held|disposed|all`, `GET /dossiers/{id}/retention`, `PUT /dossiers/{id}/legal-hold`, `POST /dossiers/{id}/disposal`, `POST /disposals/{id}/decide`, `GET /disposals/{id}/record.pdf` |
 | Trích thông tin bằng AI | `GET /extraction/status`, `GET /extraction/fields`, `POST /dossiers/{id}/documents/ai-extract` (chữ đã đọc và loại tài liệu), `POST /documents/{id}/ai-extract`, `GET /extraction/evaluations/latest`, `POST /extraction/evaluations`, `POST /extraction/evaluations/{id}/cancel` |
-| Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx`, `GET /audit-logs/verify` |
+| Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx`, `GET /audit-logs/verify`, `GET /audit-logs/chain`, `GET /reports/flow`, `GET /reports/expiry-calendar`, `GET /storage-map`, `GET /my-work` |
+| Toàn cảnh | `GET /graph?customerId=`, `GET /customers/{id}/timeline`, `GET /dossiers/{id}/replay` |
+| Trực tiếp, ghi chú | `GET /live` (Server-Sent Events: `hello`, `change`, `presence`, `signed-out`), `GET/POST /live/presence`, `GET/POST /documents/{id}/annotations`, `POST /annotations/{id}/resolve`, `DELETE /annotations/{id}` |
+| Tìm nhanh, viết tắt | `GET /quick-search?q=`, `GET /abbreviations`, `GET /abbreviations/expand?q=`, `POST /abbreviations`, `PUT/DELETE /abbreviations/{key}` |
+| Scan cả xấp | `POST /dossiers/{id}/documents/analyze-scan` (multipart: trả các trang, chỗ cắt, tệp đã làm sạch), `POST /dossiers/{id}/documents/split` (multipart: tệp đã làm sạch + các phần); `POST /dossiers/{id}/documents/check` trả thêm `nearDuplicates` |
 
 Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.

@@ -23,10 +23,10 @@ Mật khẩu mọi tài khoản là giá trị `CG_DEMO_PASSWORD` trong `.env`.
 | Mã hồ sơ | Khách hàng | Hồ sơ | Trạng thái | Tình huống để trình diễn |
 |---|---|---|---|---|
 | HS-B01-…-00001 | Công ty TNHH Thương mại Minh Anh | Mở tài khoản thanh toán và Internet Banking (2 tài liệu + 3 giấy tờ pháp lý liên kết) | Lưu trữ | Hồ sơ đầy đủ, đã lưu trữ và **niêm phong số** (bấm Kiểm tra niêm phong, tải biên bản PDF ký số). Ngày lưu trữ được lùi 11 năm để **đã hết thời hạn lưu trữ**: dùng để trình diễn đề xuất và duyệt **tiêu hủy** |
-| HS-B01-…-00002 | Công ty TNHH Thương mại Minh Anh | Cấp hạn mức tín dụng ngắn hạn 2027 (5 + 3 liên kết) | Đã đủ | Loại hồ sơ **Vay vốn**, danh mục 8/8 nhờ ĐKKD, điều lệ, căn cước liên kết từ hồ sơ pháp lý dùng chung. **Hồ sơ giấy đang cho Phòng Kiểm toán nội bộ mượn**, hạn trả 5 ngày nữa. Bộ hồ sơ vay điển hình: đề nghị vay, báo cáo tài chính, phương án kinh doanh, biên bản họp, hợp đồng tín dụng có **2 chữ ký số** (bên vay ký trước, ngân hàng ký sau; chữ ký đầu báo "tệp được bổ sung sau khi ký" vì có thêm chữ ký thứ hai, đúng như thực tế). Kiểm soát viên có thể bấm Lưu trữ |
+| HS-B01-…-00002 | Công ty TNHH Thương mại Minh Anh | Cấp hạn mức tín dụng ngắn hạn 2027 (5 + 3 liên kết) | Đã đủ | Hợp đồng tín dụng có sẵn **2 ghi chú trên trang** (1 đang mở của kiểm soát viên, 1 đã xử lý). Loại hồ sơ **Vay vốn**, danh mục 8/8 nhờ ĐKKD, điều lệ, căn cước liên kết từ hồ sơ pháp lý dùng chung. **Hồ sơ giấy đang cho Phòng Kiểm toán nội bộ mượn**, hạn trả 5 ngày nữa. Bộ hồ sơ vay điển hình: đề nghị vay, báo cáo tài chính, phương án kinh doanh, biên bản họp, hợp đồng tín dụng có **2 chữ ký số** (bên vay ký trước, ngân hàng ký sau; chữ ký đầu báo "tệp được bổ sung sau khi ký" vì có thêm chữ ký thứ hai, đúng như thực tế). Kiểm soát viên có thể bấm Lưu trữ |
 | HS-B01-…-00003 | Công ty CP Xây dựng Hồng Hà | Bảo lãnh thực hiện hợp đồng – gói thầu XL-03 (4) | Đang bổ sung | Loại **Bảo lãnh**, danh mục 3/5 (thiếu đề nghị phát hành, ĐKKD). Giấy ủy quyền hết hạn đã bị kiểm soát viên **trả lại** (hiện ở Việc cần làm của `demo.staff`). Chi nhánh TP. HCM đang **xin quyền xem** hồ sơ này (`demo.supervisor` duyệt ở trang Quyền xem liên chi nhánh). **Hết hạn và sắp hết hạn**: giấy ủy quyền quá hạn 18 ngày, thư bảo lãnh còn 12 ngày. Hiện ở thẻ "Sắp hết hạn" trên Tổng quan, bảng giấy tờ sắp hết hạn và bộ lọc "Sắp hết hạn" |
 | HS-B01-…-00004 | Công ty CP Xây dựng Hồng Hà | Vay trung hạn mua máy móc thiết bị (4) | Đang bổ sung | Loại **Vay vốn**, danh mục mới 2/8. **Phiên bản**: hợp đồng tín dụng có 3 phiên bản (dự thảo → sửa lãi suất, phí, lịch trả nợ → bản ký). Mở tài liệu, tab So sánh để thấy chỗ đổi; tab Lịch sử (kiểm soát viên). Biên bản định giá là **ảnh chụp**, tìm được bằng "máy xúc komatsu" nhờ OCR |
-| HS-B01-…-00005 | Công ty TNHH Thực phẩm An Phát | Dịch vụ thu hộ chuỗi cửa hàng (3) | Đang bổ sung | **Ảnh chụp bằng điện thoại**: danh sách cửa hàng, căn cước; chữ trong ảnh đọc bằng OCR nên tìm được theo nội dung. Có 1 ảnh tải nhầm đã xóa (vẫn còn trong Nhật ký thao tác) |
+| HS-B01-…-00005 | Công ty TNHH Thực phẩm An Phát | Dịch vụ thu hộ chuỗi cửa hàng (4) | Đang bổ sung | **Ảnh chụp bằng điện thoại**: danh sách cửa hàng, căn cước; chữ trong ảnh đọc bằng OCR nên tìm được theo nội dung. Có 1 ảnh tải nhầm đã xóa (vẫn còn trong Nhật ký thao tác). Giấy ủy quyền giao dịch cho **ông Nguyễn Văn An, giám đốc Minh Anh**: Sơ đồ quan hệ hiện ông là **người liên quan 2 công ty** |
 | HS-B01-…-00006 | Công ty CP Dược phẩm Thành Đô | Thay đổi người đại diện theo pháp luật (5) | Đang bổ sung | **Đối chiếu chéo**: giấy ủy quyền cũ do Tổng Giám đốc tiền nhiệm ký, trong khi ĐKKD mới nhất ghi người đại diện khác. **Kiểm tra chữ ký số**: biên bản họp ký hợp lệ; giấy chứng nhận ĐKDN bị bổ sung sau khi ký; phụ lục hợp đồng bị sửa sau khi ký (dải đỏ "chữ ký không còn khớp") |
 | HS-B01-…-00007 | Công ty TNHH Nội thất Gỗ Việt | Dịch vụ chi lương qua tài khoản (0) | Đang bổ sung | **Hồ sơ trống để tự thử tải lên** bằng các tệp mẫu trong `var\demo-files` (xem dưới) |
 
@@ -60,6 +60,8 @@ Có sẵn 2 bộ lọc đã lưu: "Giấy tờ sắp hết hạn" (của `demo.s
 | 4 - Ảnh chụp căn cước giám đốc | Ảnh: chữ được đọc bằng OCR rồi tự điền |
 | 5 - Hợp đồng đã ký số | Sau khi tải lên, mở tài liệu thấy dải "Chữ ký hợp lệ" và thông tin người ký |
 | 6 - GCN ĐKDN Minh Anh | Tệp đã có trong hồ sơ pháp lý dùng chung PL-0101234567: cảnh báo trùng tệp, kèm cảnh báo lệch mã số thuế (giấy tờ của công ty khác) |
+| 7 - Hợp đồng chi lương scan lại | **Tải tệp 1 trước.** Tệp 7 là bản scan lại (khác một dòng phí): hiện "Có vẻ là bản scan lại", bấm **Thêm làm phiên bản 2** |
+| 8 - Xấp giấy tờ scan chung một tệp | Bấm **Scan cả xấp giấy tờ** (hoặc "Tệp này gồm nhiều giấy tờ?"): 4 trang, máy bỏ 1 trang trắng, xoay trang căn cước bị lộn ngược, cắt mép bàn và tách thành 3 giấy tờ (giấy ủy quyền, bản sao căn cước, bảng kê chi lương) với loại và số hiệu gợi ý sẵn |
 
 Các cảnh báo chỉ để nhắc, vẫn tải lên được.
 
@@ -72,6 +74,17 @@ Các cảnh báo chỉ để nhắc, vẫn tải lên được.
 5. `demo.supervisor` mở hồ sơ 00001: kiểm tra niêm phong, tải biên bản niêm phong; thẻ **Thời hạn lưu trữ** báo đã hết hạn, bấm **Đề xuất tiêu hủy**. `demo.admin` duyệt ở trang **Thời hạn lưu trữ**, tải biên bản tiêu hủy.
 6. Trang **Kho hồ sơ giấy**: hồ sơ 00002 đang cho mượn; ghi nhận trả ở thẻ Hồ sơ giấy của hồ sơ.
 7. `demo.admin` vào **Cảnh báo truy cập**, chỉnh ngưỡng (ví dụ "xem quá nhiều tài liệu" còn 5 lượt trong 60 phút), mở vài tài liệu rồi bấm **Quét ngay** để thấy cảnh báo.
+
+### Các chức năng mới của phiên bản 0.4
+
+8. Đăng nhập `demo.staff`: trang **Việc của tôi** là trang đầu tiên trong menu. Bấm **Ctrl K**, gõ "hdtd" hoặc "HS-B01" rồi Enter.
+9. **Hai người cùng lúc:** mở hai trình duyệt (hoặc một cửa sổ ẩn danh), `demo.staff` và `demo.supervisor` cùng mở hồ sơ 00002: mỗi bên thấy ảnh đại diện người kia ở đầu trang. `demo.supervisor` mở hợp đồng tín dụng, bấm **Ghi chú**, khoanh một vùng, lưu: bên `demo.staff` thấy ghi chú hiện ngay, không cần tải lại.
+10. Trên hồ sơ 00002 bấm **Cỗ máy thời gian**, kéo thanh về đầu (hồ sơ trống) rồi bấm phát.
+11. **Sơ đồ quan hệ**: tích "Chỉ người liên quan nhiều công ty" để thấy ông Nguyễn Văn An nối Minh Anh và An Phát; đường đỏ đứt nét ở Thành Đô là giấy ủy quyền mâu thuẫn. Trang khách hàng Minh Anh → **Toàn cảnh khách hàng** có dòng thời gian 360° và sơ đồ thu gọn.
+12. **Bảng luồng hồ sơ**: `demo.staff` kéo một hồ sơ "Đã đủ" sang "Lưu trữ": máy chủ từ chối, thẻ trở về. `demo.supervisor` kéo được.
+13. **Phân tích luồng & hạn** (biểu đồ Sankey, lịch hết hạn), **Kho hồ sơ giấy** (gõ "An Phát" để thấy ngăn sáng lên).
+14. `demo.admin`: **Chuỗi chống sửa nhật ký** → **Thử sửa lén**; **Từ viết tắt khi tìm** để thêm một từ viết tắt rồi thử ở trang Tra cứu.
+15. Tệp mẫu 7 và 8 ở trên: bản scan lại và tách xấp giấy tờ.
 
 ## Lưu ý
 

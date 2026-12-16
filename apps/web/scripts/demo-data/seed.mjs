@@ -281,10 +281,13 @@ function scenarios() {
     {
       customer: c.anPhat, title: 'Hồ sơ dịch vụ thu hộ tiền bán hàng chuỗi cửa hàng', end: 'IN_PROGRESS',
       note: 'Thu hộ tiền mặt tận nơi và QR tại 9 cửa hàng. Khách gửi danh sách cửa hàng bằng ảnh chụp điện thoại.',
-      situation: 'Giấy tờ là ảnh chụp bằng điện thoại: chữ được OCR, tìm theo nội dung trong ảnh; có 1 tài liệu tải nhầm đã xóa (xem trong Lịch sử/Nhật ký)',
+      situation: 'Giấy tờ là ảnh chụp bằng điện thoại: chữ được OCR, tìm theo nội dung trong ảnh; có 1 tài liệu tải nhầm đã xóa (xem trong Lịch sử/Nhật ký). Người được ủy quyền giao dịch là ông Nguyễn Văn An, giám đốc Minh Anh: Sơ đồ quan hệ hiện ông là người liên quan 2 công ty',
       docs: [
         { type: 'HOP_DONG', title: 'Hợp đồng cung cấp dịch vụ thu hộ', number: '57/2026/HĐTH-HTB.HN', issued: days(-20), expires: months(12, 1), file: pdf(T.collectionContract({ c: c.anPhat, branch: BRANCHES.B01, number: '57/2026/HĐTH-HTB.HN', date: days(-20), until: months(12, 1), points: 9, fee: { cash: '0,05% số tiền thu, tối thiểu 30.000 đồng/lần', qr: 'Miễn phí' }, staff: 'Lương Đức Mạnh' })) },
         { type: 'KHAC', title: 'Danh sách cửa hàng đăng ký thu hộ (ảnh chụp)', issued: days(-21), tags: 'ảnh chụp', file: photo(T.storeList({ c: c.anPhat, date: days(-21), stores: [['AP01', 'An Phát Kim Mã', '268 Kim Mã, Ba Đình', 'Trần Thu Trang'], ['AP02', 'An Phát Trung Hòa', '34 Trung Hòa, Cầu Giấy', 'Lê Văn Đức'], ['AP03', 'An Phát Hoàng Mai', '112 Tam Trinh, Hoàng Mai', 'Ngô Thị Hà'], ['AP04', 'An Phát Long Biên', '5 Nguyễn Văn Cừ, Long Biên', 'Phạm Quang Huy'], ['AP05', 'An Phát Tây Hồ', '86 Xuân Diệu, Tây Hồ', 'Đinh Thu Hiền'], ['AP06', 'An Phát Hà Đông', '20 Quang Trung, Hà Đông', 'Vũ Minh Tú'], ['AP07', 'An Phát Thanh Xuân', '191 Nguyễn Tuân, Thanh Xuân', 'Bùi Lan Anh'], ['AP08', 'An Phát Mỹ Đình', '18 Lê Đức Thọ, Nam Từ Liêm', 'Hà Văn Kiên'], ['AP09', 'An Phát Times City', '458 Minh Khai, Hai Bà Trưng', 'Lý Thu Phương']] })) },
+        { type: 'UY_QUYEN', title: 'Giấy ủy quyền giao dịch tài khoản thu hộ', number: '02/2026/GUQ-AP', issued: days(-19), expires: months(11),
+          ...poa({ c: c.anPhat, number: '02/2026/GUQ-AP', date: days(-19), to: { ...minhAnhRep, title: 'Giám đốc Công ty TNHH Thương mại Minh Anh' }, until: months(11),
+            scope: ['Ký bảng kê thu hộ và đối chiếu số tiền thu hộ hằng ngày với Ngân hàng;', 'Nhận sao kê tài khoản chuyên thu của Công ty.'] }) },
         { type: 'GIAY_TO_NDD', title: 'Căn cước giám đốc Hoàng Minh Phát (ảnh chụp)', number: c.anPhat.rep.id, issued: c.anPhat.rep.idIssued, expires: c.anPhat.rep.idExpires, tags: 'ảnh chụp', file: photo(T.idCopy({ person: c.anPhat.rep, city: 'Hà Nội', certifiedOn: days(-25), certNo: '0954', ward: 'UBND phường Long Biên' })) },
         { type: 'KHAC', title: 'Ảnh chụp nhầm (bảng giá nội bộ)', deleteAfter: true, file: photo(T.transferList({ c: c.anPhat, date: days(-21), rows: [['Bảng giá', 'Nội bộ', 0]] })) },
       ],
@@ -465,7 +468,7 @@ async function main() {
     for (const { id, d } of ids.slice(0, 3)) if (!d.infected && !d.deleteAfter) await staff('GET', `/api/v1/documents/${id}/versions/1/content`);
     if (s.end !== 'IN_PROGRESS') await supervisor('POST', `/api/v1/dossiers/${dossier.id}/status`, { status: 'COMPLETE' });
     if (s.end === 'ARCHIVED') await supervisor('POST', `/api/v1/dossiers/${dossier.id}/status`, { status: 'ARCHIVED' });
-    created.push({ s, dossier });
+    created.push({ s, dossier, ids });
     report.push({ code: dossier.code, branch, customer: s.customer.name, title: s.title, status: s.end, documents: ids.filter((x) => !x.d.deleteAfter).length, situation: s.situation });
     console.log(`✓ ${dossier.code} ${s.title} (${ids.length} tài liệu, ${s.end})`);
   }
@@ -513,6 +516,21 @@ async function highlights(users, created) {
     hold: true, reason: 'Công văn 112/CSKT của Cơ quan Cảnh sát điều tra đề nghị cung cấp hồ sơ, giữ nguyên hiện trạng đến khi có thông báo.',
   });
   console.log('✓ Yêu cầu xem liên chi nhánh, hồ sơ phong tỏa');
+
+  const creditFile = created.find((x) => x.s.title.startsWith('Hồ sơ cấp hạn mức tín dụng ngắn hạn'));
+  const contract = creditFile.ids.find(({ d }) => d.type === 'HOP_DONG' && /tín dụng/i.test(d.title));
+  if (contract) {
+    const note = await users['demo.supervisor']('POST', `/api/v1/documents/${contract.id}/annotations`, {
+      versionNo: 1, page: 1, x: 0.12, y: 0.62, w: 0.76, h: 0.07, color: 'amber',
+      body: 'Đối chiếu lại số tiền và thời hạn ở Điều 1 với Nghị quyết HĐTV số 03/2026 trước khi lưu trữ.',
+    });
+    const done = await users['demo.staff']('POST', `/api/v1/documents/${contract.id}/annotations`, {
+      versionNo: 1, page: 1, x: 0.1, y: 0.2, w: 0.8, h: 0.05, color: 'sky', body: 'Số hợp đồng đã khớp với giấy đề nghị cấp tín dụng.',
+    });
+    await users['demo.supervisor']('POST', `/api/v1/annotations/${done.id}/resolve`, { resolved: true });
+    void note;
+    console.log('✓ Ghi chú trên trang hợp đồng tín dụng');
+  }
 }
 
 /** Renders every document into a folder without touching the API, to look them over. */
@@ -533,11 +551,24 @@ async function writeTryFiles(saved) {
   const files = {
     '1 - Hop dong chi luong (tu dien so hieu, ngay ky, ngay het han).pdf': await render(T.collectionContract({ c: go, branch: b, number: '88/2026/HĐCL-HTB.HN', date: days(-1), until: months(12), points: 1, fee: { cash: 'Không áp dụng', qr: 'Miễn phí chi lương; 2.200 đồng/giao dịch chuyển đến ngân hàng khác' }, staff: 'Lương Đức Mạnh' }).replace('Hợp đồng cung cấp dịch vụ thu hộ', 'Hợp đồng cung cấp dịch vụ chi lương qua tài khoản'), 'pdf'),
     '2 - Giay xac nhan cua cong ty khac (lech ma so thue).pdf': await render(T.confirmation({ issuer: 'Công ty TNHH Gỗ Mỹ Nghệ Đông Anh', taxCode: '0106677889', date: days(-3), about: 'Công ty TNHH Nội thất Gỗ Việt đã thanh toán đầy đủ tiền thuê nhà xưởng đến hết tháng 11.' }), 'pdf'),
-    '3 - Giay uy quyen da het han.pdf': await render(T.powerOfAttorney({ c: go, number: '03/2025/GUQ-GV', date: date(YEAR - 1, 1, 10), to: go.accountant, until: date(YEAR - 1, 12, 31), scope: ['Ký bảng lương và lệnh chi lương gửi Ngân hàng;', 'Nhận sổ phụ và sao kê tài khoản.'] }), 'pdf'),
+    '3 - Giay uy quyen da het han.pdf': await render(T.powerOfAttorney({ c: go, number: '03/2025/GUQ-GV', date: date(YEAR - 1, 1, 10), to: { ...go.accountant, title: 'Kế toán trưởng' }, until: date(YEAR - 1, 12, 31), scope: ['Ký bảng lương và lệnh chi lương gửi Ngân hàng;', 'Nhận sổ phụ và sao kê tài khoản.'] }), 'pdf'),
     '4 - Anh chup can cuoc giam doc (OCR).jpg': await render(T.idCopy({ person: go.rep, city: 'Hà Nội', certifiedOn: days(-2), certNo: '7719', ward: 'UBND xã Đan Phượng' }), 'photo'),
     '5 - Hop dong da ky so.pdf': sign(await render(T.cardContract({ c: go, branch: b, number: '301/2026/HĐT-HTB.HN', date: days(-1), until: months(36), cards: [{ name: 'Bùi Văn Tâm', role: 'Giám đốc', limit: 150e6 }] }), 'pdf'), 'CN=BUI VAN TAM, O=Cong ty TNHH Noi that Go Viet, C=VN', 'Ký hợp đồng thẻ', 'Hà Nội'),
   };
   if (saved['gcn-minh-anh']) files['6 - GCN DKDN Minh Anh (trung voi tep da luu).pdf'] = saved['gcn-minh-anh'];
+  files['7 - Hop dong chi luong scan lai (sau khi tai tep 1).pdf'] = await render(T.collectionContract({ c: go, branch: b, number: '88/2026/HĐCL-HTB.HN', date: days(-1), until: months(12), points: 1, fee: { cash: 'Không áp dụng', qr: 'Miễn phí chi lương; 2.000 đồng/giao dịch chuyển đến ngân hàng khác' }, staff: 'Lương Đức Mạnh' }).replace('Hợp đồng cung cấp dịch vụ thu hộ', 'Hợp đồng cung cấp dịch vụ chi lương qua tài khoản'), 'pdf');
+  // One scanner run over a pile of papers: a blank sheet in the middle, one paper photographed upside down on the desk.
+  const image = async (html, kind) => `data:image/jpeg;base64,${(await render(html, kind)).toString('base64')}`;
+  const sheets = [
+    { src: await image(T.powerOfAttorney({ c: go, number: '07/2026/GUQ-GV', date: days(-4), to: { ...go.accountant, title: 'Kế toán trưởng' }, until: months(12), scope: ['Ký bảng lương và lệnh chi lương gửi Ngân hàng;', 'Nhận sổ phụ và sao kê tài khoản chi lương.'] }), 'scan') },
+    { blank: true },
+    { src: await image(T.idCopy({ person: go.accountant, city: 'Hà Nội', certifiedOn: days(-4), certNo: '7731', ward: 'UBND xã Đan Phượng' }), 'photo'), turn: 180 },
+    { src: await image(T.transferList({ c: go, date: days(-2), rows: [['BL-12/2026', 'Bảng lương tháng 12 – 186 công nhân', 1.486e9], ['BL-12/2026-PC', 'Phụ cấp ca đêm tháng 12', 92.4e6]] }), 'scan') },
+  ];
+  files['8 - Xap giay to scan chung mot tep (tach tu dong).pdf'] = await render(`<html><head><style>@page { size: A4; margin: 0 } body { margin: 0 }
+    .p { width: 210mm; height: 296mm; page-break-after: always; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at 30% 20%, #9b968c, #6f6a61) }
+    .p img { max-width: 100%; max-height: 100% }</style></head><body>${sheets.map((p) => p.blank ? '<div class="p" style="background: #fdfdfb"></div>'
+      : `<div class="p"><img src="${p.src}" style="${p.turn ? `transform: rotate(${p.turn}deg)` : ''}"></div>`).join('')}</body></html>`, 'pdf');
   for (const [name, bytes] of Object.entries(files)) writeFileSync(join(TRY_DIR, name), bytes);
   writeFileSync(join(TRY_DIR, 'DOC-TRUOC.txt'), [
     'Tệp mẫu để tự thử tải lên trong bản demo (dữ liệu giả, không phải giấy tờ thật).',
@@ -548,6 +579,8 @@ async function writeTryFiles(saved) {
     '4 - ảnh chụp: chữ được đọc bằng OCR rồi tự điền.',
     '5 - PDF có chữ ký số: sau khi tải lên, mở tài liệu để xem dải "Chữ ký hợp lệ".',
     '6 - tệp đã có trong hồ sơ khác của chi nhánh: cảnh báo trùng tệp.',
+    '7 - sau khi đã tải tệp 1: bản scan lại gần giống, hệ thống đề nghị "Thêm làm phiên bản 2" thay vì lưu thêm một bản.',
+    '8 - cả xấp giấy tờ scan chung một tệp (có 1 trang trắng, 1 ảnh chụp lộn ngược trên bàn): bấm "Scan cả xấp giấy tờ" để máy tự bỏ trang trắng, xoay, cắt mép bàn và tách thành 3 tài liệu.',
     '',
   ].join('\r\n'), 'utf8');
 }
