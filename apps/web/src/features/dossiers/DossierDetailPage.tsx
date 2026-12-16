@@ -111,12 +111,12 @@ export default function DossierDetailPage() {
                 : <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />
               : <EmptyState title="Hồ sơ chưa có tài liệu" hint={editable ? 'Bấm "Tải lên tài liệu" để thêm.' : undefined} />}
           </Card>
-          {!legal && <LinkedDocumentsCard dossier={d} onOpen={setOpen} readOnly={borrowed} />}
+          {!legal && d.status !== 'DISPOSED' && <LinkedDocumentsCard dossier={d} onOpen={setOpen} readOnly={borrowed} />}
           {d.documentCount + d.linkedCount > 0 && <ConsistencyCard dossierId={d.id} version={version} documents={documents.data?.items ?? []} onOpen={setOpen} />}
         </div>
 
         <div className="space-y-6">
-          <ChecklistCard dossierId={d.id} version={version} />
+          {d.status !== 'DISPOSED' && <ChecklistCard dossierId={d.id} version={version} />}
           {!legal && d.status !== 'DISPOSED' && <PaperCard dossierId={d.id} branchId={d.branchId} editable={!borrowed} />}
           {(d.status === 'ARCHIVED' || d.status === 'DISPOSED') && <RetentionCard dossierId={d.id} branchWritable={!borrowed} />}
           {d.status === 'ARCHIVED' && <SealCard dossierId={d.id} canSeal={canReview && !borrowed} />}
