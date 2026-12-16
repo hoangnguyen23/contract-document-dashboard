@@ -59,8 +59,11 @@ public class DossierController {
     private final Checklist checklist;
     private final Consistency consistency;
     private final AccessGrants access;
+    private final DossierSeals seals;
 
-    public DossierController(JdbcClient jdbc, AuditService audit, Checklist checklist, Consistency consistency, AccessGrants access) {
+    public DossierController(JdbcClient jdbc, AuditService audit, Checklist checklist, Consistency consistency, AccessGrants access,
+                             DossierSeals seals) {
+        this.seals = seals;
         this.access = access;
         this.jdbc = jdbc;
         this.audit = audit;
@@ -189,6 +192,10 @@ public class DossierController {
                     .param(id).update();
         }
         audit.record(actor, "DOSSIER_STATUS", "DOSSIER", id, label(from) + " → " + label(target));
+        if (target == Status.ARCHIVED) {
+            seals.seal(id, actor.id());
+            audit.record(actor, "DOSSIER_SEALED", "DOSSIER", id, "Niêm phong số khi lưu trữ");
+        }
         return find(id);
     }
 

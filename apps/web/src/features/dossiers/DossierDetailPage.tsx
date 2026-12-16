@@ -20,6 +20,7 @@ import { DossierForm } from './DossierForm';
 import { ChecklistCard } from './ChecklistCard';
 import { ConsistencyCard, useConsistency } from './ConsistencyCard';
 import { LinkedDocumentsCard } from './LinkedDocumentsCard';
+import { SealCard } from './SealCard';
 
 const steps: DossierStatus[] = ['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'];
 
@@ -109,6 +110,7 @@ export default function DossierDetailPage() {
 
         <div className="space-y-6">
           <ChecklistCard dossierId={d.id} version={version} />
+          {d.status === 'ARCHIVED' && <SealCard dossierId={d.id} canSeal={canReview && !borrowed} />}
           {!legal && <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">

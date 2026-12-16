@@ -396,3 +396,42 @@ export interface AccessRequest {
   expiresAt: string | null;
   createdAt: string;
 }
+
+export interface SealInfo {
+  sealed: boolean;
+  sealedAt: string | null;
+  sealedByName: string | null;
+  documentCount: number | null;
+  manifestSha256: string | null;
+  certificateSha256: string | null;
+  lastVerifiedAt: string | null;
+  lastVerifiedOk: boolean | null;
+}
+
+export interface SealedFile {
+  documentId: string;
+  title: string;
+  typeName: string;
+  versionNo: number;
+  fileName: string;
+  size: number;
+  sha256: string;
+  status: 'OK' | 'CHANGED' | 'MISSING';
+}
+
+export interface SealVerification {
+  valid: boolean;
+  sealedAt: string;
+  sealedByName: string | null;
+  documentCount: number;
+  manifestSha256: string;
+  manifestIntact: boolean;
+  signatureStatus: string;
+  certificateSubject: string | null;
+  certificateSha256: string;
+  auditChainNo: number | null;
+  auditEntryIntact: boolean;
+  files: SealedFile[];
+  checkedAt: string;
+  problems: string[];
+}

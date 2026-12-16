@@ -2,6 +2,7 @@ import { apiClient } from './api';
 import type {
   AccessAlert, AccessAlertRule, AccessRequest, AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
+  SealInfo, SealVerification,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
@@ -66,6 +67,9 @@ export const archiveApi = {
   linkDocument: (id: string, documentId: string) => post<LinkedDocument[]>(`/api/v1/dossiers/${id}/links`, { documentId }),
   unlinkDocument: async (id: string, documentId: string) => { await apiClient.delete(`/api/v1/dossiers/${id}/links/${documentId}`); },
   documentUsages: (id: string) => get<DocumentUsage[]>(`/api/v1/documents/${id}/usages`),
+  dossierSeal: (id: string) => get<SealInfo>(`/api/v1/dossiers/${id}/seal`),
+  verifySeal: (id: string) => post<SealVerification>(`/api/v1/dossiers/${id}/seal/verify`, {}),
+  sealDossier: (id: string) => post<SealInfo>(`/api/v1/dossiers/${id}/seal`, {}),
   dossierConsistency: (id: string) => get<ConsistencyReport>(`/api/v1/dossiers/${id}/consistency`),
   dossierChecklist: (id: string) => get<DossierChecklist>(`/api/v1/dossiers/${id}/checklist`),
   dossierTypes: () => get<DossierType[]>('/api/v1/dossier-types'),
