@@ -15,6 +15,7 @@ import { checkFile, FilePicker } from './UploadDialog';
 import { FilePreview, FindBar, TextPanel, VersionCompare } from './DocumentPanels';
 import { SignaturePanel } from './SignaturePanel';
 import { HistoryPanel } from './HistoryPanel';
+import { ReviewPanel } from './ReviewPanel';
 import { usePermission } from '@/hooks/usePermission';
 import { queryWords } from '@/lib/text';
 
@@ -134,6 +135,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
           </div>
 
           <div className="space-y-5">
+            <ReviewPanel doc={doc} editable={editable} />
             {mode === 'edit' && meta ? (
               <div className="space-y-4">
                 <DocumentFields value={meta} onChange={setMeta} errors={errors} />

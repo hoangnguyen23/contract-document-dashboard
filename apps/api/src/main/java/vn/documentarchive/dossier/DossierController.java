@@ -160,6 +160,10 @@ public class DossierController {
                     where doc.dossier_id = ? and doc.deleted_at is null and v.scan_status in ('INFECTED', 'PENDING')""")
                     .param(id).query(Long.class).single();
             if (infected > 0) throw ApiException.conflict("DOSSIER_NOT_CLEAN", "Còn tài liệu đang quét virus hoặc bị nhiễm mã độc.");
+            long rejected = jdbc.sql("select count(*) from documents where dossier_id = ? and deleted_at is null and review_status = 'REJECTED'")
+                    .param(id).query(Long.class).single();
+            if (rejected > 0) throw ApiException.conflict("DOSSIER_HAS_REJECTED",
+                    "Còn " + rejected + " tài liệu bị trả lại chưa được sửa. Nhân viên cần bổ sung, rồi rà soát lại.");
             checklist.requireComplete(id);
             jdbc.sql("update dossiers set status = 'COMPLETE', completed_by = ?, completed_at = now(), updated_at = now() where id = ?")
                     .params(actor.id(), id).update();

@@ -92,6 +92,7 @@ export const archiveApi = {
     return post<DocumentDetail>(`/api/v1/documents/${id}/versions`, form);
   },
   updateDocument: (id: string, meta: DocumentMetadata) => put<DocumentDetail>(`/api/v1/documents/${id}`, meta),
+  reviewDocument: (id: string, status: string, note: string) => post<DocumentDetail>(`/api/v1/documents/${id}/review`, { status, note }),
   deleteDocument: async (id: string) => { await apiClient.delete(`/api/v1/documents/${id}`); },
   documentHistory: (id: string) => get<HistoryEvent[]>(`/api/v1/documents/${id}/history`),
   signatures: (id: string, versionNo: number) => get<PdfSignature[]>(`/api/v1/documents/${id}/versions/${versionNo}/signatures`),

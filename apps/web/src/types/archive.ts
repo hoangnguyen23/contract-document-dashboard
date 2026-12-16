@@ -122,6 +122,7 @@ export interface DossierChecklist {
 }
 
 export type ScanStatus = 'PENDING' | 'CLEAN' | 'INFECTED' | 'SKIPPED';
+export type ReviewStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
 
 export interface DocumentSummary {
   id: string;
@@ -153,6 +154,10 @@ export interface DocumentSummary {
   createdAt: string;
   updatedAt: string;
   snippet: string | null;
+  reviewStatus: ReviewStatus;
+  reviewNote: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
 }
 
 export type OcrStatus = 'NONE' | 'PENDING' | 'DONE' | 'FAILED';
@@ -228,6 +233,7 @@ export interface DocumentQuery {
   days?: number;
   tag?: string;
   sort?: string;
+  review?: string;
   page?: number;
   size?: number;
 }
@@ -248,6 +254,8 @@ export interface Dashboard {
   /** This month and the next 11. */
   expiringByMonth: MonthCount[];
   storedBytes: number;
+  /** Work waiting for someone, by kind; see TodoStrip for the labels. */
+  todo: Record<string, number>;
 }
 
 export interface MonthCount { month: string; count: number }

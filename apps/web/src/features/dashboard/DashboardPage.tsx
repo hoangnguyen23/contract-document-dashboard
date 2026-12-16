@@ -12,6 +12,7 @@ import type { MonthCount } from '@/types/archive';
 import { DocumentTable } from '@/features/documents/DocumentTable';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import type { DossierStatus } from '@/types/archive';
+import { TodoStrip } from './TodoStrip';
 
 function Stat({ icon, label, value, hint, to, tone = 'indigo' }: {
   icon: React.ReactNode; label: string; value: number | undefined; hint?: string; to: string; tone?: 'indigo' | 'amber' | 'rose';
@@ -77,6 +78,8 @@ export default function DashboardPage() {
         <Stat icon={<AlertTriangle className="w-5 h-5" />} label="Sắp hết hạn (30 ngày)" value={s?.expiringSoon}
           hint={s ? `${s.expired} tài liệu đã hết hạn` : undefined} to="/search?expiry=EXPIRING&sort=expiresOn" tone="amber" />
       </div>
+
+      {s && <TodoStrip todo={s.todo} />}
 
       {s && s.pendingScan > 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">

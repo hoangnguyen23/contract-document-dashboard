@@ -19,7 +19,7 @@ import { queryWords } from '@/lib/text';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { useDocumentTypes } from '@/features/documents/DocumentFields';
 
-const FILTERS = ['q', 'typeCode', 'branchId', 'dossierStatus', 'issuedFrom', 'issuedTo', 'expiry', 'tag', 'sort'] as const;
+const FILTERS = ['q', 'typeCode', 'branchId', 'dossierStatus', 'issuedFrom', 'issuedTo', 'expiry', 'tag', 'sort', 'review'] as const;
 
 /** Search every document the user may see by text, classification, dates and expiry. */
 export default function SearchPage() {
@@ -77,6 +77,12 @@ export default function SearchPage() {
               <option value="">Tất cả</option>
               <option value="EXPIRING">Sắp hết hạn (30 ngày)</option>
               <option value="EXPIRED">Đã hết hạn</option>
+            </Select>
+            <Select label="Rà soát" value={filters.review} onChange={(e) => set('review', e.target.value)}>
+              <option value="">Tất cả</option>
+              <option value="PENDING">Chưa rà soát</option>
+              <option value="ACCEPTED">Đạt</option>
+              <option value="REJECTED">Bị trả lại</option>
             </Select>
             <Input label="Ban hành từ ngày" type="date" value={filters.issuedFrom} onChange={(e) => set('issuedFrom', e.target.value)} />
             <Input label="Đến ngày" type="date" value={filters.issuedTo} onChange={(e) => set('issuedTo', e.target.value)} />

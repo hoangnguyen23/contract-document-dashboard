@@ -48,7 +48,8 @@ public class DocumentController {
                                   String documentNumber, LocalDate issuedOn, LocalDate expiresOn, List<String> tags,
                                   String note, int currentVersion, String originalName, String contentType,
                                   long sizeBytes, String scanStatus, String ocrStatus, boolean hasText, String createdByName,
-                                  Instant createdAt, Instant updatedAt, String snippet) {}
+                                  Instant createdAt, Instant updatedAt, String snippet, String reviewStatus,
+                                  String reviewNote, String reviewedByName, Instant reviewedAt) {}
     public record Version(UUID id, int versionNo, String originalName, String contentType, long sizeBytes, String sha256,
                           String scanStatus, Instant scannedAt, String ocrStatus, boolean hasText, String uploadedByName,
                           Instant uploadedAt) {}
@@ -60,14 +61,16 @@ public class DocumentController {
             select doc.id, d.id, d.code, d.title, d.status, c.id, c.name, c.tax_code, d.branch_id, b.code,
               doc.type_code, t.name, doc.title, doc.document_number, doc.issued_on, doc.expires_on, doc.tags, doc.note,
               doc.current_version, v.original_name, v.content_type, v.size_bytes, v.scan_status,
-              v.content_text is not null, cu.display_name, doc.created_at, doc.updated_at, v.content_text, v.ocr_status
+              v.content_text is not null, cu.display_name, doc.created_at, doc.updated_at, v.content_text, v.ocr_status,
+              doc.review_status, doc.review_note, rv.display_name, doc.reviewed_at
             from documents doc
               join dossiers d on d.id = doc.dossier_id
               join customers c on c.id = d.customer_id
               join branches b on b.id = d.branch_id
               join document_types t on t.code = doc.type_code
               join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
-              left join users cu on cu.id = doc.created_by""";
+              left join users cu on cu.id = doc.created_by
+              left join users rv on rv.id = doc.reviewed_by""";
 
     private final JdbcClient jdbc;
     private final AuditService audit;
@@ -88,7 +91,8 @@ public class DocumentController {
 
     /** Search filters, bound from query parameters; shared by the search and its Excel export. */
     public record SearchFilter(String q, String typeCode, UUID branchId, UUID customerId, UUID dossierId, String dossierStatus,
-                               String issuedFrom, String issuedTo, String expiry, Integer days, String tag, String sort) {}
+                               String issuedFrom, String issuedTo, String expiry, Integer days, String tag, String sort,
+                               String review) {}
 
     /** Search across metadata, customer, dossier and the extracted text of the current version. */
     @GetMapping("/documents")
@@ -129,6 +133,7 @@ public class DocumentController {
         if (f.typeCode() != null && !f.typeCode().isBlank()) parts.add("loại " + f.typeCode());
         if (f.expiry() != null && !f.expiry().isBlank()) parts.add(f.expiry().equals("EXPIRED") ? "đã hết hạn" : "sắp hết hạn");
         if (f.dossierId() != null) parts.add("một hồ sơ");
+        if ("REJECTED".equals(f.review())) parts.add("bị trả lại");
         if (f.customerId() != null) parts.add("một khách hàng");
         return parts.isEmpty() ? "" : ", lọc theo " + String.join(", ", parts);
     }
@@ -158,6 +163,10 @@ public class DocumentController {
             where.add("doc.expires_on < current_date");
         }
         if (tag != null && !tag.isBlank()) { where.add("? = any(doc.tags)"); params.add(tag.strip().toLowerCase()); }
+        if (f.review() != null && List.of("PENDING", "ACCEPTED", "REJECTED").contains(f.review())) {
+            where.add("doc.review_status = ?");
+            params.add(f.review());
+        }
         List<String> words = searchWords(q);
         for (String word : words) {
             // Every word must appear (ignoring case and diacritics). Longer words also match with a small typo in the
@@ -246,7 +255,7 @@ public class DocumentController {
         int next = current.currentVersion() + 1;
         String name = originalName(file);
         storeVersion(actor, id, next, file, name);
-        jdbc.sql("update documents set current_version = ?, updated_at = now() where id = ?").params(next, id).update();
+        jdbc.sql("update documents set current_version = ?, updated_at = now(), " + REVIEW_RESET + " where id = ?").params(next, id).update();
         touchDossier(current.dossierId());
         audit.record(actor, "DOCUMENT_VERSION_ADDED", "DOCUMENT", id, "Phiên bản " + next + " (" + name + ")");
         return get(actor, id);
@@ -260,7 +269,7 @@ public class DocumentController {
         var clean = validate(body);
         jdbc.sql("""
                 update documents set type_code = ?, title = ?, document_number = ?, issued_on = ?, expires_on = ?,
-                  tags = coalesce(string_to_array(?, '|'), '{}'), note = ?, updated_at = now() where id = ?""")
+                  tags = coalesce(string_to_array(?, '|'), '{}'), note = ?, updated_at = now(),""" + " " + REVIEW_RESET + " where id = ?")
                 .params(clean.typeCode(), clean.title(), clean.documentNumber(), clean.issuedOn(), clean.expiresOn(),
                         clean.tags(), clean.note(), id)
                 .update();
@@ -279,6 +288,37 @@ public class DocumentController {
         touchDossier(current.dossierId());
         audit.record(actor, "DOCUMENT_DELETED", "DOCUMENT", id, current.title());
         return ResponseEntity.noContent().build();
+    }
+
+    /** A changed document needs a new look: an accepted one goes back to "not reviewed"; a sent-back one keeps its reason visible until reviewed again. */
+    private static final String REVIEW_RESET = "review_status = 'PENDING', reviewed_by = null, reviewed_at = null,"
+            + " review_note = case when review_status = 'REJECTED' then review_note end";
+
+    record ReviewRequest(String status, String note) {}
+
+    /**
+     * The supervisor's verdict on one document: accepted, or sent back with a reason the staff member sees. Only while
+     * the dossier is being completed; a dossier with a sent-back document cannot be confirmed.
+     */
+    @PostMapping("/documents/{id}/review")
+    @Transactional
+    DocumentDetail review(Actor actor, @PathVariable UUID id, @RequestBody ReviewRequest body) {
+        actor.requireSupervisor();
+        DocumentSummary current = find(actor, id);
+        requireEditableDossier(actor, current.dossierId());
+        String status = body.status() == null ? "" : body.status();
+        if (!List.of("ACCEPTED", "REJECTED", "PENDING").contains(status))
+            throw ApiException.badRequest("status", "Kết quả rà soát phải là Đạt, Trả lại hoặc Chưa rà soát.");
+        String note = Text.optional(body.note(), "note", 500, "Lý do");
+        if (status.equals("REJECTED") && note == null) throw ApiException.badRequest("note", "Hãy ghi lý do trả lại để nhân viên biết cần sửa gì.");
+        jdbc.sql("update documents set review_status = ?, review_note = ?, reviewed_by = ?, reviewed_at = ? where id = ?")
+                .params(status, note, status.equals("PENDING") ? null : actor.id(),
+                        status.equals("PENDING") ? null : java.sql.Timestamp.from(Instant.now()), id)
+                .update();
+        touchDossier(current.dossierId());
+        String label = switch (status) { case "ACCEPTED" -> "Đạt"; case "REJECTED" -> "Trả lại"; default -> "Chưa rà soát"; };
+        audit.record(actor, "DOCUMENT_REVIEWED", "DOCUMENT", id, current.title() + ": " + label + (note == null ? "" : " – " + note));
+        return get(actor, id);
     }
 
     public record VersionText(int versionNo, String ocrStatus, String text) {}
@@ -457,7 +497,8 @@ public class DocumentController {
                 rs.getString(14), rs.getObject(15, LocalDate.class), rs.getObject(16, LocalDate.class), tags,
                 rs.getString(18), rs.getInt(19), rs.getString(20), rs.getString(21), rs.getLong(22), rs.getString(23),
                 rs.getString(29), rs.getBoolean(24), rs.getString(25), rs.getTimestamp(26).toInstant(), rs.getTimestamp(27).toInstant(),
-                snippet(rs.getString(28), query));
+                snippet(rs.getString(28), query), rs.getString(30), rs.getString(31), rs.getString(32),
+                rs.getTimestamp(33) == null ? null : rs.getTimestamp(33).toInstant());
     }
 
     /** Folded, de-duplicated search words; at most 8 so a pasted paragraph cannot slow the query down. */

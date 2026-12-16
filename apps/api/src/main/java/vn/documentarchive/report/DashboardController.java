@@ -45,6 +45,10 @@ public class DashboardController {
                 select count(*) from documents doc join dossiers d on d.id = doc.dossier_id
                   join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
                 where doc.deleted_at is null and v.scan_status = 'PENDING'""" + dossierScope));
+        // Work waiting for someone, shown as links at the top of the home page; every count is scoped like the rest.
+        Map<String, Long> todo = new LinkedHashMap<>();
+        todo.put("rejectedDocuments", count("select count(*)" + docs + " and doc.review_status = 'REJECTED' and d.status = 'IN_PROGRESS'"));
+        body.put("todo", todo);
         body.put("byType", jdbc.sql("""
                 select t.code, t.name, count(x.id) from document_types t
                   left join (select doc.id, doc.type_code""" + docs + """

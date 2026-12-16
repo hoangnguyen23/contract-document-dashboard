@@ -75,7 +75,7 @@ public class Checklist {
     }
 
     /** Condition on a document row x that it has not been sent back by the supervisor. */
-    private static final String ACCEPTABLE = "true";
+    private static final String ACCEPTABLE = "x.review_status <> 'REJECTED'";
 
     /** The live documents of a dossier, as a SQL source with one parameter (the dossier id). */
     static String source() {

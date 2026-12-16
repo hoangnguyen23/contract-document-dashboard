@@ -5,6 +5,7 @@ import { Highlight } from '@/components/ui/Highlight';
 import { formatDate, scanLabels, scanVariant } from '@/lib/format';
 import type { DocumentSummary } from '@/types/archive';
 import { ExpiryBadge } from './DocumentViewer';
+import { ReviewBadge } from './ReviewPanel';
 
 export type DocumentView = 'list' | 'grid';
 const VIEW_KEY = 'archive.documentView';
@@ -59,6 +60,7 @@ export function DocumentGrid({ items, onOpen, showContext = true, highlight = []
               {showContext && <p className="text-xs text-slate-500 truncate">{doc.customerName}</p>}
               <p className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
                 {doc.expiresOn ? <>HH {formatDate(doc.expiresOn)} <ExpiryBadge expiresOn={doc.expiresOn} /></> : <span>v{doc.currentVersion}</span>}
+                <ReviewBadge doc={doc} />
               </p>
             </div>
           </button>

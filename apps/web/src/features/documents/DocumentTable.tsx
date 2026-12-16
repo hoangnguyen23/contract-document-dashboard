@@ -5,6 +5,7 @@ import { formatDate, formatDateTime, ocrLabels, scanLabels, scanVariant } from '
 import type { DocumentSummary } from '@/types/archive';
 import { Highlight } from '@/components/ui/Highlight';
 import { ExpiryBadge } from './DocumentViewer';
+import { ReviewBadge } from './ReviewPanel';
 
 /** Document rows; `showContext` adds the customer and dossier columns used by search. */
 export function DocumentTable({ items, onOpen, showContext = true, highlight = [] }: {
@@ -40,7 +41,9 @@ export function DocumentTable({ items, onOpen, showContext = true, highlight = [
                       {doc.documentNumber && <>Số <Highlight text={doc.documentNumber} words={highlight} /> · </>}v{doc.currentVersion}
                       {doc.scanStatus !== 'CLEAN' && doc.scanStatus !== 'SKIPPED' && <Badge className="ml-2" variant={scanVariant[doc.scanStatus]}>{scanLabels[doc.scanStatus]}</Badge>}
                       {doc.ocrStatus === 'PENDING' && <Badge className="ml-2" variant="amber">{ocrLabels.PENDING}</Badge>}
+                      <ReviewBadge className="ml-2" doc={doc} />
                     </p>
+                    {doc.reviewStatus === 'REJECTED' && doc.reviewNote && <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">Trả lại: {doc.reviewNote}</p>}
                     {doc.tags.length > 0 && <p className="mt-1 flex flex-wrap gap-1">{doc.tags.map((t) => <Badge key={t} variant="indigo">{t}</Badge>)}</p>}
                     {doc.snippet && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 italic line-clamp-2">“<Highlight text={doc.snippet} words={highlight} />”</p>}
                   </div>
