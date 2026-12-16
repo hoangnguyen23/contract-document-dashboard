@@ -552,7 +552,7 @@ public class DocumentController {
     }
 
     /** Lower-cases and removes Vietnamese diacritics while keeping string length stable. */
-    static String fold(String value) {
+    public static String fold(String value) {
         StringBuilder out = new StringBuilder(value.length());
         for (char ch : value.toCharArray()) {
             if (ch == 'đ' || ch == 'Đ') { out.append('d'); continue; }

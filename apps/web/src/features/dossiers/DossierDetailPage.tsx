@@ -18,6 +18,7 @@ import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { UploadDialog } from '@/features/documents/UploadDialog';
 import { DossierForm } from './DossierForm';
 import { ChecklistCard } from './ChecklistCard';
+import { ConsistencyCard, useConsistency } from './ConsistencyCard';
 
 const steps: DossierStatus[] = ['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'];
 
@@ -53,6 +54,10 @@ export default function DossierDetailPage() {
     onError: (error) => showApiError(error),
   });
 
+  const version = `${dossier.data?.updatedAt}-${documents.dataUpdatedAt}`;
+  const consistency = useConsistency(id, version);
+  const seriousFindings = consistency.data?.findings.filter((f) => f.severity === 'ERROR').length ?? 0;
+
   if (dossier.isLoading) return <LoadingRows />;
   if (dossier.isError && !isNotFound(dossier.error)) return <LoadError error={dossier.error} onRetry={() => void dossier.refetch()} />;
   if (!dossier.data) return <EmptyState title="Không tìm thấy hồ sơ" hint="Hồ sơ không tồn tại hoặc thuộc chi nhánh khác." />;
@@ -84,10 +89,11 @@ export default function DossierDetailPage() {
                 : <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />
               : <EmptyState title="Hồ sơ chưa có tài liệu" hint={editable ? 'Bấm "Tải lên tài liệu" để thêm.' : undefined} />}
           </Card>
+          {d.documentCount > 0 && <ConsistencyCard dossierId={d.id} version={version} documents={documents.data?.items ?? []} onOpen={setOpen} />}
         </div>
 
         <div className="space-y-6">
-          <ChecklistCard dossierId={d.id} version={`${d.updatedAt}-${documents.dataUpdatedAt}`} />
+          <ChecklistCard dossierId={d.id} version={version} />
           <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
@@ -103,6 +109,9 @@ export default function DossierDetailPage() {
               </ol>
               {canReview ? (
                 <div className="flex flex-col gap-2">
+                  {d.status === 'IN_PROGRESS' && seriousFindings > 0 && (
+                    <p className="text-xs text-rose-700 dark:text-rose-300">Đối chiếu chéo còn {seriousFindings} điểm nghiêm trọng. Hãy xem trước khi xác nhận.</p>
+                  )}
                   {d.status === 'IN_PROGRESS' && (
                     <Button isLoading={changeStatus.isPending} onClick={() => changeStatus.mutate('COMPLETE')}><CheckCircle2 className="w-4 h-4" /> Xác nhận hồ sơ đã đủ</Button>
                   )}

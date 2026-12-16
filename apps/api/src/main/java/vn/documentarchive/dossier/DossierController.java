@@ -54,11 +54,13 @@ public class DossierController {
     private final JdbcClient jdbc;
     private final AuditService audit;
     private final Checklist checklist;
+    private final Consistency consistency;
 
-    public DossierController(JdbcClient jdbc, AuditService audit, Checklist checklist) {
+    public DossierController(JdbcClient jdbc, AuditService audit, Checklist checklist, Consistency consistency) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.checklist = checklist;
+        this.consistency = consistency;
     }
 
     @GetMapping
@@ -183,6 +185,16 @@ public class DossierController {
     Checklist.Result checklist(Actor actor, @PathVariable UUID id) {
         get(actor, id);
         return checklist.of(id);
+    }
+
+    /**
+     * Cross-check of the dossier's documents: who signs, whether powers of attorney were valid, capital, tax codes.
+     * Reading the extracted text here is part of reviewing the dossier and is not logged as viewing each document.
+     */
+    @GetMapping("/{id}/consistency")
+    Consistency.Report consistency(Actor actor, @PathVariable UUID id) {
+        get(actor, id);
+        return consistency.check(id);
     }
 
     /** A dossier type that can be chosen, or null when none was given. */

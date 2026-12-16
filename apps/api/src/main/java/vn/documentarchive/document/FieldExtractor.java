@@ -58,6 +58,19 @@ public final class FieldExtractor {
         return null;
     }
 
+    /** Every labelled tax code in the text ("Mã số thuế: …", "mã số doanh nghiệp …"), main part and unit suffix. */
+    public static List<String> taxCodes(String text) {
+        var out = new ArrayList<String>();
+        if (text == null) return out;
+        Matcher m = TAX.matcher(DocumentController.fold(text));
+        while (m.find()) {
+            String raw = m.group(1).replaceAll("[ .]", "");
+            String main = raw.replaceAll("-.*", "");
+            if (main.length() == 10 && !out.contains(raw)) out.add(raw);
+        }
+        return out;
+    }
+
     private static String taxCode(String folded) {
         Matcher m = TAX.matcher(folded);
         while (m.find()) {

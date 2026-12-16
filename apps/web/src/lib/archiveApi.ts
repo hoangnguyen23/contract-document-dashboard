@@ -1,6 +1,6 @@
 import { apiClient } from './api';
 import type {
-  AppUser, AuditEntry, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
+  AppUser, AuditEntry, ConsistencyReport, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
@@ -61,6 +61,7 @@ export const archiveApi = {
   dossier: (id: string) => get<Dossier>(`/api/v1/dossiers/${id}`),
   createDossier: (body: { customerId: string; title: string; note: string; typeCode: string }) => post<Dossier>('/api/v1/dossiers', body),
   updateDossier: (id: string, body: { title: string; note: string; typeCode: string | null }) => put<Dossier>(`/api/v1/dossiers/${id}`, body),
+  dossierConsistency: (id: string) => get<ConsistencyReport>(`/api/v1/dossiers/${id}/consistency`),
   dossierChecklist: (id: string) => get<DossierChecklist>(`/api/v1/dossiers/${id}/checklist`),
   dossierTypes: () => get<DossierType[]>('/api/v1/dossier-types'),
   createDossierType: (body: Omit<DossierType, 'dossierCount' | 'active'>) => post<DossierType>('/api/v1/dossier-types', body),

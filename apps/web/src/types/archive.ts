@@ -311,3 +311,14 @@ export interface AuditEntry {
   detail: string | null;
   ipAddress: string | null;
 }
+
+export type FindingSeverity = 'ERROR' | 'WARNING' | 'INFO';
+
+/** Cross-check of a dossier's documents against each other and the customer record. */
+export interface ConsistencyReport {
+  checkedAt: string;
+  documentsChecked: number;
+  documentsWithoutText: number;
+  facts: { legalRepresentative: string | null; representativeSource: string | null; charterCapital: number | null; headOffice: string | null; grantees: string[] };
+  findings: { severity: FindingSeverity; code: string; title: string; message: string; documentIds: string[] }[];
+}

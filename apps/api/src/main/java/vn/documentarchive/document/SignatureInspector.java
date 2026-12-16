@@ -29,7 +29,7 @@ import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder;
  * was within its validity period when signed. Whether the issuing CA is trusted is not checked: the archive keeps no
  * list of accredited CAs, so the issuer is shown for people to judge.
  */
-final class SignatureInspector {
+public final class SignatureInspector {
     public enum Status { VALID, MODIFIED_AFTER, INVALID, UNREADABLE }
 
     public record Signature(Status status, String signerName, String organization, String issuer, String serialNumber,
@@ -40,7 +40,7 @@ final class SignatureInspector {
 
     private SignatureInspector() {}
 
-    static List<Signature> inspect(byte[] file) throws IOException {
+    public static List<Signature> inspect(byte[] file) throws IOException {
         var out = new ArrayList<Signature>();
         try (var pdf = Loader.loadPDF(file)) {
             for (PDSignature sig : pdf.getSignatureDictionaries()) out.add(check(sig, file));
