@@ -15,6 +15,7 @@ import { usePermission } from '@/hooks/usePermission';
 import { archiveApi } from '@/lib/archiveApi';
 import { formatDate } from '@/lib/format';
 import type { StorageLocation } from '@/types/archive';
+import { StorageMap } from './StorageMap';
 
 const empty = { code: '', name: '', capacity: '', active: true };
 
@@ -51,6 +52,8 @@ export default function PaperStoragePage() {
     <div className="max-w-6xl mx-auto space-y-6">
       <PageHeader title="Kho hồ sơ giấy" description="Vị trí cất bản giấy gốc của từng hồ sơ và các hồ sơ giấy đang được mượn."
         actions={canReview && !isAdmin ? <Button onClick={() => open('new')}><Plus className="w-4 h-4" /> Thêm vị trí</Button> : undefined} />
+
+      <StorageMap />
 
       <Card>
         <CardHeader className="flex items-center justify-between gap-2">
