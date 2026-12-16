@@ -126,7 +126,7 @@ test('F4 xem lưới ảnh thu nhỏ trang đầu', async ({ page }) => {
   await page.getByRole('button', { name: 'Xem dạng lưới ảnh thu nhỏ' }).click();
   const thumb = page.locator('main img').first();
   await expect(thumb).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => thumb.evaluate((img) => (img as unknown as { complete: boolean; naturalWidth: number }).complete && (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Xem dạng danh sách' }).click();
 });
 

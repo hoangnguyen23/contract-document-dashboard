@@ -25,6 +25,12 @@ const RetentionPage = lazy(() => import('./features/retention/RetentionPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const AiAccuracyPage = lazy(() => import('./features/admin/AiAccuracyPage'));
 const DossierCoverPage = lazy(() => import('./features/dossiers/DossierCoverPage'));
+const MyWorkPage = lazy(() => import('./features/work/MyWorkPage'));
+const NetworkPage = lazy(() => import('./features/insights/NetworkPage'));
+const BoardPage = lazy(() => import('./features/insights/BoardPage'));
+const InsightsPage = lazy(() => import('./features/insights/InsightsPage'));
+const AuditChainPage = lazy(() => import('./features/audit/AuditChainPage'));
+const AbbreviationsPage = lazy(() => import('./features/admin/AbbreviationsPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15_000 } },
@@ -88,6 +94,12 @@ function AppRoutes() {
         <Route path="ai-accuracy" element={<Guard allow={canManageSystem}>{page(<AiAccuracyPage />)}</Guard>} />
         <Route path="dossier-types" element={<Guard allow={canManageSystem}>{page(<DossierTypesPage />)}</Guard>} />
         <Route path="settings" element={page(<SettingsPage />)} />
+        <Route path="my-work" element={page(<MyWorkPage />)} />
+        <Route path="network" element={page(<NetworkPage />)} />
+        <Route path="board" element={page(<BoardPage />)} />
+        <Route path="insights" element={page(<InsightsPage />)} />
+        <Route path="audit-chain" element={<Guard allow={canManageSystem}>{page(<AuditChainPage />)}</Guard>} />
+        <Route path="abbreviations" element={page(<AbbreviationsPage />)} />
       </Route>
       <Route path="*" element={isAuthenticated ? <Navigate to="/" replace /> : <ToLogin />} />
     </Routes>

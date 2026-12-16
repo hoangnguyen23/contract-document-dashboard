@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Archive, Boxes, Gauge, Hourglass, Building, Building2, ClipboardList, KeyRound, ShieldAlert, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
+import { Archive, BarChart3, Boxes, Columns3, Link2, ListChecks, Network, SpellCheck, Gauge, Hourglass, Building, Building2, ClipboardList, KeyRound, ShieldAlert, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePermission } from '@/hooks/usePermission';
 import { cn } from '@/components/ui/Button';
@@ -16,10 +16,13 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     {
       group: 'Lưu trữ hồ sơ',
       items: [
+        { path: '/my-work', icon: <ListChecks className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
         { path: '/dashboard', icon: <LayoutDashboard className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
         { path: '/search', icon: <Search className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
         { path: '/customers', icon: <Building2 className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
         { path: '/dossiers', icon: <FolderOpen className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
+        { path: '/board', icon: <Columns3 className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
+        { path: '/network', icon: <Network className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
         { path: '/paper-storage', icon: <Boxes className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
         { path: '/access-requests', icon: <KeyRound className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
       ],
@@ -28,6 +31,8 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       group: 'Kiểm soát',
       items: [
         { path: '/audit-logs', icon: <History className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canViewAudit },
+        { path: '/insights', icon: <BarChart3 className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
+        { path: '/audit-chain', icon: <Link2 className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/retention', icon: <Hourglass className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canViewAudit },
         { path: '/access-alerts', icon: <ShieldAlert className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canViewAudit },
       ],
@@ -39,6 +44,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         { path: '/branches', icon: <Building className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/document-types', icon: <Tags className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/dossier-types', icon: <ClipboardList className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
+        { path: '/abbreviations', icon: <SpellCheck className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/ai-accuracy', icon: <Gauge className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/settings', icon: <Settings className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
       ],
