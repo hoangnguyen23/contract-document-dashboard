@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Form';
+import { insightApi } from '@/lib/insightApi';
 import { EmptyState, LoadError, LoadingRows, PageHeader, Pagination } from '@/components/ui/Page';
 import { usePermission } from '@/hooks/usePermission';
 import { useDebounced } from '@/hooks/useDebounced';
@@ -32,6 +33,7 @@ export default function SearchPage() {
   const filters = Object.fromEntries(FILTERS.map((k) => [k, params.get(k) ?? ''])) as Record<(typeof FILTERS)[number], string>;
   const page = Number(params.get('page') ?? 0);
   const q = useDebounced(filters.q);
+  const expanded = useQuery({ queryKey: ['abbreviation-use', q], queryFn: () => insightApi.explainSearch(q), enabled: !!q?.trim(), staleTime: 60_000 });
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -105,6 +107,17 @@ export default function SearchPage() {
           </div>
         </div>
       </Card>
+
+      {expanded.data && expanded.data.length > 0 && (
+        <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2 text-xs" data-testid="abbreviation-chips">
+          <span className="text-slate-500">Đã hiểu từ viết tắt:</span>
+          {expanded.data.map((x) => (
+            <span key={x.typed} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 ring-1 ring-inset ring-indigo-200 dark:ring-indigo-400/20 px-2.5 py-1 text-indigo-800 dark:text-indigo-200">
+              <b>{x.typed}</b> <span aria-hidden>↔</span> {x.alsoFinds}
+            </span>
+          ))}
+        </div>
+      )}
 
       <Card>
         {result.isLoading ? <LoadingRows /> : result.isError ? <LoadError error={result.error} onRetry={() => void result.refetch()} /> : result.data && result.data.items.length > 0 ? (
