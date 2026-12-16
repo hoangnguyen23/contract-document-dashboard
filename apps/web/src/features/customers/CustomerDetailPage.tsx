@@ -13,6 +13,9 @@ import { DocumentTable } from '@/features/documents/DocumentTable';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { CustomerForm } from './CustomerForm';
 import { useToast } from '@/context/ToastContext';
+import { segmentClass, segmentListClass } from '@/components/ui/styles';
+import { CustomerTimeline } from '@/features/insights/CustomerTimeline';
+import { GraphView } from '@/features/insights/GraphView';
 
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -29,6 +32,7 @@ export default function CustomerDetailPage() {
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [lens, setLens] = useState<'timeline' | 'graph'>('timeline');
   const customer = useQuery({ queryKey: ['customer', id], queryFn: () => archiveApi.customer(id) });
   const dossiers = useQuery({ queryKey: ['dossiers', { customerId: id }], queryFn: () => archiveApi.dossiers({ customerId: id, size: 100 }) });
   const { showApiError } = useToast();
@@ -65,6 +69,16 @@ export default function CustomerDetailPage() {
             <Info label="Cập nhật" value={formatDateTime(c.updatedAt)} />
           </dl>
         </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-slate-900 dark:text-white">Toàn cảnh khách hàng</h2>
+          <div className={segmentListClass} role="tablist">
+            <button type="button" role="tab" aria-selected={lens === 'timeline'} className={segmentClass(lens === 'timeline')} onClick={() => setLens('timeline')}>Dòng thời gian 360°</button>
+            <button type="button" role="tab" aria-selected={lens === 'graph'} className={segmentClass(lens === 'graph')} onClick={() => setLens('graph')}>Sơ đồ quan hệ</button>
+          </div>
+        </CardHeader>
+        <CardContent>{lens === 'timeline' ? <CustomerTimeline customerId={c.id} /> : <GraphView customerId={c.id} height="h-[60vh]" />}</CardContent>
       </Card>
       <Card>
         <CardHeader><h2 className="font-semibold text-slate-900 dark:text-white">Hồ sơ ({c.dossierCount})</h2></CardHeader>
