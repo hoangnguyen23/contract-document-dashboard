@@ -8,8 +8,8 @@ import vn.documentarchive.common.ApiException;
 
 /** Checks the real file type from its first bytes and pulls searchable text out of PDFs. */
 @Component
-class FileInspector {
-    static final int MAX_TEXT = 200_000;
+public class FileInspector {
+    public static final int MAX_TEXT = 200_000;
     /** A PDF with less text than this per page is treated as a scan and sent to OCR. */
     private static final int MIN_CHARS_PER_PAGE = 40;
 

@@ -130,6 +130,57 @@ test('F4 xem lưới ảnh thu nhỏ trang đầu', async ({ page }) => {
   await page.getByRole('button', { name: 'Xem dạng danh sách' }).click();
 });
 
+test('F9 AI gợi ý thông tin chính: độ tin cậy, tô sáng đoạn gốc, hiện cả hai khi khác quy tắc, chỉ lưu ô đã xác nhận', async ({ page }) => {
+  // The model's answer is stood in for, so the test does not depend on Ollama running; the spans point into the
+  // text the server really read from the file.
+  await page.route('**/api/v1/dossiers/*/documents/ai-extract', async (route) => {
+    const { text } = route.request().postDataJSON() as { text: string };
+    const at = (value: string) => ({ start: text.indexOf(value), end: text.indexOf(value) + value.length, source: value });
+    const field = (key: string, label: string, kind: string, value: string, display: string, found: string,
+      confidence: number, extra: Record<string, unknown> = {}) => ({
+      key, label, kind, value, display, confidence, level: confidence >= 80 ? 'HIGH' : confidence >= 55 ? 'MEDIUM' : 'LOW',
+      ...at(found), rule: null, ruleDisplay: null, agreesWithRule: null, notes: [], ...extra });
+    await route.fulfill({ json: { available: true, model: 'qwen2.5:3b', millis: 2400, message: null, rejected: [
+      { key: 'collateral', label: 'Tài sản bảo đảm', value: 'Nhà xưởng KCN', reason: 'Không tìm thấy trong nội dung tài liệu.' }],
+    fields: [
+      field('issuedOn', 'Ngày ban hành', 'DATE', '2026-03-02', '02/03/2026', 'ngay 02 thang 03 nam 2026', 75,
+        { rule: '2026-02-01', ruleDisplay: '01/02/2026', agreesWithRule: false }),
+      field('borrower', 'Bên vay / khách hàng', 'TEXT', `CONG TY TNHH AI ${RUN}`, `CONG TY TNHH AI ${RUN}`, `CONG TY TNHH AI ${RUN}`, 85),
+      field('amount', 'Số tiền', 'MONEY', '5000000000', '5.000.000.000 đồng', '5.000.000.000', 60),
+    ] } });
+  });
+  await login(page, 'demo.staff');
+  const dialog = await openUpload(page);
+  await dialog.locator('input[type=file]').first().setInputFiles({ name: `hop-dong-ai-${RUN}.pdf`, mimeType: 'application/pdf',
+    buffer: pdf(`HOP DONG TIN DUNG So: 21/2026/HDTD-${RUN} ngay 01/02/2026. Ben vay: CONG TY TNHH AI ${RUN}. `
+      + `So tien vay: 5.000.000.000 dong. Ky lai ngay 02 thang 03 nam 2026.`) });
+
+  await expect(dialog.getByText(/đọc xong trong .* 3 gợi ý, bỏ 1 giá trị không có trong tài liệu/)).toBeVisible();
+  // The rule read 01/02/2026, the AI 02/03/2026: both are shown and the form keeps the rule's value until a choice.
+  await expect(dialog.getByText('Ngày ban hành: AI đọc khác giá trị đang có, hãy chọn một.')).toBeVisible();
+  await expect(dialog.getByLabel('Ngày ban hành / ký')).toHaveValue('2026-02-01');
+  await dialog.getByRole('button', { name: 'Giữ nguyên' }).click();
+  await expect(dialog.getByText('AI đọc khác giá trị đang có')).toBeHidden();
+  await expect(dialog.getByLabel('Ngày ban hành / ký')).toHaveValue('2026-02-01');
+
+  const borrower = dialog.getByRole('textbox', { name: 'Bên vay / khách hàng' });
+  await expect(borrower).toHaveValue(`CONG TY TNHH AI ${RUN}`);
+  await expect(dialog.getByText('AI gợi ý · 85% (cao)')).toBeVisible();
+  await borrower.focus();
+  await expect(dialog.getByTestId('source-text').locator('mark[data-active]')).toHaveText(`CONG TY TNHH AI ${RUN}`);
+  await dialog.getByRole('button', { name: 'Xác nhận Bên vay / khách hàng' }).click();
+  await expect(dialog.getByText('Đã xác nhận', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('còn 1 gợi ý chưa xác nhận')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Tải lên', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // Only the confirmed borrower was kept; the unconfirmed amount was not.
+  await page.getByRole('cell', { name: new RegExp(`hop-dong-ai-${RUN}`) }).click();
+  const viewer = page.getByRole('dialog');
+  await expect(viewer.getByText(`CONG TY TNHH AI ${RUN}`).first()).toBeVisible();
+  await expect(viewer.getByText('5.000.000.000 đồng')).toHaveCount(0);
+});
+
 test('F5 lưu bộ lọc tra cứu, chạy lại, xuất Excel', async ({ page }) => {
   await login(page, 'demo.staff');
   await page.goto(`/search?q=${encodeURIComponent(`15/2026/HDTD-${RUN}`)}`);

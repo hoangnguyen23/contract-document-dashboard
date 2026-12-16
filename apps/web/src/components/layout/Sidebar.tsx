@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Archive, Boxes, Hourglass, Building, Building2, ClipboardList, KeyRound, ShieldAlert, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
+import { Archive, Boxes, Gauge, Hourglass, Building, Building2, ClipboardList, KeyRound, ShieldAlert, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePermission } from '@/hooks/usePermission';
 import { cn } from '@/components/ui/Button';
@@ -39,6 +39,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         { path: '/branches', icon: <Building className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/document-types', icon: <Tags className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/dossier-types', icon: <ClipboardList className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
+        { path: '/ai-accuracy', icon: <Gauge className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: canManageSystem },
         { path: '/settings', icon: <Settings className="w-[18px] h-[18px]" strokeWidth={1.9} />, show: true },
       ],
     },

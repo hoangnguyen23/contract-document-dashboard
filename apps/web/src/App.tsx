@@ -23,6 +23,7 @@ const AccessRequestsPage = lazy(() => import('./features/security/AccessRequests
 const PaperStoragePage = lazy(() => import('./features/paper/PaperStoragePage'));
 const RetentionPage = lazy(() => import('./features/retention/RetentionPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+const AiAccuracyPage = lazy(() => import('./features/admin/AiAccuracyPage'));
 const DossierCoverPage = lazy(() => import('./features/dossiers/DossierCoverPage'));
 
 const queryClient = new QueryClient({
@@ -84,6 +85,7 @@ function AppRoutes() {
         <Route path="users" element={<Guard allow={canManageSystem}>{page(<UsersPage />)}</Guard>} />
         <Route path="branches" element={<Guard allow={canManageSystem}>{page(<BranchesPage />)}</Guard>} />
         <Route path="document-types" element={<Guard allow={canManageSystem}>{page(<DocumentTypesPage />)}</Guard>} />
+        <Route path="ai-accuracy" element={<Guard allow={canManageSystem}>{page(<AiAccuracyPage />)}</Guard>} />
         <Route path="dossier-types" element={<Guard allow={canManageSystem}>{page(<DossierTypesPage />)}</Guard>} />
         <Route path="settings" element={page(<SettingsPage />)} />
       </Route>

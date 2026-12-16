@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Columns2, Download, FileText, History, Pencil, ScanText, Trash2, Upload } from 'lucide-react';
+import { Columns2, Cpu, Download, FileText, History, Pencil, ScanText, Trash2, Upload } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -9,7 +9,9 @@ import { fieldErrors } from '@/components/ui/Form';
 import { useToast } from '@/context/ToastContext';
 import { archiveApi } from '@/lib/archiveApi';
 import { daysUntil, formatDate, formatDateTime, formatSize, ocrLabels, scanLabels, scanVariant } from '@/lib/format';
-import type { DocumentMetadata } from '@/types/archive';
+import type { AiResult, AiSuggestion, DocumentMetadata } from '@/types/archive';
+import { applyAi, confirmedDetails, displayValue, emptyDetails, type CommonHint, type CommonKey, type Details } from './aiFields';
+import { AiStatusNote, CommonHints, DetailsEditor, SourceText, useExtractionFields } from './AiPanel';
 import { DocumentFields, normalizeMetadata } from './DocumentFields';
 import { checkFile, FilePicker } from './UploadDialog';
 import { FilePreview, FindBar, TextPanel, VersionCompare } from './DocumentPanels';
@@ -61,6 +63,11 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
   const [find, setFind] = useState(highlight);
   const [marks, setMarks] = useState<HTMLElement[]>([]);
   const words = useMemo(() => queryWords(find), [find]);
+  const [details, setDetails] = useState<Details>(emptyDetails);
+  const [ai, setAi] = useState<{ text: string; result: AiResult } | null>(null);
+  const [hints, setHints] = useState<Partial<Record<CommonKey, CommonHint>>>({});
+  const [active, setActive] = useState<AiSuggestion | null>(null);
+  const extractionFields = useExtractionFields();
 
   const detail = useQuery({
     queryKey: ['document', documentId],
@@ -69,7 +76,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
     refetchInterval: (query) => (query.state.data?.versions.some((v) => v.scanStatus === 'PENDING' || v.ocrStatus === 'PENDING') ? 3000 : false),
   });
 
-  useEffect(() => { setVersionNo(null); setMode('view'); setErrors({}); setTab('file'); setFind(highlight); setMarks([]); }, [documentId, highlight]);
+  useEffect(() => { setVersionNo(null); setMode('view'); setErrors({}); setTab('file'); setFind(highlight); setMarks([]); setAi(null); }, [documentId, highlight]);
 
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['documents'] });
@@ -79,7 +86,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
   const onError = (error: unknown) => { setErrors(fieldErrors(error)); showApiError(error); };
 
   const save = useMutation({
-    mutationFn: () => archiveApi.updateDocument(documentId!, normalizeMetadata(meta!)),
+    mutationFn: () => archiveApi.updateDocument(documentId!, normalizeMetadata({ ...meta!, details: confirmedDetails(details) })),
     onSuccess: () => { success('Đã lưu thông tin tài liệu'); setMode('view'); refresh(); },
     onError,
   });
@@ -87,6 +94,19 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
     mutationFn: () => archiveApi.uploadVersion(documentId!, file!),
     onSuccess: () => { success('Đã thêm phiên bản mới'); setMode('view'); setFile(null); setVersionNo(null); refresh(); },
     onError,
+  });
+  const readAi = useMutation({
+    mutationFn: () => archiveApi.aiExtractDocument(documentId!),
+    onSuccess: (answer) => {
+      setAi(answer);
+      setActive(null);
+      if (!answer.result.available || !meta) return;
+      const applied = applyAi(meta, details, answer.result);
+      setMeta(applied.meta);
+      setDetails(applied.details);
+      setHints(applied.hints);
+    },
+    onError: showApiError,
   });
   const remove = useMutation({
     mutationFn: () => archiveApi.deleteDocument(documentId!),
@@ -147,7 +167,23 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
             <UsagesList documentId={doc.id} onNavigate={onClose} />
             {mode === 'edit' && meta ? (
               <div className="space-y-4">
-                <DocumentFields value={meta} onChange={setMeta} errors={errors} />
+                <DocumentFields value={meta} onChange={setMeta} errors={errors}
+                  onFocusField={(key) => setActive(ai?.result.fields.find((s) => s.key === key) ?? null)} />
+                {version.hasText && (
+                  <div className="space-y-2">
+                    <Button size="sm" variant="outline" isLoading={readAi.isPending} onClick={() => readAi.mutate()}>
+                      <Cpu /> {ai ? 'Đọc lại bằng AI' : 'Gợi ý thông tin bằng AI'}
+                    </Button>
+                    {readAi.isPending && <AiStatusNote run={{ status: 'reading', typeCode: meta.typeCode }} />}
+                    {ai && !readAi.isPending && <AiStatusNote run={{ status: ai.result.available ? 'done' : 'off', typeCode: meta.typeCode, result: ai.result, message: ai.result.message ?? undefined }} />}
+                    <CommonHints hints={hints} onLocate={setActive}
+                      onUse={(key, value) => { setMeta({ ...meta, [key]: value }); setHints({ ...hints, [key]: { ...hints[key]!, kind: 'agree' } }); }}
+                      onKeep={(key) => { const next = { ...hints }; delete next[key]; setHints(next); }} />
+                  </div>
+                )}
+                <DetailsEditor fields={extractionFields.data?.byType[meta.typeCode] ?? []} details={details} onChange={setDetails}
+                  suggestions={ai?.result.fields ?? []} rejected={ai?.result.rejected ?? []} onLocate={setActive} />
+                {ai?.result.available && <SourceText text={ai.text} suggestions={ai.result.fields} active={active} className="max-h-72" />}
                 <div className="flex gap-2 justify-end">
                   <Button variant="outline" onClick={() => setMode('view')}>Hủy</Button>
                   <Button onClick={() => save.mutate()} isLoading={save.isPending}>Lưu</Button>
@@ -162,6 +198,11 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
                 <Field label="Ngày hết hạn"><span className="flex flex-wrap gap-1.5 items-center">{formatDate(doc.expiresOn)} <ExpiryBadge expiresOn={doc.expiresOn} /></span></Field>
                 <div className="col-span-2"><Field label="Khách hàng"><Link className="text-indigo-600 dark:text-indigo-400 hover:underline" to={`/customers/${doc.customerId}`} onClick={onClose}>{doc.customerName}</Link> · MST {doc.customerTaxCode}</Field></div>
                 <div className="col-span-2"><Field label="Hồ sơ"><Link className="text-indigo-600 dark:text-indigo-400 hover:underline" to={`/dossiers/${doc.dossierId}`} onClick={onClose}>{doc.dossierCode}</Link> · {doc.dossierTitle}</Field></div>
+                {(extractionFields.data?.byType[doc.typeCode] ?? []).filter((f) => data.details?.[f.key]).map((f) => (
+                  <div key={f.key} className={f.key === 'scope' || f.key === 'collateral' || f.key === 'address' || f.key === 'term' || f.key === 'borrower' || f.key === 'companyName' || f.key === 'beneficiary' ? 'col-span-2' : ''}>
+                    <Field label={f.label}>{displayValue(f.kind, data.details[f.key])}</Field>
+                  </div>
+                ))}
                 {doc.tags.length > 0 && <div className="col-span-2"><Field label="Thẻ"><span className="flex flex-wrap gap-1">{doc.tags.map((t) => <Badge key={t} variant="indigo">{t}</Badge>)}</span></Field></div>}
                 {doc.note && <div className="col-span-2"><Field label="Ghi chú">{doc.note}</Field></div>}
                 <div className="col-span-2"><Field label="Tạo bởi">{doc.createdByName ?? '—'} · {formatDateTime(doc.createdAt)}</Field></div>
@@ -196,6 +237,10 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
                 <Button size="sm" variant="outline" onClick={() => {
                   setMeta({ typeCode: doc.typeCode, title: doc.title, documentNumber: doc.documentNumber ?? '', issuedOn: doc.issuedOn ?? '',
                     expiresOn: doc.expiresOn ?? '', tags: doc.tags, note: doc.note ?? '' });
+                  const fields = extractionFields.data?.byType[doc.typeCode] ?? [];
+                  setDetails({ values: Object.fromEntries(fields.filter((f) => data.details?.[f.key]).map((f) => [f.key, displayValue(f.kind, data.details[f.key]).replace(/ đồng$/, '')])),
+                    states: Object.fromEntries(fields.filter((f) => data.details?.[f.key]).map((f) => [f.key, 'confirmed' as const])) });
+                  setAi(null); setHints({}); setActive(null);
                   setErrors({}); setMode('edit');
                 }}><Pencil className="w-3.5 h-3.5" /> Sửa thông tin</Button>
                 <Button size="sm" variant="outline" onClick={() => { setFile(null); setErrors({}); setMode('version'); }}><Upload className="w-3.5 h-3.5" /> Phiên bản mới</Button>

@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ContentDisposition;
@@ -53,9 +54,11 @@ public class DocumentController {
     public record Version(UUID id, int versionNo, String originalName, String contentType, long sizeBytes, String sha256,
                           String scanStatus, Instant scannedAt, String ocrStatus, boolean hasText, String uploadedByName,
                           Instant uploadedAt) {}
-    public record DocumentDetail(DocumentSummary document, List<Version> versions) {}
+    /** details: what a person confirmed about the document (amount, borrower, representative...), see FieldCatalog. */
+    public record DocumentDetail(DocumentSummary document, List<Version> versions, Map<String, String> details) {}
+    /** details null keeps the stored details; a map replaces them. */
     record MetadataRequest(String typeCode, String title, String documentNumber, String issuedOn, String expiresOn,
-                           List<String> tags, String note) {}
+                           List<String> tags, String note, Map<String, String> details) {}
 
     private static final String SELECT = """
             select doc.id, d.id, d.code, d.title, d.status, c.id, c.name, c.tax_code, d.branch_id, b.code,
@@ -226,7 +229,8 @@ public class DocumentController {
                         rs.getTimestamp(8) == null ? null : rs.getTimestamp(8).toInstant(), rs.getString(9),
                         rs.getBoolean(10), rs.getString(11), rs.getTimestamp(12).toInstant()))
                 .list();
-        return new DocumentDetail(document, versions);
+        String stored = jdbc.sql("select details::text from documents where id = ?").param(id).query(String.class).single();
+        return new DocumentDetail(document, versions, readDetails(stored));
     }
 
     @PostMapping(path = "/dossiers/{dossierId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -235,17 +239,18 @@ public class DocumentController {
                           @RequestParam String typeCode, @RequestParam(required = false) String title,
                           @RequestParam(required = false) String documentNumber,
                           @RequestParam(required = false) String issuedOn, @RequestParam(required = false) String expiresOn,
-                          @RequestParam(required = false) String tags, @RequestParam(required = false) String note) {
+                          @RequestParam(required = false) String tags, @RequestParam(required = false) String note,
+                          @RequestParam(required = false) String details) {
         requireEditableDossier(actor, dossierId);
         String name = originalName(file);
         var metadata = new MetadataRequest(typeCode, title == null || title.isBlank() ? stripExtension(name) : title,
-                documentNumber, issuedOn, expiresOn, splitTags(tags), note);
+                documentNumber, issuedOn, expiresOn, splitTags(tags), note, parseDetails(details));
         var clean = validate(metadata);
         UUID id = jdbc.sql("""
-                insert into documents (dossier_id, type_code, title, document_number, issued_on, expires_on, tags, note, created_by)
-                values (?, ?, ?, ?, ?, ?, coalesce(string_to_array(?, '|'), '{}'), ?, ?) returning id""")
+                insert into documents (dossier_id, type_code, title, document_number, issued_on, expires_on, tags, note, created_by, details)
+                values (?, ?, ?, ?, ?, ?, coalesce(string_to_array(?, '|'), '{}'), ?, ?, ?::jsonb) returning id""")
                 .params(dossierId, clean.typeCode(), clean.title(), clean.documentNumber(), clean.issuedOn(), clean.expiresOn(),
-                        clean.tags(), clean.note(), actor.id())
+                        clean.tags(), clean.note(), actor.id(), writeDetails(clean.details() == null ? Map.of() : clean.details()))
                 .query(UUID.class).single();
         storeVersion(actor, id, 1, file, name);
         touchDossier(dossierId);
@@ -274,11 +279,14 @@ public class DocumentController {
         DocumentSummary current = find(actor, id);
         requireEditableDossier(actor, current.dossierId());
         var clean = validate(body);
+        // Without new details, the stored ones stay, minus any the new document type does not have.
+        Map<String, String> details = clean.details() != null ? clean.details()
+                : vn.documentarchive.extraction.FieldCatalog.clean(clean.typeCode(), get(actor, id).details());
         jdbc.sql("""
                 update documents set type_code = ?, title = ?, document_number = ?, issued_on = ?, expires_on = ?,
-                  tags = coalesce(string_to_array(?, '|'), '{}'), note = ?, updated_at = now(),""" + " " + REVIEW_RESET + " where id = ?")
+                  tags = coalesce(string_to_array(?, '|'), '{}'), note = ?, details = ?::jsonb, updated_at = now(),""" + " " + REVIEW_RESET + " where id = ?")
                 .params(clean.typeCode(), clean.title(), clean.documentNumber(), clean.issuedOn(), clean.expiresOn(),
-                        clean.tags(), clean.note(), id)
+                        clean.tags(), clean.note(), writeDetails(details), id)
                 .update();
         touchDossier(current.dossierId());
         audit.record(actor, "DOCUMENT_UPDATED", "DOCUMENT", id, clean.title());
@@ -417,7 +425,7 @@ public class DocumentController {
     }
 
     private record CleanMetadata(String typeCode, String title, String documentNumber, LocalDate issuedOn,
-                                 LocalDate expiresOn, String tags, String note) {}
+                                 LocalDate expiresOn, String tags, String note, Map<String, String> details) {}
 
     private CleanMetadata validate(MetadataRequest body) {
         String type = Text.required(body.typeCode(), "typeCode", 40, "Loại tài liệu");
@@ -437,7 +445,31 @@ public class DocumentController {
         if (tags.size() > 10) throw ApiException.badRequest("tags", "Tối đa 10 thẻ cho mỗi tài liệu.");
         return new CleanMetadata(type, Text.required(body.title(), "title", 250, "Tên tài liệu"),
                 Text.optional(body.documentNumber(), "documentNumber", 100, "Số hiệu"), issued, expires,
-                tags.isEmpty() ? null : String.join("|", tags), Text.optional(body.note(), "note", 1000, "Ghi chú"));
+                tags.isEmpty() ? null : String.join("|", tags), Text.optional(body.note(), "note", 1000, "Ghi chú"),
+                body.details() == null ? null : vn.documentarchive.extraction.FieldCatalog.clean(type, body.details()));
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    private static Map<String, String> parseDetails(String details) {
+        if (details == null || details.isBlank()) return null;
+        try {
+            var out = new java.util.LinkedHashMap<String, String>();
+            JSON.readTree(details).properties().forEach(e -> out.put(e.getKey(), e.getValue().isNull() ? null : e.getValue().asString()));
+            return out;
+        } catch (tools.jackson.core.JacksonException ex) {
+            throw ApiException.badRequest("details", "Thông tin chính không đúng định dạng.");
+        }
+    }
+
+    private static Map<String, String> readDetails(String stored) {
+        var out = new java.util.LinkedHashMap<String, String>();
+        if (stored != null) JSON.readTree(stored).properties().forEach(e -> out.put(e.getKey(), e.getValue().asString()));
+        return out;
+    }
+
+    private static String writeDetails(Map<String, String> details) {
+        return JSON.writeValueAsString(details);
     }
 
     private void storeVersion(Actor actor, UUID documentId, int versionNo, MultipartFile file, String name) {

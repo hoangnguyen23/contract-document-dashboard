@@ -20,7 +20,16 @@ public final class FieldExtractor {
         }
     }
 
-    private record Found(int start, LocalDate date) {}
+    private record Found(int start, int end, LocalDate date) {}
+
+    /** A date written in the text, where it is (start inclusive, end exclusive) and what it means. */
+    public record DateAt(int start, int end, LocalDate date) {}
+
+    /** Every date written in the text ("ngày 01 tháng 02 năm 2026", "01/02/2026"), in reading order. */
+    public static List<DateAt> datesIn(String text) {
+        if (text == null || text.isBlank()) return List.of();
+        return dates(DocumentController.fold(text)).stream().map(d -> new DateAt(d.start(), d.end(), d.date())).toList();
+    }
 
     private static final Pattern NUMBER = Pattern.compile("(?<![\\p{L}\\d])so(?:\\s+hieu)?\\s*[:.]\\s*([\\p{L}\\d][\\w/.\\-]{1,40})");
     private static final Pattern TAX = Pattern.compile("(?:ma\\s+so\\s+thue|ma\\s+so\\s+doanh\\s+nghiep|mst|ma\\s+so\\s+dn)\\s*[:.]?\\s*(\\d[\\d .]{8,20}\\d(?:\\s*-\\s*\\d{3})?)");
@@ -103,7 +112,7 @@ public final class FieldExtractor {
             while (m.find()) {
                 try {
                     var date = LocalDate.of(Integer.parseInt(m.group(3)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(1)));
-                    if (date.getYear() >= 1950 && date.getYear() <= 2100) out.add(new Found(m.start(), date));
+                    if (date.getYear() >= 1950 && date.getYear() <= 2100) out.add(new Found(m.start(), m.end(), date));
                 } catch (DateTimeException ignored) {
                     // 31/02 and the like are not dates.
                 }

@@ -188,6 +188,8 @@ export interface DocumentVersion {
 export interface UploadCheck {
   source: 'PDF' | 'OCR' | 'NONE';
   textStart: string | null;
+  /** Everything read from the file, for the AI to read and the screen to highlight in. */
+  text: string | null;
   fields: {
     documentNumber: string | null;
     issuedOn: string | null;
@@ -215,6 +217,8 @@ export interface VersionText {
 export interface DocumentDetail {
   document: DocumentSummary;
   versions: DocumentVersion[];
+  /** Details a person confirmed (amount, borrower, representative...), in their plain form. */
+  details: Record<string, string>;
 }
 
 export interface DocumentMetadata {
@@ -225,6 +229,59 @@ export interface DocumentMetadata {
   expiresOn: string;
   tags: string[];
   note: string;
+  /** Only sent when changed; leaving it out keeps the stored details. */
+  details?: Record<string, string>;
+}
+
+export type FieldKind = 'TEXT' | 'PERSON' | 'CODE' | 'DATE' | 'MONEY' | 'PERCENT' | 'TAX_CODE';
+export interface ExtractionField { key: string; label: string; kind: FieldKind; hint: string }
+export interface ExtractionFields { common: ExtractionField[]; byType: Record<string, ExtractionField[]> }
+export interface ExtractionStatus { enabled: boolean; available: boolean; model: string; message: string | null }
+export interface AiSuggestion {
+  key: string;
+  label: string;
+  kind: FieldKind;
+  value: string;
+  display: string;
+  confidence: number;
+  level: 'HIGH' | 'MEDIUM' | 'LOW';
+  /** Where the value is written in the text that was read. */
+  start: number;
+  end: number;
+  source: string;
+  rule: string | null;
+  ruleDisplay: string | null;
+  agreesWithRule: boolean | null;
+  notes: string[];
+}
+export interface AiRejected { key: string; label: string; value: string; reason: string }
+export interface AiResult {
+  available: boolean;
+  model: string;
+  millis: number;
+  message: string | null;
+  fields: AiSuggestion[];
+  rejected: AiRejected[];
+}
+export interface EvaluationScore { correct: number; wrong: number; missed: number; extra: number }
+export interface EvaluationField {
+  key: string; label: string; truth: string | null; rule: string | null; ai: string | null;
+  ruleOk: boolean | null; aiOk: boolean | null; aiConfidence: number | null; aiRejected: string | null; aiRejectedReason: string | null;
+}
+export interface EvaluationDocument {
+  id: string; title: string; typeCode: string; typeName: string; dossierCode: string; millis: number;
+  aiAvailable: boolean; aiMessage: string | null; fields: EvaluationField[];
+}
+export interface EvaluationFieldSummary {
+  key: string; label: string; withTruth: number; hasRule: boolean; rule: EvaluationScore; ai: EvaluationScore;
+  blockedWrong: number; blockedRight: number;
+}
+export interface Evaluation {
+  id: string; model: string; status: 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELLED'; total: number; done: number;
+  startedAt: string; finishedAt: string | null; startedByName: string | null; message: string | null;
+  fields: EvaluationFieldSummary[]; rule: EvaluationScore; ai: EvaluationScore; ruleOnRuleFields: EvaluationScore;
+  aiOnRuleFields: EvaluationScore; averageMillis: number; blockedWrong: number; blockedRight: number;
+  documents: EvaluationDocument[];
 }
 
 export interface DocumentQuery {

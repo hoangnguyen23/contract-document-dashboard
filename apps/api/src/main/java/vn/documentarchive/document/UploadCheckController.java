@@ -35,7 +35,8 @@ public class UploadCheckController {
 
     public record Suggestion(String documentNumber, LocalDate issuedOn, LocalDate expiresOn, String taxCode, String companyName) {}
     public record Warning(String code, String message) {}
-    public record CheckResult(String source, String textStart, Suggestion fields, List<Warning> warnings) {}
+    /** text: everything read from the file (up to 50,000 characters), for the AI to read and the screen to highlight in. */
+    public record CheckResult(String source, String textStart, String text, Suggestion fields, List<Warning> warnings) {}
     private record Dossier(UUID branchId, String customerName, String taxCode) {}
 
     private final JdbcClient jdbc;
@@ -83,7 +84,8 @@ public class UploadCheckController {
             warnings.add(new Warning("COMPANY_MISMATCH", "Tên doanh nghiệp trên giấy tờ (" + f.companyName()
                     + ") khác tên khách hàng (" + dossier.customerName() + ")."));
         warnings.addAll(duplicates(actor, bytes));
-        return new CheckResult(source, start, new Suggestion(f.documentNumber(), f.issuedOn(), f.expiresOn(), f.taxCode(), f.companyName()),
+        String full = text == null || text.isBlank() ? null : text.length() > 50_000 ? text.substring(0, 50_000) : text;
+        return new CheckResult(source, start, full, new Suggestion(f.documentNumber(), f.issuedOn(), f.expiresOn(), f.taxCode(), f.companyName()),
                 warnings);
     }
 

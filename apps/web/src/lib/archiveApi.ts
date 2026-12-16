@@ -3,7 +3,7 @@ import type {
   AccessAlert, AccessAlertRule, AccessRequest, AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
   SealInfo, SealVerification, StorageLocation, DossierLoan, DossierPaper,
-  RetentionInfo, RetentionRow, RetentionView,
+  RetentionInfo, RetentionRow, RetentionView, AiResult, Evaluation, ExtractionFields, ExtractionStatus,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
@@ -108,6 +108,7 @@ export const archiveApi = {
     form.append('expiresOn', meta.expiresOn);
     form.append('tags', meta.tags.join(','));
     form.append('note', meta.note);
+    if (meta.details && Object.keys(meta.details).length) form.append('details', JSON.stringify(meta.details));
     return post<DocumentDetail>(`/api/v1/dossiers/${dossierId}/documents`, form);
   },
   uploadVersion: (id: string, file: File) => {
@@ -116,6 +117,14 @@ export const archiveApi = {
     return post<DocumentDetail>(`/api/v1/documents/${id}/versions`, form);
   },
   updateDocument: (id: string, meta: DocumentMetadata) => put<DocumentDetail>(`/api/v1/documents/${id}`, meta),
+  extractionStatus: () => get<ExtractionStatus>('/api/v1/extraction/status'),
+  extractionFields: () => get<ExtractionFields>('/api/v1/extraction/fields'),
+  aiExtract: (dossierId: string, text: string, typeCode: string) =>
+    post<AiResult>(`/api/v1/dossiers/${dossierId}/documents/ai-extract`, { text, typeCode }),
+  aiExtractDocument: (id: string) => post<{ text: string; result: AiResult }>(`/api/v1/documents/${id}/ai-extract`, {}),
+  latestEvaluation: () => get<{ evaluation: Evaluation | null }>('/api/v1/extraction/evaluations/latest'),
+  startEvaluation: () => post<Evaluation>('/api/v1/extraction/evaluations', {}),
+  cancelEvaluation: (id: string) => post<{ evaluation: Evaluation | null }>(`/api/v1/extraction/evaluations/${id}/cancel`, {}),
   reviewDocument: (id: string, status: string, note: string) => post<DocumentDetail>(`/api/v1/documents/${id}/review`, { status, note }),
   deleteDocument: async (id: string) => { await apiClient.delete(`/api/v1/documents/${id}`); },
   documentHistory: (id: string) => get<HistoryEvent[]>(`/api/v1/documents/${id}/history`),

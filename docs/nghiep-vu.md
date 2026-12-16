@@ -10,7 +10,7 @@ Hệ thống là nơi **lưu trữ tập trung và tra cứu nhanh** hồ sơ gi
 2. Tìm nhanh một giấy tờ theo tên, số hiệu, mã số thuế hoặc nội dung bên trong.
 3. Giấy tờ nào sắp hết hạn để nhắc khách hàng bổ sung?
 
-**Trong phạm vi:** quản lý khách hàng, hồ sơ, tài liệu và phiên bản; quét virus; trích chữ (PDF và OCR ảnh) để tìm kiếm; cảnh báo hết hạn; phân quyền theo chi nhánh; nhật ký truy cập. Từ phiên bản 0.3: danh mục giấy tờ theo loại hồ sơ, rà soát từng tài liệu, đối chiếu chéo nội dung, giấy tờ pháp lý dùng chung, đóng dấu người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy, thời hạn lưu trữ và tiêu hủy.
+**Trong phạm vi:** quản lý khách hàng, hồ sơ, tài liệu và phiên bản; quét virus; trích chữ (PDF và OCR ảnh) để tìm kiếm; cảnh báo hết hạn; phân quyền theo chi nhánh; nhật ký truy cập. Từ phiên bản 0.3: danh mục giấy tờ theo loại hồ sơ, rà soát từng tài liệu, đối chiếu chéo nội dung, giấy tờ pháp lý dùng chung, đóng dấu người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy, thời hạn lưu trữ và tiêu hủy. Từ phiên bản 0.4: **trích thông tin bằng AI chạy cục bộ, chỉ gợi ý, dữ liệu không rời máy chủ** (mục 5b.11).
 
 **Ngoài phạm vi (đã bỏ):** duyệt hồ sơ nhiều cấp theo chính sách, sinh và ký hợp đồng điện tử, phụ lục, thông báo khách hàng, nghĩa vụ, sự cố, chấm dứt hợp đồng, xử lý dữ liệu cá nhân, so khớp chữ ký. Mã cũ vẫn còn trong lịch sử Git của nhánh `dev`.
 
@@ -213,7 +213,7 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
 #### 5.3a. Điền sẵn thông tin từ nội dung tệp
 - Ngay khi chọn tệp, máy chủ đọc chữ trong tệp (lớp chữ của PDF, hoặc OCR **trang đầu** với ảnh và bản scan) và tìm: **số hiệu** ("Số: 12/2026/HĐTD"), **ngày ban hành** (ngày có nhãn "ngày cấp", "ký ngày"…, nếu không có thì ngày đầu tiên trong văn bản), **ngày hết hạn** (ngày đi sau "hiệu lực đến", "có giá trị đến", "hết hạn"…), **mã số thuế** và **tên doanh nghiệp**. Loại tài liệu được gợi ý theo phần đầu nội dung nếu tên tệp chưa gợi ý được.
 - Chỉ điền vào ô **còn trống**, không ghi đè thứ người dùng đã nhập. Dưới mỗi tệp ghi rõ những ô nào được điền sẵn; người dùng vẫn phải kiểm tra trước khi bấm tải lên.
-- Đây chỉ là gợi ý theo quy tắc nhận dạng (không dùng AI). Bước đọc trước không lưu tệp, không ghi nhật ký; quyền xem hồ sơ vẫn được kiểm tra. Mã số thuế và tên doanh nghiệp đọc được dùng cho cảnh báo ở mục 5.3b.
+- Đây là gợi ý theo quy tắc nhận dạng; sau đó AI chạy trên máy chủ đọc thêm (mục 5b.11). Bước đọc trước không lưu tệp, không ghi nhật ký; quyền xem hồ sơ vẫn được kiểm tra. Mã số thuế và tên doanh nghiệp đọc được dùng cho cảnh báo ở mục 5.3b.
 
 #### 5.3b. Cảnh báo khi tải lên
 Cảnh báo hiện màu vàng dưới từng tệp, **chỉ để nhắc, không chặn** việc tải lên:
@@ -367,6 +367,26 @@ Kết quả là gợi ý để kiểm soát viên kiểm tra, không chặn vi�
 - Hồ sơ hết hạn: kiểm soát viên **đề xuất tiêu hủy**, một **quản trị viên khác** duyệt hoặc từ chối (bắt buộc lý do). Khi duyệt, hệ thống xóa vĩnh viễn tệp, ảnh thu nhỏ và nội dung chữ; giữ thông tin mô tả, nhật ký, niêm phong và **biên bản tiêu hủy PDF ký số** liệt kê từng tệp đã hủy. Hồ sơ chuyển trạng thái **Đã tiêu hủy**.
 - Trang **Thời hạn lưu trữ** liệt kê hồ sơ đến hạn, chờ duyệt, đang phong tỏa và đã tiêu hủy.
 
+### 5b.11. Trích thông tin bằng AI (chạy cục bộ, chỉ gợi ý)
+**Nguyên tắc: AI chạy cục bộ, chỉ gợi ý, dữ liệu không rời máy chủ.** Mô hình ngôn ngữ nhỏ (Qwen 2.5, bản 3B mặc định, có thể đổi sang 7B bằng `CG_AI_MODEL`) chạy bằng Ollama trên chính máy chủ hoặc trong mạng nội bộ của ngân hàng; địa chỉ đặt trong cấu hình (`CG_AI_URL`, mặc định `127.0.0.1`), không gọi dịch vụ bên ngoài. AI không tự lưu gì.
+
+- **Khi nào chạy:** sau bước đọc chữ và điền theo quy tắc (mục 5.3a), máy chủ đưa chữ của tệp cho mô hình, **chạy nền** (khoảng 5–30 giây mỗi tài liệu trên CPU; trên máy demo 2–5 giây). Người dùng vẫn nhập tiếp trong lúc chờ. Mô hình đọc từng tài liệu một; các tài liệu khác xếp hàng.
+- **Trường được đọc** theo loại tài liệu (mô hình bắt buộc trả về JSON theo khuôn cố định):
+  - Mọi loại: số hiệu, ngày ban hành, ngày hết hạn.
+  - Hợp đồng: bên vay / khách hàng, số tiền, lãi suất, thời hạn, tài sản bảo đảm.
+  - Giấy chứng nhận ĐKKD: mã số thuế, tên doanh nghiệp, người đại diện theo pháp luật, vốn điều lệ, địa chỉ trụ sở.
+  - Giấy ủy quyền: người ủy quyền, người được ủy quyền, phạm vi ủy quyền (thời hạn là ngày hết hạn).
+  - Thư bảo lãnh: số tiền, bên thụ hưởng (thời hạn là ngày hết hạn).
+- **Chống AI bịa số:** mỗi giá trị phải (1) **đúng định dạng**: mã số thuế 10 hoặc 13 chữ số, ngày hợp lệ, số tiền dương, lãi suất từ 0 đến 100%, họ tên 2–7 chữ không có số; và (2) **có trong chữ gốc** của tài liệu (không phân biệt hoa thường; ngày so theo giá trị nên "ngày 05 tháng 03 năm 2026" khớp "05/03/2026"; số tiền so theo giá trị, kể cả số tiền chỉ viết bằng chữ như "ba tỷ đồng"). Giá trị không qua được bị **bỏ, để trống**, và được liệt kê kèm lý do. Với số tiền, hệ thống đọc phần "Bằng chữ" ngay sau con số; nếu hai phần khác nhau, giá trị vẫn hiện nhưng độ tin cậy bị hạ xuống thấp và ghi rõ chênh lệch.
+- **Độ tin cậy** do hệ thống tính từ các phép kiểm tra trên, **không phải mô hình tự chấm**: khớp nguyên văn 75 điểm (chỉ khớp khi bỏ dấu: 60); định dạng chặt (ngày, tiền, tỷ lệ, mã số thuế) +5; số tiền khớp phần bằng chữ +10; khớp quy tắc cũ +15, khác quy tắc cũ −25; số tiền lệch phần bằng chữ tối đa 35. Từ 80 trở lên là **cao**, 55–79 **trung bình**, dưới 55 **thấp**.
+- **Người dùng thấy gì:** số hiệu và ngày được điền vào ô còn trống, kèm nhãn "AI gợi ý" và độ tin cậy; các trường riêng của loại tài liệu nằm trong khung **Thông tin chính**. Bên cạnh là **nội dung chữ của tài liệu**: bấm vào một ô thì khung chữ cuộn tới và tô sáng đoạn gốc chứa giá trị đó.
+- **Khác quy tắc cũ:** nếu ô đang có giá trị (do quy tắc điền hoặc người dùng nhập) khác giá trị AI đọc, hệ thống **hiện cả hai** để người dùng chọn "Dùng giá trị AI" hoặc "Giữ nguyên"; AI không ghi đè.
+- **Xác nhận rồi mới lưu:** mỗi gợi ý trong Thông tin chính giữ nhãn "AI gợi ý" đến khi người dùng bấm xác nhận (hoặc "Xác nhận tất cả") hoặc tự sửa. **Chỉ ô đã xác nhận hoặc tự nhập mới được lưu** cùng tài liệu; gợi ý chưa xác nhận bị bỏ khi tải lên. Máy chủ kiểm tra lại định dạng và lưu ở dạng chuẩn (số tiền là số đồng, lãi suất dạng "7,9%/năm"). Thông tin chính sửa được bằng **Sửa thông tin** trên tài liệu; ở đó có nút **Gợi ý thông tin bằng AI** để đọc lại tài liệu đã lưu.
+- **Khi Ollama không chạy** (chưa cài, đã tắt, thiếu mô hình, quá 180 giây): màn hình ghi "Trợ lý AI không chạy" và **chỉ dùng quy tắc cũ** như trước; không chức năng nào bị chặn. Tắt hẳn bằng `CG_AI_ENABLED=false`.
+- **Đối chiếu chéo (mục 5b.4)** dùng thông tin chính đã xác nhận (người đại diện, vốn điều lệ, địa chỉ, người ủy quyền, người được ủy quyền) trước; chỉ khi chưa có mới đọc chữ bằng quy tắc.
+- **Trang Độ chính xác AI** (quản trị): chạy nền trên mọi tài liệu có chữ, so giá trị của AI và của quy tắc cũ với giá trị con người đã lưu (số hiệu, các ngày, thông tin chính đã xác nhận). Trang hiện tỷ lệ đúng của mỗi bên theo từng trường, số giá trị AI bịa đã bị chặn, thời gian trung bình và chi tiết từng tài liệu; lượt gần nhất được lưu lại. Bắt đầu một lượt đánh giá được ghi nhật ký `AI_EVALUATION_STARTED`.
+- Bước gợi ý không lưu tệp và không ghi nhật ký (như mục 5.3a); quyền xem hồ sơ vẫn được kiểm tra.
+
 ## 6. Nhật ký (audit)
 
 Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồm: thời điểm, người thực hiện, chi nhánh, hành động, đối tượng, chi tiết và địa chỉ IP.
@@ -377,7 +397,7 @@ Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồ
 | Khách hàng | `CUSTOMER_CREATED`, `CUSTOMER_UPDATED` |
 | Hồ sơ | `DOSSIER_CREATED`, `DOSSIER_UPDATED`, `DOSSIER_STATUS`, `DOSSIER_EXPORTED` |
 | Tài liệu | `DOCUMENT_UPLOADED`, `DOCUMENT_VERSION_ADDED`, `DOCUMENT_UPDATED`, `DOCUMENT_DELETED`, **`DOCUMENT_VIEWED`**, **`DOCUMENT_DOWNLOADED`**, `DOCUMENTS_EXPORTED` |
-| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `DOSSIER_TYPE_CREATED`, `DOSSIER_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED`, `AUDIT_VERIFIED`, `ACCESS_ALERT_RULES_UPDATED` |
+| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `DOSSIER_TYPE_CREATED`, `DOSSIER_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED`, `AUDIT_VERIFIED`, `ACCESS_ALERT_RULES_UPDATED`, `AI_EVALUATION_STARTED` |
 | Rà soát, liên kết | `DOCUMENT_REVIEWED`, `DOCUMENT_LINKED`, `DOCUMENT_UNLINKED` |
 | Truy cập | `ACCESS_REQUESTED`, `ACCESS_APPROVED`, `ACCESS_REJECTED`, `ACCESS_REVOKED`, `ACCESS_ALERT_RESOLVED` |
 | Lưu trữ | `DOSSIER_SEALED`, `DOSSIER_SEAL_VERIFIED`, `STORAGE_LOCATION_CREATED`, `STORAGE_LOCATION_UPDATED`, `DOSSIER_LOCATION_SET`, `DOSSIER_LENT`, `DOSSIER_RETURNED`, `DOSSIER_LEGAL_HOLD`, `DOSSIER_DISPOSAL_PROPOSED`, `DOSSIER_DISPOSAL_REJECTED`, `DOSSIER_DISPOSED` |
@@ -426,7 +446,7 @@ Khi chạy với profile `demo`: chi nhánh **B01 Hà Nội** và **B02 TP.HCM**
 ## 9. Phụ lục kỹ thuật
 
 ### Cơ sở dữ liệu
-20 bảng, tạo bởi các tệp `V1`–`V17` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`; từ 0.3 thêm `dossier_types`, `dossier_type_requirements`, `dossier_document_links`, `access_alert_rules`, `access_alerts`, `access_grants`, `dossier_seals`, `storage_locations`, `dossier_loans`, `dossier_disposals`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên hai cột do trigger cập nhật: `documents.search_text` (mọi thứ, kể cả nội dung chữ) và `documents.search_meta` (chỉ thông tin mô tả, dùng để so gần đúng).
+21 bảng, tạo bởi các tệp `V1`–`V18` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`; từ 0.3 thêm `dossier_types`, `dossier_type_requirements`, `dossier_document_links`, `access_alert_rules`, `access_alerts`, `access_grants`, `dossier_seals`, `storage_locations`, `dossier_loans`, `dossier_disposals`; từ 0.4 thêm `extraction_evaluations` và cột `documents.details` (thông tin chính đã xác nhận, dạng JSON). Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên hai cột do trigger cập nhật: `documents.search_text` (mọi thứ, kể cả nội dung chữ) và `documents.search_meta` (chỉ thông tin mô tả, dùng để so gần đúng).
 
 ### Lưu trữ tệp
 Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM bằng `CG_STORAGE_KEY` (gắn với mã phiên bản, nên chép tệp sang tên khác sẽ không mở được). Tệp lưu trước khi có khóa vẫn đọc được và được mã hóa dần khi khởi động. **Mất khóa là mất tệp**: khóa phải được sao lưu riêng.
@@ -449,6 +469,7 @@ Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM
 | Niêm phong | `GET/POST /dossiers/{id}/seal`, `POST /dossiers/{id}/seal/verify`, `GET /dossiers/{id}/seal/record.pdf` |
 | Hồ sơ giấy | `GET/POST /storage-locations`, `PUT /storage-locations/{id}`, `GET /dossiers/{id}/paper`, `PUT /dossiers/{id}/location`, `POST /dossiers/{id}/loans`, `POST /loans/{id}/return`, `GET /loans?status=open|overdue` |
 | Lưu trữ, tiêu hủy | `GET /retention?view=due|proposed|held|disposed|all`, `GET /dossiers/{id}/retention`, `PUT /dossiers/{id}/legal-hold`, `POST /dossiers/{id}/disposal`, `POST /disposals/{id}/decide`, `GET /disposals/{id}/record.pdf` |
+| Trích thông tin bằng AI | `GET /extraction/status`, `GET /extraction/fields`, `POST /dossiers/{id}/documents/ai-extract` (chữ đã đọc và loại tài liệu), `POST /documents/{id}/ai-extract`, `GET /extraction/evaluations/latest`, `POST /extraction/evaluations`, `POST /extraction/evaluations/{id}/cancel` |
 | Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx`, `GET /audit-logs/verify` |
 
 Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.

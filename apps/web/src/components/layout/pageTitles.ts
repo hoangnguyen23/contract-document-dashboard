@@ -12,6 +12,7 @@ export const pageTitles: Record<string, string> = {
   '/branches': 'Chi nhánh',
   '/document-types': 'Loại tài liệu',
   '/dossier-types': 'Loại hồ sơ',
+  '/ai-accuracy': 'Độ chính xác AI',
   '/settings': 'Tài khoản của tôi',
 };
 

@@ -13,6 +13,9 @@ import { DocumentFields, emptyMetadata, normalizeMetadata, useDocumentTypes } fr
 import { suggestType, titleFromFile } from './suggestType';
 import { CapturePanel } from './CapturePanel';
 import { checkImage, type QualityIssue } from '@/lib/imageQuality';
+import type { AiSuggestion } from '@/types/archive';
+import { applyAi, confirmedDetails, emptyDetails, type CommonHint, type CommonKey, type Details } from './aiFields';
+import { AiStatusNote, CommonHints, DetailsEditor, SourceText, useDetailFields, type AiRun } from './AiPanel';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -83,6 +86,14 @@ interface Item {
   quality?: QualityIssue[];
   /** Labels of the fields filled in from the file's content. */
   filled?: string[];
+  /** The AI's reading of the file, run after the rules, in the background. */
+  ai?: AiRun;
+  /** Details of the document type (amount, borrower...): AI suggestions and what the person confirmed or typed. */
+  details: Details;
+  /** What the AI said about number and dates. */
+  hints: Partial<Record<CommonKey, CommonHint>>;
+  /** The suggestion whose source is highlighted in the text. */
+  active?: AiSuggestion | null;
 }
 
 const FILLED_LABELS = { typeCode: 'loại', documentNumber: 'số hiệu', issuedOn: 'ngày ban hành', expiresOn: 'ngày hết hạn' } as const;
@@ -121,6 +132,46 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   const seen = useRef(new Set<number>());
   const typesRef = useRef<DocumentType[]>([]);
   useEffect(() => { typesRef.current = types.data ?? []; }, [types.data]);
+  const itemsRef = useRef<Item[]>([]);
+  useEffect(() => { itemsRef.current = items; }, [items]);
+  const toAsk = useRef<{ key: number; text?: string; typeCode?: string }[]>([]);
+  const asking = useRef(false);
+
+  /**
+   * Asks the AI about each file whose text was read, one at a time (the model reads one document at a time anyway).
+   * Uses the document type chosen at that moment; nothing the person typed is overwritten.
+   */
+  async function askQueued() {
+    if (asking.current) return;
+    asking.current = true;
+    while (toAsk.current.length) {
+      const next = toAsk.current.shift()!;
+      const key = next.key;
+      // Right after a file is read the new state may not have rendered yet, so the reader passes text and type along.
+      const item = itemsRef.current.find((i) => i.key === key);
+      const text = next.text ?? item?.check?.text;
+      if (!text || item?.status === 'done' || item?.status === 'working') continue;
+      const typeCode = next.typeCode ?? item?.meta.typeCode ?? '';
+      patch(key, { ai: { status: 'reading', typeCode } });
+      try {
+        const result = await archiveApi.aiExtract(dossierId, text, typeCode);
+        setItems((list) => list.map((i) => {
+          if (i.key !== key) return i;
+          if (!result.available) return { ...i, ai: { status: 'off', typeCode, message: result.message ?? undefined } };
+          const applied = applyAi(i.meta, i.details, result);
+          return { ...i, meta: applied.meta, details: applied.details, hints: applied.hints, ai: { status: 'done', typeCode, result } };
+        }));
+      } catch (error) {
+        patch(key, { ai: { status: 'error', typeCode, message: (error as { detail?: string })?.detail ?? 'Không gọi được trợ lý AI' } });
+      }
+    }
+    asking.current = false;
+  }
+
+  function askAi(key: number, text?: string, typeCode?: string) {
+    toAsk.current.push({ key, text, typeCode });
+    void askQueued();
+  }
 
   /** Reads the queued files one at a time (OCR on the server is sequential anyway) and fills in their forms. */
   async function readQueued() {
@@ -141,6 +192,8 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
           const { meta, filled } = applyCheck(i.meta, check, typesRef.current);
           return { ...i, meta, filled, check, reading: false };
         }));
+        const current = itemsRef.current.find((i) => i.key === item.key) ?? item;
+        if (check.text) askAi(item.key, check.text, applyCheck(current.meta, check, typesRef.current).meta.typeCode);
       } catch {
         patch(item.key, { reading: false });
       }
@@ -165,6 +218,8 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
           status: problem ? 'invalid' : 'ready',
           message: problem ?? undefined,
           errors: {},
+          details: emptyDetails,
+          hints: {},
         };
       });
       toRead.current.push(...added.filter((i) => i.status === 'ready'));
@@ -177,6 +232,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
     if (busy) cancelled.current = true;
     setItems([]);
     toRead.current = [];
+    toAsk.current = [];
     setCapturing(false);
     setSharedTags('');
     setLimitError(undefined);
@@ -211,7 +267,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
       if (cancelled.current) break;
       try {
         patch(item.key, { status: 'working', message: 'Đang tải lên…' });
-        const meta = normalizeMetadata({ ...item.meta, tags: [...item.meta.tags, ...shared] });
+        const meta = normalizeMetadata({ ...item.meta, tags: [...item.meta.tags, ...shared], details: confirmedDetails(item.details) });
         await archiveApi.uploadDocument(dossierId, item.file, meta);
         patch(item.key, { status: 'done', message: 'Đã tải lên', errors: {} });
         ok++;
@@ -239,7 +295,7 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
   const single = items.length === 1 && items[0].status !== 'invalid' ? items[0] : null;
 
   return (
-    <Modal open={open} onClose={close} title="Tải lên tài liệu" size={items.length > 1 ? 'xl' : 'lg'} footer={
+    <Modal open={open} onClose={close} title="Tải lên tài liệu" size={items.length > 1 || single?.check?.text ? 'xl' : 'lg'} footer={
       <>
         <Button variant="outline" onClick={close}>{busy ? 'Dừng' : 'Hủy'}</Button>
         <Button onClick={() => void submit()} isLoading={busy} disabled={uploadable === 0}>
@@ -265,10 +321,20 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
         )}
 
         {single && (
-          <div className="space-y-3">
-            <ItemHeader item={single} onRemove={busy ? undefined : () => setItems([])} />
-            <ReadNote item={single} />
-            <DocumentFields value={single.meta} errors={single.errors} onChange={(meta) => patch(single.key, { meta })} />
+          <div className={single.check?.text ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]' : ''}>
+            <div className="space-y-3 min-w-0">
+              <ItemHeader item={single} onRemove={busy ? undefined : () => setItems([])} />
+              <ReadNote item={single} />
+              <AiNotes item={single} disabled={busy} onPatch={(change) => patch(single.key, change)} onRetry={() => askAi(single.key)} />
+              <DocumentFields value={single.meta} errors={single.errors} onChange={(meta) => patch(single.key, { meta })}
+                onFocusField={(key) => patch(single.key, { active: single.ai?.result?.fields.find((s) => s.key === key) ?? null })} />
+              <ItemDetails item={single} disabled={busy} onPatch={(change) => patch(single.key, change)} />
+            </div>
+            {single.check?.text && (
+              <div className="min-w-0 lg:sticky lg:top-0 self-start">
+                <SourceText text={single.check.text} suggestions={single.ai?.result?.fields ?? []} active={single.active ?? null} />
+              </div>
+            )}
           </div>
         )}
 
@@ -295,6 +361,18 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
                   </div>
                 )}
                 {item.status !== 'invalid' && item.status !== 'done' && <ReadNote item={item} />}
+                {item.status !== 'invalid' && item.status !== 'done' && (
+                  <AiNotes item={item} disabled={busy} onPatch={(change) => patch(item.key, change)} onRetry={() => askAi(item.key)} />
+                )}
+                {item.status !== 'invalid' && item.status !== 'done' && item.check?.text && (
+                  <details className="group">
+                    <summary className="cursor-pointer select-none text-xs font-medium text-indigo-700 dark:text-indigo-300">Thông tin chính và đoạn gốc trong tài liệu</summary>
+                    <div className="mt-2 grid gap-3 lg:grid-cols-2">
+                      <ItemDetails item={item} disabled={busy} onPatch={(change) => patch(item.key, change)} />
+                      <SourceText text={item.check.text} suggestions={item.ai?.result?.fields ?? []} active={item.active ?? null} className="max-h-72" />
+                    </div>
+                  </details>
+                )}
               </div>
             ))}
             <p className="text-xs text-slate-500 dark:text-slate-400">Các cột: loại, tên, số hiệu, ngày ban hành, ngày hết hạn. Ghi chú có thể bổ sung sau trong từng tài liệu.</p>
@@ -311,6 +389,41 @@ export function UploadDialog({ dossierId, open, onClose }: { dossierId: string; 
         </p>
       </div>
     </Modal>
+  );
+}
+
+/** The AI's status line, and its view of number and dates, including any that differ from the form (both shown). */
+function AiNotes({ item, disabled, onPatch, onRetry }: { item: Item; disabled?: boolean; onPatch: (change: Partial<Item>) => void; onRetry: () => void }) {
+  if (!item.check?.text) return null;
+  const typeChanged = item.ai?.status === 'done' && item.ai.typeCode !== item.meta.typeCode && !!item.meta.typeCode;
+  const dropHint = (key: CommonKey) => {
+    const hints = { ...item.hints };
+    delete hints[key];
+    onPatch({ hints });
+  };
+  return (
+    <div className="space-y-2">
+      <AiStatusNote run={item.ai} onRetry={disabled ? undefined : onRetry} />
+      {typeChanged && (
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          Loại tài liệu đã đổi sau khi AI đọc.{' '}
+          <button type="button" disabled={disabled} onClick={onRetry} className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Đọc lại bằng AI cho loại này</button>
+        </p>
+      )}
+      <CommonHints hints={item.hints}
+        onLocate={(s) => onPatch({ active: s })}
+        onUse={(key, value) => { onPatch({ meta: { ...item.meta, [key]: value }, hints: { ...item.hints, [key]: { ...item.hints[key]!, kind: 'agree' } } }); }}
+        onKeep={dropHint} />
+    </div>
+  );
+}
+
+/** The detail fields of the chosen document type, with the AI's suggestions to confirm. */
+function ItemDetails({ item, disabled, onPatch }: { item: Item; disabled?: boolean; onPatch: (change: Partial<Item>) => void }) {
+  const fields = useDetailFields(item.meta.typeCode);
+  return (
+    <DetailsEditor fields={fields} details={item.details} suggestions={item.ai?.result?.fields ?? []} rejected={item.ai?.result?.rejected ?? []}
+      disabled={disabled} onChange={(details) => onPatch({ details })} onLocate={(s) => onPatch({ active: s })} />
   );
 }
 

@@ -33,7 +33,7 @@ public class Consistency {
     public record Report(Instant checkedAt, int documentsChecked, int documentsWithoutText, Facts facts, List<Finding> findings) {}
 
     private record Doc(UUID id, String typeCode, String title, LocalDate issuedOn, LocalDate expiresOn, Instant createdAt,
-                       UUID versionId, String contentType, String scanStatus, String text) {}
+                       UUID versionId, String contentType, String scanStatus, String text, java.util.Map<String, String> details) {}
     private record Grant(Doc doc, String grantor, String grantee) {}
 
     private static final List<String> CONTRACTS = List.of("HOP_DONG", "PHU_LUC");
@@ -50,12 +50,12 @@ public class Consistency {
         var customer = jdbc.sql("select c.name, c.tax_code, c.address from dossiers d join customers c on c.id = d.customer_id where d.id = ?")
                 .param(dossierId).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}).single();
         List<Doc> docs = jdbc.sql("select x.id, x.type_code, x.title, x.issued_on, x.expires_on, x.created_at, v.id, v.content_type,"
-                        + " v.scan_status, v.content_text from" + Checklist.source()
+                        + " v.scan_status, v.content_text, x.details::text from" + Checklist.source()
                         + " x join document_versions v on v.document_id = x.id and v.version_no = x.current_version order by x.created_at")
                 .param(dossierId)
                 .query((rs, n) -> new Doc(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, LocalDate.class),
                         rs.getObject(5, LocalDate.class), rs.getTimestamp(6).toInstant(), rs.getObject(7, UUID.class), rs.getString(8),
-                        rs.getString(9), rs.getString(10)))
+                        rs.getString(9), rs.getString(10), details(rs.getString(11))))
                 .list();
         var findings = new ArrayList<Finding>();
         String taxMain = customer[1].replaceAll("-.*", "");
@@ -71,17 +71,21 @@ public class Consistency {
         }
 
         // The latest business registration (by issue date, then upload) says who represents the company.
-        Doc registration = docs.stream().filter(d -> d.typeCode().equals("DKKD") && PartyExtractor.legalRepresentative(d.text()) != null)
+        Doc registration = docs.stream().filter(d -> d.typeCode().equals("DKKD") && representative(d) != null)
                 .max(Comparator.comparing((Doc d) -> d.issuedOn() == null ? LocalDate.MIN : d.issuedOn()).thenComparing(Doc::createdAt))
                 .orElse(null);
-        String rep = registration == null ? null : PartyExtractor.legalRepresentative(registration.text());
-        Long capital = registration == null ? null : PartyExtractor.charterCapital(registration.text());
-        String headOffice = registration == null ? null : PartyExtractor.headOffice(registration.text());
+        // Details a person confirmed (by hand or from an AI suggestion) win over what the rules read in the text.
+        String rep = registration == null ? null : representative(registration);
+        Long capital = registration == null ? null : registration.details().containsKey("charterCapital")
+                ? Long.valueOf(registration.details().get("charterCapital")) : PartyExtractor.charterCapital(registration.text());
+        String headOffice = registration == null ? null : registration.details().getOrDefault("address", PartyExtractor.headOffice(registration.text()));
 
         var grants = new ArrayList<Grant>();
         for (Doc d : docs) {
             if (!d.typeCode().equals("UY_QUYEN")) continue;
-            String grantor = PartyExtractor.grantor(d.text()), grantee = PartyExtractor.grantee(d.text());
+            String grantor = confirmedName(d, "grantor"), grantee = confirmedName(d, "grantee");
+            if (grantor == null) grantor = PartyExtractor.grantor(d.text());
+            if (grantee == null) grantee = PartyExtractor.grantee(d.text());
             if (grantor != null || grantee != null) grants.add(new Grant(d, grantor, grantee));
         }
 
@@ -188,6 +192,23 @@ public class Consistency {
             out.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
         }
         return out.toString();
+    }
+
+    private static String representative(Doc d) {
+        String confirmed = confirmedName(d, "representative");
+        return confirmed != null ? confirmed : PartyExtractor.legalRepresentative(d.text());
+    }
+
+    private static String confirmedName(Doc d, String key) {
+        return PartyExtractor.foldName(d.details().get(key));
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    private static java.util.Map<String, String> details(String stored) {
+        var out = new java.util.HashMap<String, String>();
+        if (stored != null) JSON.readTree(stored).properties().forEach(e -> out.put(e.getKey(), e.getValue().asString()));
+        return out;
     }
 
     private static boolean similarAddress(String a, String b) {

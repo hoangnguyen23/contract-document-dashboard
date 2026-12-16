@@ -13,10 +13,12 @@ export function useDocumentTypes() {
 }
 
 /** Classification fields shared by the upload and edit dialogs. */
-export function DocumentFields({ value, onChange, errors }: {
+export function DocumentFields({ value, onChange, errors, onFocusField }: {
   value: DocumentMetadata;
   onChange: (next: DocumentMetadata) => void;
   errors: Record<string, string>;
+  /** Told which field got the focus, e.g. to show where its value is written in the document. */
+  onFocusField?: (key: 'documentNumber' | 'issuedOn' | 'expiresOn') => void;
 }) {
   const types = useDocumentTypes();
   const selected = types.data?.find((t) => t.code === value.typeCode);
@@ -32,11 +34,12 @@ export function DocumentFields({ value, onChange, errors }: {
       <Input label="Tên tài liệu *" value={value.title} error={errors.title} maxLength={250}
         placeholder="Mặc định lấy theo tên tệp" onChange={(e) => set({ title: e.target.value })} />
       <Input label="Số hiệu văn bản" value={value.documentNumber} error={errors.documentNumber} maxLength={100}
-        placeholder="VD: 0101234567 hoặc 15/2026/HĐ" onChange={(e) => set({ documentNumber: e.target.value })} />
+        placeholder="VD: 0101234567 hoặc 15/2026/HĐ" onChange={(e) => set({ documentNumber: e.target.value })}
+        onFocus={() => onFocusField?.('documentNumber')} />
       <Input label="Ngày ban hành / ký" type="date" value={value.issuedOn} error={errors.issuedOn}
-        onChange={(e) => set({ issuedOn: e.target.value })} />
+        onChange={(e) => set({ issuedOn: e.target.value })} onFocus={() => onFocusField?.('issuedOn')} />
       <Input label={'Ngày hết hạn' + (selected?.hasExpiry ? ' (nên nhập)' : '')} type="date" value={value.expiresOn}
-        error={errors.expiresOn} onChange={(e) => set({ expiresOn: e.target.value })} />
+        error={errors.expiresOn} onChange={(e) => set({ expiresOn: e.target.value })} onFocus={() => onFocusField?.('expiresOn')} />
       <Input label="Thẻ (cách nhau bằng dấu phẩy)" value={value.tags.join(', ')} error={errors.tags}
         placeholder="VD: bản gốc, thu hộ" onChange={(e) => set({ tags: e.target.value.split(',').map((t) => t.trimStart()) })} />
       <div className="sm:col-span-2">

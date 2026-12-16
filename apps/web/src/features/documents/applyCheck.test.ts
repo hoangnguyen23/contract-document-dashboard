@@ -9,7 +9,7 @@ const types = [
 ] as DocumentType[];
 
 const check = (fields: Partial<UploadCheck['fields']>, textStart = 'HỢP ĐỒNG TÍN DỤNG số 12'): UploadCheck => ({
-  source: 'PDF', textStart,
+  source: 'PDF', textStart, text: textStart,
   fields: { documentNumber: null, issuedOn: null, expiresOn: null, taxCode: null, companyName: null, ...fields }, warnings: [],
 });
 

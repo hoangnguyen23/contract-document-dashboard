@@ -37,6 +37,15 @@ archive:
     # Tesseract reads scans and photos on the server; it needs vie.traineddata in this folder.
     enabled: ${CG_OCR_ENABLED:true}
     tessdata: ${CG_TESSDATA:../../var/tessdata}
+  ai:
+    # Reads document details with a small model run by Ollama on this server or the bank's own network. Only
+    # suggestions: a person confirms them before anything is saved. When Ollama is off, only the rules are used.
+    enabled: ${CG_AI_ENABLED:true}
+    url: ${CG_AI_URL:http://127.0.0.1:11434}
+    model: ${CG_AI_MODEL:qwen2.5:3b}
+    timeout-seconds: ${CG_AI_TIMEOUT:180}
+    # Characters of the document sent to the model; the head of a document holds the details on these papers.
+    max-chars: ${CG_AI_MAX_CHARS:6000}
   scanner:
     # When disabled, uploads are marked SKIPPED instead of waiting for ClamAV.
     enabled: ${CG_SCANNER_ENABLED:true}
