@@ -39,23 +39,26 @@ public class ThumbnailController {
 
     private final JdbcClient jdbc;
     private final BlobStore blobs;
+    private final vn.documentarchive.common.AccessGrants access;
 
-    ThumbnailController(JdbcClient jdbc, BlobStore blobs) {
+    ThumbnailController(JdbcClient jdbc, BlobStore blobs, vn.documentarchive.common.AccessGrants access) {
         this.jdbc = jdbc;
         this.blobs = blobs;
+        this.access = access;
     }
 
     @GetMapping("/{id}/thumbnail")
     ResponseEntity<byte[]> thumbnail(Actor actor, @PathVariable UUID id) {
         var version = jdbc.sql("""
-                select v.id, v.content_type, v.scan_status, d.branch_id
+                select v.id, v.content_type, v.scan_status, d.branch_id, d.id
                 from documents doc join dossiers d on d.id = doc.dossier_id
                   join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
                 where doc.id = ? and doc.deleted_at is null""")
                 .param(id)
-                .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class)})
+                .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class),
+                        rs.getObject(5, UUID.class)})
                 .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy tài liệu."));
-        actor.requireBranch((UUID) version[3]);
+        access.requireReadDocument(actor, (UUID) version[3], (UUID) version[4], id);
         String scan = (String) version[2];
         if (!scan.equals("CLEAN") && !scan.equals("SKIPPED"))
             throw ApiException.conflict("NO_THUMBNAIL", "Tệp chưa quét xong hoặc nhiễm mã độc nên chưa có ảnh thu nhỏ.");

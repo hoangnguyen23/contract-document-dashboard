@@ -3,6 +3,7 @@ import { ArrowRight, ListTodo } from 'lucide-react';
 
 /** Label and destination of each kind of waiting work the dashboard counts. */
 const kinds: Record<string, { label: (n: number) => string; to: string }> = {
+  pendingAccessRequests: { label: (n) => `${n} yêu cầu xem hồ sơ từ chi nhánh khác chờ duyệt`, to: '/access-requests' },
   openAlerts: { label: (n) => `${n} cảnh báo truy cập bất thường chưa xử lý`, to: '/access-alerts' },
   rejectedDocuments: { label: (n) => `${n} tài liệu bị kiểm soát viên trả lại, cần sửa`, to: '/search?review=REJECTED&dossierStatus=IN_PROGRESS' },
 };

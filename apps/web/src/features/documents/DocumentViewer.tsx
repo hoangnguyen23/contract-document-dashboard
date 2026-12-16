@@ -50,7 +50,7 @@ export function ExpiryBadge({ expiresOn }: { expiresOn: string | null }) {
 /** Full view of one document: preview, details, version history and edit actions. */
 export function DocumentViewer({ documentId, onClose, highlight = '' }: { documentId: string | null; onClose: () => void; highlight?: string }) {
   const client = useQueryClient();
-  const { canViewAudit } = usePermission();
+  const { canViewAudit, canWriteBranch } = usePermission();
   const { success, showApiError } = useToast();
   const [versionNo, setVersionNo] = useState<number | null>(null);
   const [mode, setMode] = useState<'view' | 'edit' | 'version' | 'delete'>('view');
@@ -97,7 +97,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
   const data = detail.data;
   const doc = data?.document;
   const version = data?.versions.find((v) => v.versionNo === (versionNo ?? doc?.currentVersion)) ?? data?.versions[0];
-  const editable = doc?.dossierStatus === 'IN_PROGRESS';
+  const editable = doc?.dossierStatus === 'IN_PROGRESS' && canWriteBranch(doc?.branchId);
 
   return (
     <Modal open={!!documentId} onClose={onClose} title={doc?.title ?? 'Tài liệu'} size="xl">
@@ -109,7 +109,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
             <div role="tablist" className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800">
               <Tab active={tab === 'file'} onClick={() => { setTab('file'); setMarks([]); }}><FileText className="w-4 h-4" /> Xem tệp</Tab>
               <Tab active={tab === 'text'} onClick={() => { setTab('text'); setMarks([]); }}><ScanText className="w-4 h-4" /> Nội dung chữ</Tab>
-              {canViewAudit && <Tab active={tab === 'history'} onClick={() => setTab('history')}><History className="w-4 h-4" /> Lịch sử</Tab>}
+              {canViewAudit && canWriteBranch(doc.branchId) && <Tab active={tab === 'history'} onClick={() => setTab('history')}><History className="w-4 h-4" /> Lịch sử</Tab>}
               {data.versions.length > 1 && <Tab active={tab === 'compare'} onClick={() => setTab('compare')}><Columns2 className="w-4 h-4" /> So sánh phiên bản</Tab>}
             </div>
             {(tab === 'file' || tab === 'text') && (

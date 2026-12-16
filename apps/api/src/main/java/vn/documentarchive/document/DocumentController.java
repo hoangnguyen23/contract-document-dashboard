@@ -79,10 +79,13 @@ public class DocumentController {
     private final OcrEngine ocr;
     private final boolean scannerEnabled;
     private final Watermarks watermarks;
+    private final vn.documentarchive.common.AccessGrants access;
 
     public DocumentController(JdbcClient jdbc, AuditService audit, BlobStore blobs, FileInspector inspector, OcrEngine ocr,
-                              @Value("${archive.scanner.enabled}") boolean scannerEnabled, Watermarks watermarks) {
+                              @Value("${archive.scanner.enabled}") boolean scannerEnabled, Watermarks watermarks,
+                              vn.documentarchive.common.AccessGrants access) {
         this.watermarks = watermarks;
+        this.access = access;
         this.jdbc = jdbc;
         this.audit = audit;
         this.blobs = blobs;
@@ -148,6 +151,8 @@ public class DocumentController {
         List<String> where = new ArrayList<>(List.of("doc.deleted_at is null"));
         List<Object> params = new ArrayList<>();
         UUID branch = actor.scopeBranch(branchId);
+        // A temporary grant opens one dossier of another branch: its documents are listed when asked for by dossier.
+        if (dossierId != null && branch != null && access.hasGrant(actor, dossierId)) branch = null;
         if (branch != null) { where.add("d.branch_id = ?"); params.add(branch); }
         if (typeCode != null && !typeCode.isBlank()) { where.add("doc.type_code = ?"); params.add(typeCode); }
         if (customerId != null) { where.add("c.id = ?"); params.add(customerId); }
@@ -350,7 +355,7 @@ public class DocumentController {
     @GetMapping("/documents/{id}/history")
     List<HistoryEvent> history(Actor actor, @PathVariable UUID id) {
         actor.requireSupervisor();
-        find(actor, id);
+        actor.requireBranch(find(actor, id).branchId());
         return jdbc.sql("""
                 select a.id, a.at, a.username, u.display_name, b.code, a.action, a.detail, a.ip_address
                 from audit_logs a left join users u on u.id = a.user_id left join branches b on b.id = a.branch_id
@@ -495,7 +500,7 @@ public class DocumentController {
         DocumentSummary document = jdbc.sql(SELECT + " where doc.id = ? and doc.deleted_at is null").param(id)
                 .query((rs, n) -> map(rs, null)).optional()
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài liệu."));
-        actor.requireBranch(document.branchId());
+        access.requireReadDocument(actor, document.branchId(), document.dossierId(), id);
         return document;
     }
 

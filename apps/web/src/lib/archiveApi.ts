@@ -1,6 +1,6 @@
 import { apiClient } from './api';
 import type {
-  AccessAlert, AccessAlertRule, AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
+  AccessAlert, AccessAlertRule, AccessRequest, AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
@@ -111,6 +111,10 @@ export const archiveApi = {
   scanAlerts: () => post<{ changed: number; open: number }>('/api/v1/access-alerts/scan', {}),
   alertRules: () => get<AccessAlertRule[]>('/api/v1/access-alert-rules'),
   updateAlertRule: (code: string, body: { enabled: boolean; threshold: number; windowMinutes: number }) => put<AccessAlertRule>(`/api/v1/access-alert-rules/${code}`, body),
+  accessRequests: (scope: 'mine' | 'incoming') => get<AccessRequest[]>('/api/v1/access-requests', { scope }),
+  requestAccess: (body: { dossierCode: string; reason: string; hours: number }) => post<AccessRequest>('/api/v1/access-requests', body),
+  decideAccess: (id: string, approve: boolean, note: string) => post<AccessRequest>(`/api/v1/access-requests/${id}/decide`, { approve, note }),
+  revokeAccess: (id: string) => post<AccessRequest>(`/api/v1/access-requests/${id}/revoke`, {}),
   auditLogs: (params: { action?: string; username?: string; targetType?: string; targetId?: string; from?: string; to?: string; branchId?: string; page?: number; size?: number }) =>
     get<Page<AuditEntry>>('/api/v1/audit-logs', params),
   verifyAudit: (anchor?: { anchorNo: number; anchorHash: string }) => get<AuditVerification>('/api/v1/audit-logs/verify', anchor),

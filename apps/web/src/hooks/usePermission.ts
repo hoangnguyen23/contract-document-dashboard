@@ -11,5 +11,7 @@ export function usePermission() {
     canReview: role === 'SUPERVISOR' || role === 'ADMIN',
     canViewAudit: role === 'SUPERVISOR' || role === 'ADMIN',
     canManageSystem: role === 'ADMIN',
+    /** Changes are only made inside one's own branch; another branch's dossier opened with a temporary grant is read-only. */
+    canWriteBranch: (branchId: string | null | undefined) => role === 'ADMIN' || (!!branchId && branchId === user?.branchId),
   };
 }

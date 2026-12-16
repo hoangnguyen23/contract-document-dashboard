@@ -66,7 +66,7 @@ public class LegalController {
 
     @GetMapping("/dossiers/{id}/links")
     List<LinkedDocument> links(Actor actor, @PathVariable UUID id) {
-        actor.requireBranch(dossiers.find(id).branchId());
+        dossiers.get(actor, id);
         return jdbc.sql("""
                 select doc.id, doc.type_code, t.name, doc.title, doc.document_number, doc.issued_on, doc.expires_on,
                   doc.current_version, l.linked_version, doc.review_status, v.scan_status, u.display_name, l.linked_at

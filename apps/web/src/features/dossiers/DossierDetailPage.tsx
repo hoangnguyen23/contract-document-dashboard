@@ -27,7 +27,7 @@ export default function DossierDetailPage() {
   const { id = '' } = useParams();
   const client = useQueryClient();
   const { success, showApiError } = useToast();
-  const { canReview, canViewAudit } = usePermission();
+  const { canReview, canViewAudit, canWriteBranch } = usePermission();
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -63,12 +63,18 @@ export default function DossierDetailPage() {
   if (dossier.isError && !isNotFound(dossier.error)) return <LoadError error={dossier.error} onRetry={() => void dossier.refetch()} />;
   if (!dossier.data) return <EmptyState title="Không tìm thấy hồ sơ" hint="Hồ sơ không tồn tại hoặc thuộc chi nhánh khác." />;
   const d = dossier.data;
-  const editable = d.status === 'IN_PROGRESS';
+  const borrowed = !canWriteBranch(d.branchId);
+  const editable = d.status === 'IN_PROGRESS' && !borrowed;
   const legal = d.kind === 'LEGAL';
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <Link to="/dossiers" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600"><ArrowLeft className="w-4 h-4" /> Danh sách hồ sơ</Link>
+      {borrowed && (
+        <div className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+          Bạn đang xem hồ sơ của chi nhánh {d.branchCode} bằng quyền xem tạm thời: chỉ đọc, mọi lượt mở tài liệu đều được ghi nhật ký.
+        </div>
+      )}
       {legal && (
         <div className="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 px-4 py-3 text-sm text-indigo-800 dark:text-indigo-200">
           Đây là hồ sơ pháp lý dùng chung của {d.customerName}: ĐKKD, điều lệ, giấy tờ người đại diện… lưu một lần ở đây và được liên kết vào các hồ sơ nghiệp vụ.
@@ -77,9 +83,9 @@ export default function DossierDetailPage() {
       )}
       <PageHeader title={d.title} description={`${d.code} · ${d.branchName}`} actions={
         <>
-          {d.status !== 'ARCHIVED' && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
+          {d.status !== 'ARCHIVED' && !borrowed && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
           <Link to={`/dossiers/${d.id}/cover`} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"><QrCode className="w-4 h-4" /> In bìa có mã QR</Link>
-          {d.documentCount + d.linkedCount > 0 && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
+          {d.documentCount + d.linkedCount > 0 && !borrowed && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
           {editable && <Button onClick={() => setUploading(true)}><Upload className="w-4 h-4" /> Tải lên tài liệu</Button>}
         </>
       } />
@@ -97,7 +103,7 @@ export default function DossierDetailPage() {
                 : <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />
               : <EmptyState title="Hồ sơ chưa có tài liệu" hint={editable ? 'Bấm "Tải lên tài liệu" để thêm.' : undefined} />}
           </Card>
-          {!legal && <LinkedDocumentsCard dossier={d} onOpen={setOpen} />}
+          {!legal && <LinkedDocumentsCard dossier={d} onOpen={setOpen} readOnly={borrowed} />}
           {d.documentCount + d.linkedCount > 0 && <ConsistencyCard dossierId={d.id} version={version} documents={documents.data?.items ?? []} onOpen={setOpen} />}
         </div>
 
@@ -116,7 +122,7 @@ export default function DossierDetailPage() {
                   </li>
                 ))}
               </ol>
-              {canReview ? (
+              {canReview && !borrowed ? (
                 <div className="flex flex-col gap-2">
                   {d.status === 'IN_PROGRESS' && seriousFindings > 0 && (
                     <p className="text-xs text-rose-700 dark:text-rose-300">Đối chiếu chéo còn {seriousFindings} điểm nghiêm trọng. Hãy xem trước khi xác nhận.</p>

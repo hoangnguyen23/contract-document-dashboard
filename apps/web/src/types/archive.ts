@@ -372,3 +372,27 @@ export interface AccessAlert {
 }
 
 export interface AccessAlertRule { code: string; name: string; description: string; enabled: boolean; threshold: number; windowMinutes: number }
+
+export type AccessRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED';
+
+/** A request for temporary read access to a dossier of another branch. */
+export interface AccessRequest {
+  id: string;
+  dossierId: string;
+  dossierCode: string;
+  dossierTitle: string;
+  customerName: string;
+  dossierBranchCode: string;
+  requesterId: string;
+  requesterName: string;
+  requesterBranchCode: string | null;
+  reason: string;
+  hours: number;
+  status: AccessRequestStatus;
+  active: boolean;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}

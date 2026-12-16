@@ -49,6 +49,8 @@ public class DashboardController {
         Map<String, Long> todo = new LinkedHashMap<>();
         todo.put("rejectedDocuments", count("select count(*)" + docs + " and doc.review_status = 'REJECTED' and d.status = 'IN_PROGRESS'"));
         if (actor.isSupervisorOrAdmin()) {
+            todo.put("pendingAccessRequests", count("select count(*) from access_grants g join dossiers d on d.id = g.dossier_id"
+                    + " where g.status = 'PENDING'" + dossierScope));
             todo.put("openAlerts", count("select count(*) from access_alerts where status = 'OPEN'"
                     + (actor.isAdmin() ? "" : " and branch_id = '" + actor.branchId() + "'")));
         }

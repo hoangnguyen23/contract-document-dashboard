@@ -14,10 +14,10 @@ import { formatDate } from '@/lib/format';
 import type { Dossier } from '@/types/archive';
 
 /** The customer's shared legal papers used by this dossier, with a picker to link more. */
-export function LinkedDocumentsCard({ dossier, onOpen }: { dossier: Dossier; onOpen: (id: string) => void }) {
+export function LinkedDocumentsCard({ dossier, onOpen, readOnly = false }: { dossier: Dossier; onOpen: (id: string) => void; readOnly?: boolean }) {
   const client = useQueryClient();
   const { success, showApiError } = useToast();
-  const editable = dossier.status === 'IN_PROGRESS';
+  const editable = dossier.status === 'IN_PROGRESS' && !readOnly;
   const [picking, setPicking] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const links = useQuery({ queryKey: ['links', dossier.id], queryFn: () => archiveApi.dossierLinks(dossier.id) });

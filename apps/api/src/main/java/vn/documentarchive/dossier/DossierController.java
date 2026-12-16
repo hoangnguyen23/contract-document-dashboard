@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vn.documentarchive.common.AccessGrants;
 import vn.documentarchive.common.Actor;
 import vn.documentarchive.common.ApiException;
 import vn.documentarchive.common.AuditService;
@@ -57,8 +58,10 @@ public class DossierController {
     private final AuditService audit;
     private final Checklist checklist;
     private final Consistency consistency;
+    private final AccessGrants access;
 
-    public DossierController(JdbcClient jdbc, AuditService audit, Checklist checklist, Consistency consistency) {
+    public DossierController(JdbcClient jdbc, AuditService audit, Checklist checklist, Consistency consistency, AccessGrants access) {
+        this.access = access;
         this.jdbc = jdbc;
         this.audit = audit;
         this.checklist = checklist;
@@ -100,7 +103,7 @@ public class DossierController {
     @GetMapping("/{id}")
     Dossier get(Actor actor, @PathVariable UUID id) {
         Dossier dossier = find(id);
-        actor.requireBranch(dossier.branchId());
+        access.requireRead(actor, dossier.branchId(), id);
         return dossier;
     }
 
@@ -133,6 +136,7 @@ public class DossierController {
     Dossier update(Actor actor, @PathVariable UUID id, @RequestBody DossierRequest body) {
         lock(id);
         Dossier current = get(actor, id);
+        actor.requireBranch(current.branchId());
         if (current.status() == Status.ARCHIVED) throw ApiException.conflict("DOSSIER_ARCHIVED", "Hồ sơ đã lưu trữ, không thể sửa.");
         // The type decides what a complete dossier must hold, so it cannot change once the dossier is confirmed.
         String type = current.status() != Status.IN_PROGRESS || java.util.Objects.equals(body.typeCode(), current.typeCode())
@@ -151,6 +155,7 @@ public class DossierController {
         actor.requireSupervisor();
         lock(id);
         Dossier current = get(actor, id);
+        actor.requireBranch(current.branchId());
         Status target = body.status();
         if (target == null) throw ApiException.badRequest("status", "Trạng thái là bắt buộc.");
         Status from = current.status();
