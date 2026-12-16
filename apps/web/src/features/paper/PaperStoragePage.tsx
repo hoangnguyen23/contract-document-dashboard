@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Checkbox, fieldErrors } from '@/components/ui/Form';
 import { EmptyState, LoadingRows, PageHeader, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
+import { segmentClass, segmentListClass } from '@/components/ui/styles';
 import { useToast } from '@/context/ToastContext';
 import { usePermission } from '@/hooks/usePermission';
 import { archiveApi } from '@/lib/archiveApi';
@@ -53,10 +54,10 @@ export default function PaperStoragePage() {
 
       <Card>
         <CardHeader className="flex items-center justify-between gap-2">
-          <h2 className="font-bold text-slate-900 dark:text-white">Hồ sơ giấy đang được mượn</h2>
-          <div className="flex gap-1">
-            <Button size="sm" variant={overdueOnly ? 'ghost' : 'secondary'} onClick={() => setParams({})}>Tất cả</Button>
-            <Button size="sm" variant={overdueOnly ? 'secondary' : 'ghost'} onClick={() => setParams({ tab: 'overdue' })}>Quá hạn</Button>
+          <h2 className="font-semibold text-slate-900 dark:text-white">Hồ sơ giấy đang được mượn</h2>
+          <div className={segmentListClass}>
+            <button type="button" aria-pressed={!overdueOnly} className={segmentClass(!overdueOnly)} onClick={() => setParams({})}>Tất cả</button>
+            <button type="button" aria-pressed={overdueOnly} className={segmentClass(overdueOnly)} onClick={() => setParams({ tab: 'overdue' })}>Quá hạn</button>
           </div>
         </CardHeader>
         {loans.isLoading ? <LoadingRows /> : loans.data?.length ? (
@@ -78,7 +79,7 @@ export default function PaperStoragePage() {
       </Card>
 
       <Card>
-        <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Vị trí trong kho</h2></CardHeader>
+        <CardHeader><h2 className="font-semibold text-slate-900 dark:text-white">Vị trí trong kho</h2></CardHeader>
         {locations.isLoading ? <LoadingRows /> : locations.data?.length ? (
           <table className={tableClass}>
             <thead><tr>{isAdmin && <th className={thClass}>Chi nhánh</th>}<th className={thClass}>Mã</th><th className={thClass}>Vị trí</th><th className={thClass}>Đang chứa</th><th className={thClass}>Đang mượn</th><th className={thClass}>Trạng thái</th><th className={thClass}></th></tr></thead>
@@ -91,7 +92,7 @@ export default function PaperStoragePage() {
                   <td className={tdClass} data-label="Đang chứa">{l.dossierCount}{l.capacity ? ` / ${l.capacity}` : ''}</td>
                   <td className={tdClass} data-label="Đang mượn">{l.lentCount}</td>
                   <td className={tdClass} data-label="Trạng thái">{l.active ? <Badge variant="emerald">Đang dùng</Badge> : <Badge>Ngừng dùng</Badge>}</td>
-                  <td className={`${tdClass} text-right`} data-label="">{canReview && <Button size="sm" variant="ghost" onClick={() => open(l)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button>}</td>
+                  <td className={`${tdClass} text-right !py-1.5 align-middle`} data-label="">{canReview && <Button size="sm" variant="ghost" onClick={() => open(l)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button>}</td>
                 </tr>
               ))}
             </tbody>

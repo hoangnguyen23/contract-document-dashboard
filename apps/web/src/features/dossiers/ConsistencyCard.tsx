@@ -28,17 +28,17 @@ export function ConsistencyCard({ dossierId, version, documents, onOpen }: {
     <Card>
       <CardHeader className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><Scale className="w-4 h-4 text-indigo-500" /> Đối chiếu chéo giấy tờ</h2>
+          <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><Scale className="w-4 h-4 text-indigo-500" /> Đối chiếu chéo giấy tờ</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Hệ thống so người ký, người đại diện, thời hạn ủy quyền, vốn điều lệ và mã số thuế giữa các tài liệu. Đây là gợi ý để kiểm tra, không phải kết luận.
           </p>
         </div>
         <Button size="sm" variant="ghost" isLoading={report.isFetching} onClick={() => void report.refetch()} aria-label="Kiểm tra lại"><RefreshCw className="w-3.5 h-3.5" /></Button>
       </CardHeader>
-      {report.isLoading && <p className="px-6 py-4 text-sm text-slate-500">Đang đối chiếu…</p>}
-      {report.isError && <p className="px-6 py-4 text-sm text-rose-600">Không đối chiếu được. Hãy thử lại.</p>}
+      {report.isLoading && <p className="px-5 py-4 text-sm text-slate-500">Đang đối chiếu…</p>}
+      {report.isError && <p className="px-5 py-4 text-sm text-rose-600">Không đối chiếu được. Hãy thử lại.</p>}
       {data && (
-        <div className="px-6 py-4 space-y-3">
+        <div className="px-5 py-4 space-y-3">
           {(data.facts.legalRepresentative || data.facts.charterCapital) && (
             <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2 text-xs">
               {data.facts.legalRepresentative && <div><dt className="inline text-slate-500">Người đại diện theo ĐKKD mới nhất: </dt><dd className="inline font-semibold text-slate-800 dark:text-slate-200">{data.facts.legalRepresentative}</dd></div>}

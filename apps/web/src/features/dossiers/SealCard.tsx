@@ -33,10 +33,10 @@ export function SealCard({ dossierId, canSeal }: { dossierId: string; canSeal: b
   return (
     <Card>
       <CardHeader>
-        <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><Stamp className="w-4 h-4 text-indigo-500" /> Niêm phong số</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><Stamp className="w-4 h-4 text-indigo-500" /> Niêm phong số</h2>
         <p className="text-xs text-slate-500 mt-0.5">Khi lưu trữ, hệ thống ghi mã băm của từng tệp vào biên bản và ký số biên bản bằng dấu niêm phong.</p>
       </CardHeader>
-      <div className="px-6 py-4 space-y-3 text-sm">
+      <div className="px-5 py-4 space-y-3 text-sm">
         {!s.sealed ? (
           <>
             <p className="text-slate-600 dark:text-slate-300">Hồ sơ này được lưu trữ trước khi có niêm phong số.</p>

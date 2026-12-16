@@ -25,7 +25,7 @@ function StatusBadge({ r }: { r: AccessRequest }) {
 
 function RequestRow({ r, incoming, onDecide, onRevoke }: { r: AccessRequest; incoming: boolean; onDecide?: (r: AccessRequest, approve: boolean) => void; onRevoke: (r: AccessRequest) => void }) {
   return (
-    <li className="px-6 py-4 flex flex-col sm:flex-row sm:items-start gap-3 text-sm">
+    <li className="px-5 py-4 flex flex-col sm:flex-row sm:items-start gap-3 text-sm">
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="font-semibold text-slate-900 dark:text-white">
           {r.active || incoming ? <Link className="hover:text-indigo-600" to={`/dossiers/${r.dossierId}`}>{r.dossierCode}</Link> : r.dossierCode} · {r.dossierTitle}
@@ -85,7 +85,7 @@ export default function AccessRequestsPage() {
       <PageHeader title="Quyền xem liên chi nhánh" description="Xin quyền chỉ đọc một hồ sơ của chi nhánh khác trong vài giờ. Kiểm soát viên chi nhánh sở hữu duyệt; mọi lượt xem đều ghi nhật ký." />
       {!isAdmin && (
         <Card>
-          <CardHeader><h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><KeyRound className="w-4 h-4 text-indigo-500" /> Xin quyền xem</h2></CardHeader>
+          <CardHeader><h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><KeyRound className="w-4 h-4 text-indigo-500" /> Xin quyền xem</h2></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-[1fr_140px]">
             <Input label="Mã hồ sơ *" placeholder="HS-B02-2026-00012" value={form.dossierCode} error={errors.dossierCode} onChange={(e) => setForm({ ...form, dossierCode: e.target.value })} />
             <Select label="Trong" value={form.hours} onChange={(e) => setForm({ ...form, hours: Number(e.target.value) })}>
@@ -98,7 +98,7 @@ export default function AccessRequestsPage() {
       )}
       {canReview && (
         <Card>
-          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Yêu cầu xem hồ sơ {isAdmin ? 'của mọi chi nhánh' : 'của chi nhánh bạn'}</h2></CardHeader>
+          <CardHeader><h2 className="font-semibold text-slate-900 dark:text-white">Yêu cầu xem hồ sơ {isAdmin ? 'của mọi chi nhánh' : 'của chi nhánh bạn'}</h2></CardHeader>
           {incoming.isLoading ? <LoadingRows /> : incoming.data?.length
             ? <ul className="divide-y divide-slate-100 dark:divide-slate-800">{incoming.data.map((r) => <RequestRow key={r.id} r={r} incoming onDecide={(x, approve) => { setDeciding({ r: x, approve }); setNote(''); }} onRevoke={(x) => revoke.mutate(x)} />)}</ul>
             : <EmptyState title="Chưa có yêu cầu nào" />}
@@ -106,7 +106,7 @@ export default function AccessRequestsPage() {
       )}
       {!isAdmin && (
         <Card>
-          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Yêu cầu của tôi</h2></CardHeader>
+          <CardHeader><h2 className="font-semibold text-slate-900 dark:text-white">Yêu cầu của tôi</h2></CardHeader>
           {mine.isLoading ? <LoadingRows /> : mine.data?.length
             ? <ul className="divide-y divide-slate-100 dark:divide-slate-800">{mine.data.map((r) => <RequestRow key={r.id} r={r} incoming={false} onRevoke={(x) => revoke.mutate(x)} />)}</ul>
             : <EmptyState title="Bạn chưa xin quyền xem hồ sơ nào" />}

@@ -3,8 +3,52 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased font-sans dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-[#f4f6f9] text-slate-900 antialiased font-sans dark:bg-slate-950 dark:text-slate-100;
+  }
+  h1, h2, h3 {
+    font-family: 'Segoe UI Variable Display', 'Segoe UI', Inter, system-ui, -apple-system, Roboto, sans-serif;
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    @apply bg-indigo-200 text-indigo-950 dark:bg-indigo-500/40 dark:text-white;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Quiet scrollbars that match the surfaces instead of the bright system default. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.slate.300') transparent;
+  }
+  .dark * {
+    scrollbar-color: theme('colors.slate.700') transparent;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+  }
+  .dark input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+  /* Every native select gets our chevron, so it looks like the text fields next to it. */
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2366738a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 1.1rem;
+    padding-right: 2.25rem !important;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400;
   }
 }
 
@@ -72,3 +116,6 @@ mark.selected { background-color: rgb(249 115 22 / 0.55); outline: 2px solid rgb
   .no-print { display: none !important; }
   html.dark .cover-page, .cover-page { color-scheme: light; background: #fff !important; }
 }
+
+/* Inside a stacked page the gap between sections already spaces the header. */
+.space-y-6 > .page-header { margin-bottom: 0; }

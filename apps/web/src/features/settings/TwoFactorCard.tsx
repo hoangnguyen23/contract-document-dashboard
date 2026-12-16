@@ -49,7 +49,7 @@ export function TwoFactorCard() {
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-3">
-        <h2 className="font-bold text-slate-900 dark:text-white">Xác thực 2 lớp</h2>
+        <h2 className="font-semibold text-slate-900 dark:text-white">Xác thực 2 lớp</h2>
         {enabled ? <Badge variant="emerald">Đang bật</Badge> : <Badge variant="slate">Chưa bật</Badge>}
       </CardHeader>
       <CardContent className="space-y-4 text-sm text-slate-600 dark:text-slate-300">

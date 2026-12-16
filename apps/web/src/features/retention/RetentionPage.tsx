@@ -2,8 +2,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { EmptyState, LoadError, LoadingRows, PageHeader, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
+import { segmentClass, segmentListClass } from '@/components/ui/styles';
 import { usePermission } from '@/hooks/usePermission';
 import { archiveApi } from '@/lib/archiveApi';
 import { dossierStatusLabels, dossierStatusVariant, formatDate } from '@/lib/format';
@@ -28,13 +28,13 @@ export default function RetentionPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <PageHeader title="Thời hạn lưu trữ" description="Hồ sơ hết thời hạn lưu trữ được kiểm soát viên đề xuất tiêu hủy, quản trị viên (người khác) duyệt. Hồ sơ phong tỏa không được tiêu hủy." />
-      <div className="flex flex-wrap gap-1">
+      <div className={segmentListClass}>
         {views.map((v) => (
-          <Button key={v.key} size="sm" variant={v.key === view ? 'secondary' : 'ghost'} onClick={() => setParams({ view: v.key })}>{v.label}</Button>
+          <button key={v.key} type="button" aria-pressed={v.key === view} className={segmentClass(v.key === view)} onClick={() => setParams({ view: v.key })}>{v.label}</button>
         ))}
       </div>
       <Card>
-        <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">{current.label}</h2></CardHeader>
+        <CardHeader><h2 className="font-semibold text-slate-900 dark:text-white">{current.label}</h2></CardHeader>
         {rows.isLoading ? <LoadingRows /> : rows.isError ? <LoadError error={rows.error} onRetry={() => void rows.refetch()} /> : rows.data?.length ? (
           <table className={tableClass}>
             <thead><tr><th className={thClass}>Hồ sơ</th>{isAdmin && <th className={thClass}>Chi nhánh</th>}<th className={thClass}>Lưu trữ</th><th className={thClass}>Lưu đến</th><th className={thClass}>Tình trạng</th></tr></thead>

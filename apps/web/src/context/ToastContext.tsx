@@ -149,8 +149,8 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: () => voi
       className={`
         pointer-events-auto relative overflow-hidden
         bg-slate-900 border ${BORDER[t.variant]}
-        rounded-2xl shadow-2xl shadow-black/40
-        animate-in slide-in-from-right-5 fade-in duration-300
+        rounded-xl shadow-overlay ring-1 ring-white/5
+        animate-pop-in
       `}
       role="alert"
     >

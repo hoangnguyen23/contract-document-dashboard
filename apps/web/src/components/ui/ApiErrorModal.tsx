@@ -74,7 +74,7 @@ export const ApiErrorModal: React.FC<ApiErrorModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 id="api-error-title" className="font-bold text-base text-white">
+                <h3 id="api-error-title" className="font-semibold text-base text-white">
                   {formatted.title}
                 </h3>
                 <Badge variant={getStatusBadgeVariant(formatted.status)}>

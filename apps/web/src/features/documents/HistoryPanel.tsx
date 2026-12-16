@@ -37,14 +37,14 @@ export function HistoryPanel({ documentId }: { documentId: string }) {
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[['Lượt xem', count('DOCUMENT_VIEWED')], ['Lượt tải xuống', count('DOCUMENT_DOWNLOADED')], ['Người đã mở', people.size]].map(([label, value]) => (
           <div key={label} className="rounded-lg border border-slate-200 dark:border-slate-800 p-2">
-            <dd className="text-xl font-bold text-slate-900 dark:text-white tabular-nums">{value}</dd>
+            <dd className="text-xl font-semibold text-slate-900 dark:text-white tabular-nums">{value}</dd>
             <dt className="text-xs text-slate-500">{label}</dt>
           </div>
         ))}
       </dl>
       {byDay(events).map(([day, list]) => (
         <section key={day}>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">{day}</h3>
+          <h3 className="eyebrow mb-2">{day}</h3>
           <ol className="relative border-l border-slate-200 dark:border-slate-800 ml-3 space-y-3">
             {list.map((e) => {
               const { icon: Icon, tone } = icons[e.action] ?? icons.DOCUMENT_VIEWED;

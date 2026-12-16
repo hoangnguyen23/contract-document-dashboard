@@ -40,7 +40,7 @@ export function MonthBars({ data, unit, label, highlightLast = false }: { data: 
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
         {axis.map((v) => (
           <g key={v}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="stroke-slate-200 dark:stroke-slate-800" strokeWidth={1} />
+            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="stroke-slate-200/80 dark:stroke-slate-800" strokeWidth={1} strokeDasharray="3 3" />
             <text x={PAD.left - 6} y={y(v)} dy="0.32em" textAnchor="end" className="fill-slate-400 text-[10px] tabular-nums">{v}</text>
           </g>
         ))}
@@ -57,7 +57,7 @@ export function MonthBars({ data, unit, label, highlightLast = false }: { data: 
               <rect x={PAD.left + slot * i} y={PAD.top} width={slot} height={plotH} fill="transparent" />
               {h > 0 && (
                 <path d={`M${x},${y(0)} V${y(0) - h + r} Q${x},${y(0) - h} ${x + r},${y(0) - h} H${x + barW - r} Q${x + barW},${y(0) - h} ${x + barW},${y(0) - h + r} V${y(0)} Z`}
-                  className={strong ? 'fill-indigo-600 dark:fill-indigo-400' : 'fill-indigo-400/80 dark:fill-indigo-500/70'} />
+                  className={'transition-colors ' + (strong ? 'fill-indigo-600 dark:fill-indigo-400' : 'fill-indigo-300 dark:fill-indigo-500/60')} />
               )}
               <text x={x + barW / 2} y={H - PAD.bottom + 13} textAnchor="middle" className="fill-slate-500 text-[10px]">{short}</text>
               {year && <text x={x + barW / 2} y={H - PAD.bottom + 25} textAnchor="middle" className="fill-slate-400 text-[9px]">{year}</text>}

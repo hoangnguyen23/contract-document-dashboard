@@ -126,3 +126,10 @@ export function daysUntil(value: string | null): number | null {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return Math.round((target - today) / 86_400_000);
 }
+
+/** "Trần Minh Quân" → "TQ": first and last word, as on a name card. */
+export function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'U';
+  return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[words.length - 1][0]).toUpperCase();
+}

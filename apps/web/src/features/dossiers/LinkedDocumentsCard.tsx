@@ -50,7 +50,7 @@ export function LinkedDocumentsCard({ dossier, onOpen, readOnly = false }: { dos
     <Card>
       <CardHeader className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><Landmark className="w-4 h-4 text-indigo-500" /> Giấy tờ pháp lý dùng chung ({links.data?.length ?? 0})</h2>
+          <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><Landmark className="w-4 h-4 text-indigo-500" /> Giấy tờ pháp lý dùng chung ({links.data?.length ?? 0})</h2>
           <p className="text-xs text-slate-500 mt-0.5">Lưu một lần ở hồ sơ pháp lý của khách hàng, dùng cho mọi hồ sơ. Khi giấy tờ có bản mới, hồ sơ này sẽ được nhắc.</p>
         </div>
         {editable && <Button size="sm" variant="outline" onClick={() => { setChosen([]); setPicking(true); }}><Link2 className="w-3.5 h-3.5" /> Thêm</Button>}
@@ -58,7 +58,7 @@ export function LinkedDocumentsCard({ dossier, onOpen, readOnly = false }: { dos
       {links.data && links.data.length > 0 ? (
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {links.data.map((l) => (
-            <li key={l.documentId} className="px-6 py-3 flex items-start gap-3 text-sm">
+            <li key={l.documentId} className="px-5 py-3 flex items-start gap-3 text-sm">
               <div className="min-w-0 flex-1">
                 <button type="button" onClick={() => onOpen(l.documentId)} className="font-semibold text-left text-slate-900 dark:text-white hover:text-indigo-600">{l.title}</button>
                 <p className="text-xs text-slate-500">{l.typeName}{l.documentNumber ? ` · Số ${l.documentNumber}` : ''}{l.expiresOn ? ` · HH ${formatDate(l.expiresOn)}` : ''}</p>
@@ -106,7 +106,7 @@ export function UsagesList({ documentId, onNavigate }: { documentId: string; onN
   if (!usages.data || usages.data.length === 0) return null;
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1.5">
-      <p className="font-bold uppercase tracking-wider text-slate-500">Đang dùng ở {usages.data.length} hồ sơ</p>
+      <p className="font-semibold uppercase tracking-wider text-slate-500">Đang dùng ở {usages.data.length} hồ sơ</p>
       <ul className="space-y-1">
         {usages.data.map((u) => (
           <li key={u.dossierId}><Link to={`/dossiers/${u.dossierId}`} onClick={onNavigate} className="text-indigo-600 dark:text-indigo-400 hover:underline">{u.dossierCode}</Link> · {u.dossierTitle} <span className="text-slate-400">(đối chiếu v{u.linkedVersion})</span></li>

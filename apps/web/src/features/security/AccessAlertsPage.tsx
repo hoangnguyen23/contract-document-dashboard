@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Checkbox, Textarea } from '@/components/ui/Form';
 import { Input } from '@/components/ui/Input';
 import { EmptyState, LoadError, LoadingRows, PageHeader, Pagination } from '@/components/ui/Page';
+import { segmentClass, segmentListClass } from '@/components/ui/styles';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import { usePermission } from '@/hooks/usePermission';
@@ -61,17 +62,17 @@ export default function AccessAlertsPage() {
           <Button isLoading={scan.isPending} onClick={() => scan.mutate()}><RefreshCw className="w-4 h-4" /> Quét ngay</Button>
         </>} />
       <Card>
-        <div className="p-4 flex flex-wrap gap-1.5 border-b border-slate-100 dark:border-slate-800">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800"><div className={segmentListClass}>
           {tabs.map(([key, label]) => (
             <button key={key} type="button" onClick={() => set('status', key)}
-              className={cn('px-3 py-1.5 rounded-lg text-xs font-semibold', status === key ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700')}>{label}</button>
+              aria-pressed={status === key} className={segmentClass(status === key)}>{label}</button>
           ))}
-        </div>
+        </div></div>
         {alerts.isLoading ? <LoadingRows /> : alerts.isError ? <LoadError error={alerts.error} onRetry={() => void alerts.refetch()} /> : alerts.data && alerts.data.items.length > 0 ? (
           <>
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {alerts.data.items.map((a) => (
-                <li key={a.id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-start gap-3">
+                <li key={a.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-start gap-3">
                   <ShieldAlert className={cn('w-5 h-5 shrink-0 mt-0.5', a.status === 'OPEN' ? 'text-rose-500' : 'text-slate-400')} />
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="font-semibold text-slate-900 dark:text-white">{a.ruleName}</p>

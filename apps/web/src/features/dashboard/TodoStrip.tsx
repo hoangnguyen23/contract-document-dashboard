@@ -16,13 +16,13 @@ export function TodoStrip({ todo }: { todo: Record<string, number> | undefined }
   const items = Object.entries(todo ?? {}).filter(([key, n]) => n > 0 && kinds[key]);
   if (items.length === 0) return null;
   return (
-    <div className="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 px-4 py-3">
-      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2"><ListTodo className="w-4 h-4" /> Việc cần làm</p>
+    <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-500/20 bg-gradient-to-r from-indigo-50 to-white dark:from-indigo-500/10 dark:to-slate-900 px-4 py-3.5 shadow-card">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-indigo-800 dark:text-indigo-200 mb-2.5"><ListTodo className="w-4 h-4" /> Việc cần làm</p>
       <ul className="flex flex-wrap gap-2">
         {items.map(([key, n]) => (
           <li key={key}>
-            <Link to={kinds[key].to} className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 px-3 py-1.5 text-sm font-medium text-slate-800 dark:text-slate-200 hover:border-indigo-400">
-              {kinds[key].label(n)} <ArrowRight className="w-3.5 h-3.5 text-indigo-500" />
+            <Link to={kinds[key].to} className="group inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-[13px] font-medium text-slate-800 dark:text-slate-200 shadow-[0_1px_2px_rgb(16_24_40/0.05)] transition-colors hover:border-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">
+              {kinds[key].label(n)} <ArrowRight className="w-3.5 h-3.5 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </li>
         ))}

@@ -33,7 +33,7 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">{label}</dt>
+      <dt className="eyebrow">{label}</dt>
       <dd className="text-sm text-slate-800 dark:text-slate-200 mt-0.5 break-words">{children}</dd>
     </div>
   );
@@ -207,7 +207,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
             )}
 
             <div>
-              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-2"><History className="w-4 h-4" /> Lịch sử phiên bản</h3>
+              <h3 className="eyebrow flex items-center gap-2 mb-2"><History className="w-4 h-4" /> Lịch sử phiên bản</h3>
               <ul className="space-y-1.5">
                 {data.versions.map((v) => (
                   <li key={v.id}>

@@ -33,8 +33,8 @@ function Spinner({ label }: { label: string }) {
   return (
     <div className="flex items-center justify-center h-64 text-slate-400">
       <div className="flex flex-col items-center gap-3">
-        <div className="h-7 w-7 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-        <span className="text-xs uppercase tracking-wider font-semibold">{label}</span>
+        <div className="h-7 w-7 rounded-full border-[2.5px] border-slate-200 border-t-indigo-500 dark:border-slate-800 dark:border-t-indigo-400 animate-spin" />
+        <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
       </div>
     </div>
   );
@@ -63,7 +63,7 @@ function AppRoutes() {
   const { isAuthenticated, isLoading } = useAuth();
   const { canViewAudit, canManageSystem } = usePermission();
   const location = useLocation();
-  if (isLoading) return <div className="min-h-screen bg-slate-950"><Spinner label="Đang nạp phiên làm việc..." /></div>;
+  if (isLoading) return <div className="min-h-screen grid place-items-center bg-[#f4f6f9] dark:bg-slate-950"><Spinner label="Đang nạp phiên làm việc..." /></div>;
   return (
     <Routes>
       <Route path="/login" element={isAuthenticated ? <Navigate to={nextPath(location.search)} replace /> : <LoginPage />} />

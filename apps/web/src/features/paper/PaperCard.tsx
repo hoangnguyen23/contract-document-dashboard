@@ -59,10 +59,10 @@ export function PaperCard({ dossierId, branchId, editable }: { dossierId: string
   return (
     <Card>
       <CardHeader>
-        <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><BookOpenCheck className="w-4 h-4 text-indigo-500" /> Hồ sơ giấy</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><BookOpenCheck className="w-4 h-4 text-indigo-500" /> Hồ sơ giấy</h2>
         <p className="text-xs text-slate-500 mt-0.5">Bản giấy gốc nằm ở đâu trong kho và ai đang mượn.</p>
       </CardHeader>
-      <div className="px-6 py-4 space-y-3 text-sm">
+      <div className="px-5 py-4 space-y-3 text-sm">
         <div className="flex items-start gap-2">
           <MapPin className="w-4 h-4 mt-0.5 text-slate-400 shrink-0" />
           {editable ? (

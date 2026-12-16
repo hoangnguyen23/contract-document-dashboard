@@ -140,7 +140,7 @@ export function VersionCompare({ doc, versions }: { doc: DocumentSummary; versio
         <p className="rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">Hai phiên bản có nội dung tệp giống hệt nhau (cùng mã SHA-256).</p>
       ) : (
         <div className="space-y-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <h4 className="eyebrow">
             Khác biệt về nội dung chữ {parts && <span className="normal-case font-normal">· <span className="text-emerald-600">+{words('added')} từ</span> · <span className="text-rose-600">−{words('removed')} từ</span></span>}
           </h4>
           <div className="max-h-[40vh] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200">

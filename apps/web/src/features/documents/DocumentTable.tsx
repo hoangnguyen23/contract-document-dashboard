@@ -30,14 +30,14 @@ export function DocumentTable({ items, onOpen, showContext = true, highlight = [
         <tbody>
           {items.map((doc) => (
             <tr key={doc.id} className={`${rowClass} cursor-pointer`} onClick={() => onOpen(doc.id)}>
-              <td className={tdClass} data-label="Tài liệu">
-                <div className="flex gap-2.5">
+              <td className={tdClass + " min-w-[18rem]"} data-label="Tài liệu">
+                <div className="flex gap-3">
                   {doc.contentType === 'application/pdf'
-                    ? <FileText className="w-5 h-5 text-rose-500 shrink-0" />
-                    : <FileImage className="w-5 h-5 text-sky-500 shrink-0" />}
+                    ? <span className="grid place-items-center w-8 h-8 shrink-0 rounded-lg bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-600/10 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-400/20"><FileText className="w-4 h-4" /></span>
+                    : <span className="grid place-items-center w-8 h-8 shrink-0 rounded-lg bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-600/10 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20"><FileImage className="w-4 h-4" /></span>}
                   <div className="min-w-0">
-                    <button type="button" className="font-semibold text-left text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400"><Highlight text={doc.title} words={highlight} /></button>
-                    <p className="text-xs text-slate-500">
+                    <button type="button" className="font-medium text-left text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 focus-visible:outline-none focus-visible:underline"><Highlight text={doc.title} words={highlight} /></button>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                       {doc.documentNumber && <>Số <Highlight text={doc.documentNumber} words={highlight} /> · </>}v{doc.currentVersion}
                       {doc.scanStatus !== 'CLEAN' && doc.scanStatus !== 'SKIPPED' && <Badge className="ml-2" variant={scanVariant[doc.scanStatus]}>{scanLabels[doc.scanStatus]}</Badge>}
                       {doc.ocrStatus === 'PENDING' && <Badge className="ml-2" variant="amber">{ocrLabels.PENDING}</Badge>}
@@ -49,18 +49,18 @@ export function DocumentTable({ items, onOpen, showContext = true, highlight = [
                   </div>
                 </div>
               </td>
-              <td className={tdClass} data-label="Loại">{doc.typeName}</td>
+              <td className={tdClass + " min-w-[8rem]"} data-label="Loại">{doc.typeName}</td>
               {showContext && (
-                <td className={tdClass} data-label="Khách hàng / Hồ sơ">
+                <td className={tdClass + " min-w-[13rem]"} data-label="Khách hàng / Hồ sơ">
                   <p className="font-medium"><Highlight text={doc.customerName} words={highlight} /></p>
-                  <p className="text-xs text-slate-500"><Highlight text={doc.dossierCode} words={highlight} /> · {doc.branchCode}</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400"><Highlight text={doc.dossierCode} words={highlight} /> · {doc.branchCode}</p>
                 </td>
               )}
-              <td className={tdClass} data-label="Ngày ban hành">{formatDate(doc.issuedOn)}</td>
-              <td className={tdClass} data-label="Hết hạn">
+              <td className={tdClass + " whitespace-nowrap"} data-label="Ngày ban hành">{formatDate(doc.issuedOn)}</td>
+              <td className={tdClass + " whitespace-nowrap"} data-label="Hết hạn">
                 <span className="flex flex-wrap items-center gap-1.5">{formatDate(doc.expiresOn)} <ExpiryBadge expiresOn={doc.expiresOn} /></span>
               </td>
-              <td className={tdClass} data-label="Cập nhật">{formatDateTime(doc.updatedAt)}</td>
+              <td className={tdClass + " whitespace-nowrap text-slate-500 dark:text-slate-400"} data-label="Cập nhật">{formatDateTime(doc.updatedAt)}</td>
             </tr>
           ))}
         </tbody>

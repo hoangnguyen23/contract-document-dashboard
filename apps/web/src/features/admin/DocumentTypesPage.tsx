@@ -50,7 +50,7 @@ export default function DocumentTypesPage() {
                   <td className={tdClass} data-label="Lưu trữ">{t.retentionYears == null ? 'Vĩnh viễn' : `${t.retentionYears} năm`}</td>
                   <td className={tdClass} data-label="Số tài liệu">{t.documentCount}</td>
                   <td className={tdClass} data-label="Trạng thái">{t.active ? <Badge variant="emerald">Đang dùng</Badge> : <Badge>Ngừng dùng</Badge>}</td>
-                  <td className={`${tdClass} text-right`} data-label=""><Button size="sm" variant="ghost" onClick={() => open(t)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button></td>
+                  <td className={`${tdClass} text-right !py-1.5 align-middle`} data-label=""><Button size="sm" variant="ghost" onClick={() => open(t)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button></td>
                 </tr>
               ))}
             </tbody>

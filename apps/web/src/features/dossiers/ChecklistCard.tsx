@@ -38,7 +38,7 @@ export function ChecklistCard({ dossierId, version }: { dossierId: string; versi
       <CardHeader className="space-y-2">
         <div className="flex items-center gap-2">
           <ClipboardList className="w-4 h-4 text-indigo-500" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Danh mục giấy tờ</h3>
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Danh mục giấy tờ</h3>
         </div>
         <p className="text-xs text-slate-500">{data.dossierTypeName} · {data.requiredMet}/{data.requiredTotal} giấy tờ bắt buộc</p>
         <ChecklistBar met={data.requiredMet} total={data.requiredTotal} />
@@ -50,7 +50,7 @@ export function ChecklistCard({ dossierId, version }: { dossierId: string; versi
         {data.items.map((item) => {
           const view = statusView[item.status];
           return (
-            <li key={item.documentTypeCode} className="px-6 py-2.5 flex items-start gap-2.5 text-xs">
+            <li key={item.documentTypeCode} className="px-5 py-2.5 flex items-start gap-2.5 text-xs">
               <span className="mt-0.5 shrink-0">{view.icon}</span>
               <div className="min-w-0 flex-1">
                 <p className={cn('font-semibold', view.className)}>

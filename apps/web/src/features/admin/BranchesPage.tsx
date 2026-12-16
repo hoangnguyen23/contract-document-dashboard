@@ -45,7 +45,7 @@ export default function BranchesPage() {
                   <td className={tdClass} data-label="Người dùng">{b.userCount}</td>
                   <td className={tdClass} data-label="Khách hàng">{b.customerCount}</td>
                   <td className={tdClass} data-label="Trạng thái">{b.active ? <Badge variant="emerald">Hoạt động</Badge> : <Badge>Ngừng</Badge>}</td>
-                  <td className={`${tdClass} text-right`} data-label=""><Button size="sm" variant="ghost" onClick={() => open(b)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button></td>
+                  <td className={`${tdClass} text-right !py-1.5 align-middle`} data-label=""><Button size="sm" variant="ghost" onClick={() => open(b)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button></td>
                 </tr>
               ))}
             </tbody>

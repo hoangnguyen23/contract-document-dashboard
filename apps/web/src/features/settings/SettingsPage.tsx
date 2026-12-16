@@ -48,7 +48,7 @@ export default function SettingsPage() {
       </Card>
       <TwoFactorCard />
       <Card>
-        <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Đổi mật khẩu</h2></CardHeader>
+        <CardHeader><h2 className="font-semibold text-slate-900 dark:text-white">Đổi mật khẩu</h2></CardHeader>
         <CardContent>
           <form onSubmit={submit} className="grid gap-4 sm:grid-cols-3">
             <Input label="Mật khẩu hiện tại" type="password" autoComplete="current-password" value={current} error={errors.currentPassword} onChange={(e) => setCurrent(e.target.value)} />

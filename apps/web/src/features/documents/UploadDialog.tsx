@@ -44,10 +44,10 @@ export function FileDrop({ multiple = false, onFiles, label, error }: {
           const files = Array.from(e.dataTransfer.files);
           if (files.length) onFiles(multiple ? files : files.slice(0, 1));
         }}
-        className={'flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center cursor-pointer transition-colors '
+        className={'flex flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 py-7 text-center cursor-pointer transition-colors '
           + (over ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10' : 'border-slate-300 dark:border-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/5')}
       >
-        <Upload className="w-6 h-6 text-indigo-500" />
+        <span className="grid place-items-center w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-600/10 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-400/20"><Upload className="w-5 h-5" /></span>
         {label}
         <input type="file" accept={ACCEPT} multiple={multiple} className="sr-only"
           onChange={(e) => { onFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />

@@ -47,7 +47,7 @@ export function ReviewPanel({ doc, editable }: { doc: DocumentSummary; editable:
   return (
     <div className={`rounded-xl border p-3 space-y-2 text-xs ${tone}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-bold uppercase tracking-wider text-slate-500">Rà soát</span>
+        <span className="font-semibold uppercase tracking-wider text-slate-500">Rà soát</span>
         <Badge variant={doc.reviewStatus === 'REJECTED' ? 'rose' : doc.reviewStatus === 'ACCEPTED' ? 'emerald' : 'slate'}>{reviewLabels[doc.reviewStatus]}</Badge>
       </div>
       {doc.reviewNote && (

@@ -75,7 +75,7 @@ export default function UsersPage() {
                     <td className={tdClass} data-label="Chi nhánh">{u.branchCode ? `${u.branchCode} · ${u.branchName}` : 'Toàn hệ thống'}</td>
                     <td className={tdClass} data-label="Trạng thái">{u.active ? <Badge variant="emerald">Hoạt động</Badge> : <Badge variant="rose">Đã khóa</Badge>}
                       {u.twoFactorEnabled && <Badge variant="indigo" className="ml-1.5">2 lớp</Badge>}</td>
-                    <td className={`${tdClass} text-right whitespace-nowrap`} data-label="">
+                    <td className={`${tdClass} text-right whitespace-nowrap !py-1.5 align-middle`} data-label="">
                       <Button size="sm" variant="ghost" onClick={() => openForm(u)}><Pencil className="w-3.5 h-3.5" /> Sửa</Button>
                       <Button size="sm" variant="ghost" onClick={() => { setErrors({}); setPassword(''); setResetting(u); }}><KeyRound className="w-3.5 h-3.5" /> Mật khẩu</Button>
                       {u.twoFactorEnabled && <Button size="sm" variant="ghost" onClick={() => setResetting2fa(u)}><ShieldOff className="w-3.5 h-3.5" /> Tắt 2 lớp</Button>}

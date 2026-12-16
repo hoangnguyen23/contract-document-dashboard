@@ -63,9 +63,9 @@ export function RetentionCard({ dossierId, branchWritable }: { dossierId: string
   return (
     <Card>
       <CardHeader>
-        <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white"><Hourglass className="w-4 h-4 text-indigo-500" /> Thời hạn lưu trữ</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><Hourglass className="w-4 h-4 text-indigo-500" /> Thời hạn lưu trữ</h2>
       </CardHeader>
-      <div className="px-6 py-4 space-y-3 text-sm">
+      <div className="px-5 py-4 space-y-3 text-sm">
         {r.disposedAt ? (
           <p className="flex items-center gap-2 font-semibold text-rose-700 dark:text-rose-300"><FileX2 className="w-4 h-4" /> Đã tiêu hủy lúc {formatDateTime(r.disposedAt)}</p>
         ) : (

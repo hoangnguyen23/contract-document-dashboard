@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Building2, FileText, FolderOpen, ShieldAlert } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { ArrowUpRight } from 'lucide-react';
 import { EmptyState, LoadError, PageHeader, rowClass, tableClass, tdClass, thClass } from '@/components/ui/Page';
 import { useAuth } from '@/context/AuthContext';
 import { archiveApi } from '@/lib/archiveApi';
@@ -18,21 +19,20 @@ function Stat({ icon, label, value, hint, to, tone = 'indigo' }: {
   icon: React.ReactNode; label: string; value: number | undefined; hint?: string; to: string; tone?: 'indigo' | 'amber' | 'rose';
 }) {
   const tones = {
-    indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400',
-    amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
-    rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
+    indigo: 'bg-indigo-50 text-indigo-600 ring-indigo-600/10 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-400/20',
+    amber: 'bg-amber-50 text-amber-600 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20',
+    rose: 'bg-rose-50 text-rose-600 ring-rose-600/10 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-400/20',
   };
   return (
-    <Link to={to}>
-      <Card hover className="p-5 h-full">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</p>
-            <p className="text-3xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">{value ?? '–'}</p>
-            {hint && <p className="text-xs text-slate-500 mt-1">{hint}</p>}
-          </div>
-          <div className={`p-2.5 rounded-xl ${tones[tone]}`}>{icon}</div>
+    <Link to={to} className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+      <Card hover className="p-5 h-full flex flex-col">
+        <div className="flex items-center gap-3">
+          <div className={`grid place-items-center w-9 h-9 rounded-lg ring-1 ring-inset ${tones[tone]}`}>{icon}</div>
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">{label}</p>
+          <ArrowUpRight className="ml-auto w-4 h-4 text-slate-300 dark:text-slate-600 transition-colors group-hover:text-indigo-500" />
         </div>
+        <p className="mt-4 text-[32px] leading-none font-semibold tracking-tight text-slate-900 dark:text-white tabular-nums">{value ?? '–'}</p>
+        {hint && <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{hint}</p>}
       </Card>
     </Link>
   );
@@ -42,14 +42,15 @@ function Trend({ title, note, data, unit, highlightLast }: { title: string; note
   const total = data.reduce((sum, d) => sum + d.count, 0);
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-bold text-slate-900 dark:text-white">{title}</h2>
-          <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">{total.toLocaleString('vi-VN')} {unit}</span>
-        </div>
-        <p className="text-xs text-slate-500 mt-0.5">{note}</p>
-      </CardHeader>
-      <div className="px-4 pb-4"><MonthBars data={data} unit={unit} label={`${title} theo tháng`} highlightLast={highlightLast} /></div>
+      <div className="px-5 pt-4">
+        <h2 className="text-sm font-medium text-slate-600 dark:text-slate-300">{title}</h2>
+        <p className="mt-1.5 flex items-baseline gap-1.5">
+          <span className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">{total.toLocaleString('vi-VN')}</span>
+          <span className="text-sm text-slate-500 dark:text-slate-400">{unit}</span>
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{note}</p>
+      </div>
+      <div className="px-4 pt-2 pb-3"><MonthBars data={data} unit={unit} label={`${title} theo tháng`} highlightLast={highlightLast} /></div>
     </Card>
   );
 }
@@ -82,7 +83,7 @@ export default function DashboardPage() {
       {s && <TodoStrip todo={s.todo} />}
 
       {s && s.pendingScan > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
           <ShieldAlert className="w-4 h-4" /> {s.pendingScan} tài liệu đang chờ quét virus.
         </div>
       )}
@@ -95,26 +96,26 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6">
         <Card>
           <CardHeader className="flex items-center justify-between">
-            <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu sắp hết hạn</h2>
+            <h2 className="text-slate-900 dark:text-white">Tài liệu sắp hết hạn</h2>
             <span className="flex items-center gap-4">
-              <a href="/api/v1/documents/export.xlsx?expiry=EXPIRING&sort=expiresOn" download className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Xuất Excel</a>
-              <Link to="/search?expiry=EXPIRING&sort=expiresOn" className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Xem tất cả</Link>
+              <a href="/api/v1/documents/export.xlsx?expiry=EXPIRING&sort=expiresOn" download className="text-[13px] font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">Xuất Excel</a>
+              <Link to="/search?expiry=EXPIRING&sort=expiresOn" className="text-[13px] font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">Xem tất cả</Link>
             </span>
           </CardHeader>
           {expiring.data?.items.length ? <DocumentTable items={expiring.data.items} onOpen={setOpen} />
             : <EmptyState title="Không có tài liệu sắp hết hạn" />}
         </Card>
         <Card>
-          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Hồ sơ theo trạng thái & tài liệu theo loại</h2></CardHeader>
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-3 gap-3 text-center">
+          <CardHeader><h2 className="text-slate-900 dark:text-white">Hồ sơ theo trạng thái & tài liệu theo loại</h2></CardHeader>
+          <div className="p-5 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
+            <div className="grid grid-cols-3 gap-3 text-center content-start">
               {(['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'] as DossierStatus[]).map((k) => (
-                <Link key={k} to={`/dossiers?status=${k}`} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{s?.dossiers[k] ?? '–'}</p>
-                  <p className="text-xs text-slate-500">{dossierStatusLabels[k]}</p>
+                <Link key={k} to={`/dossiers?status=${k}`} className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 px-3 py-4 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5">
+                  <p className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white tabular-nums">{s?.dossiers[k] ?? '–'}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{dossierStatusLabels[k]}</p>
                 </Link>
               ))}
             </div>
@@ -123,11 +124,11 @@ export default function DashboardPage() {
                 <li key={t.typeCode}>
                   <Link to={`/search?typeCode=${t.typeCode}`} className="block group">
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-slate-700 dark:text-slate-300 group-hover:text-indigo-600">{t.typeName}</span>
+                      <span className="text-slate-700 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{t.typeName}</span>
                       <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{t.documents}</span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                      <div className="h-full rounded-full bg-indigo-500" style={{ width: `${(t.documents / maxType) * 100}%` }} />
+                    <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-full rounded-full bg-indigo-500 transition-[width] duration-500 group-hover:bg-indigo-600" style={{ width: `${(t.documents / maxType) * 100}%` }} />
                     </div>
                   </Link>
                 </li>
@@ -139,7 +140,7 @@ export default function DashboardPage() {
 
       {s && s.byBranch.length > 0 && (
         <Card>
-          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Theo chi nhánh</h2></CardHeader>
+          <CardHeader><h2 className="text-slate-900 dark:text-white">Theo chi nhánh</h2></CardHeader>
           <table className={tableClass}>
             <thead><tr><th className={thClass}>Chi nhánh</th><th className={thClass}>Khách hàng</th><th className={thClass}>Hồ sơ</th><th className={thClass}>Tài liệu</th></tr></thead>
             <tbody>
@@ -158,15 +159,15 @@ export default function DashboardPage() {
 
       {opened.data && opened.data.length > 0 && (
         <Card>
-          <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Tài liệu bạn mở gần đây</h2></CardHeader>
+          <CardHeader><h2 className="text-slate-900 dark:text-white">Tài liệu bạn mở gần đây</h2></CardHeader>
           <DocumentTable items={opened.data} onOpen={setOpen} />
         </Card>
       )}
 
       <Card>
         <CardHeader className="flex items-center justify-between">
-          <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu mới cập nhật</h2>
-          <Link to="/search" className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Tra cứu</Link>
+          <h2 className="text-slate-900 dark:text-white">Tài liệu mới cập nhật</h2>
+          <Link to="/search" className="text-[13px] font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">Tra cứu</Link>
         </CardHeader>
         {recent.data?.items.length ? <DocumentTable items={recent.data.items} onOpen={setOpen} />
           : <EmptyState title="Chưa có tài liệu" hint="Vào Hồ sơ để tải lên tài liệu đầu tiên." />}

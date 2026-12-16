@@ -17,7 +17,7 @@ import { useToast } from '@/context/ToastContext';
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">{label}</dt>
+      <dt className="eyebrow">{label}</dt>
       <dd className="text-sm text-slate-800 dark:text-slate-200 mt-0.5 break-words">{value || '—'}</dd>
     </div>
   );
@@ -67,14 +67,14 @@ export default function CustomerDetailPage() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><h2 className="font-bold text-slate-900 dark:text-white">Hồ sơ ({c.dossierCount})</h2></CardHeader>
+        <CardHeader><h2 className="font-semibold text-slate-900 dark:text-white">Hồ sơ ({c.dossierCount})</h2></CardHeader>
         {dossiers.isLoading ? <LoadingRows /> : dossiers.isError ? <LoadError error={dossiers.error} onRetry={() => void dossiers.refetch()} /> : dossiers.data?.items.length
           ? <DossierList items={dossiers.data.items} showCustomer={false} />
           : <EmptyState title="Khách hàng chưa có hồ sơ" hint='Bấm "Tạo hồ sơ" để bắt đầu lưu tài liệu.' />}
       </Card>
       <Card>
         <CardHeader className="flex items-center justify-between">
-          <h2 className="font-bold text-slate-900 dark:text-white">Tài liệu mới cập nhật</h2>
+          <h2 className="font-semibold text-slate-900 dark:text-white">Tài liệu mới cập nhật</h2>
           <Link to={`/search?q=${encodeURIComponent(c.taxCode)}`} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Xem tất cả ({c.documentCount})</Link>
         </CardHeader>
         {documents.data?.items.length
