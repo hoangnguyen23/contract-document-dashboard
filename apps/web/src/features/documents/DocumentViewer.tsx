@@ -16,6 +16,7 @@ import { FilePreview, FindBar, TextPanel, VersionCompare } from './DocumentPanel
 import { SignaturePanel } from './SignaturePanel';
 import { HistoryPanel } from './HistoryPanel';
 import { ReviewPanel } from './ReviewPanel';
+import { UsagesList } from '@/features/dossiers/LinkedDocumentsCard';
 import { usePermission } from '@/hooks/usePermission';
 import { queryWords } from '@/lib/text';
 
@@ -136,6 +137,7 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
 
           <div className="space-y-5">
             <ReviewPanel doc={doc} editable={editable} />
+            <UsagesList documentId={doc.id} onNavigate={onClose} />
             {mode === 'edit' && meta ? (
               <div className="space-y-4">
                 <DocumentFields value={meta} onChange={setMeta} errors={errors} />

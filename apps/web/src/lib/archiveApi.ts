@@ -1,6 +1,6 @@
 import { apiClient } from './api';
 import type {
-  AppUser, AuditEntry, ConsistencyReport, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
+  AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
@@ -61,6 +61,11 @@ export const archiveApi = {
   dossier: (id: string) => get<Dossier>(`/api/v1/dossiers/${id}`),
   createDossier: (body: { customerId: string; title: string; note: string; typeCode: string }) => post<Dossier>('/api/v1/dossiers', body),
   updateDossier: (id: string, body: { title: string; note: string; typeCode: string | null }) => put<Dossier>(`/api/v1/dossiers/${id}`, body),
+  customerLegal: (customerId: string) => get<Dossier>(`/api/v1/customers/${customerId}/legal`),
+  dossierLinks: (id: string) => get<LinkedDocument[]>(`/api/v1/dossiers/${id}/links`),
+  linkDocument: (id: string, documentId: string) => post<LinkedDocument[]>(`/api/v1/dossiers/${id}/links`, { documentId }),
+  unlinkDocument: async (id: string, documentId: string) => { await apiClient.delete(`/api/v1/dossiers/${id}/links/${documentId}`); },
+  documentUsages: (id: string) => get<DocumentUsage[]>(`/api/v1/documents/${id}/usages`),
   dossierConsistency: (id: string) => get<ConsistencyReport>(`/api/v1/dossiers/${id}/consistency`),
   dossierChecklist: (id: string) => get<DossierChecklist>(`/api/v1/dossiers/${id}/checklist`),
   dossierTypes: () => get<DossierType[]>('/api/v1/dossier-types'),

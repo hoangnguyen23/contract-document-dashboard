@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, FolderPlus, Pencil } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowLeft, FolderPlus, Landmark, Pencil } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, isNotFound, LoadError, LoadingRows, PageHeader } from '@/components/ui/Page';
@@ -12,6 +12,7 @@ import { DossierList } from '@/features/dossiers/DossierList';
 import { DocumentTable } from '@/features/documents/DocumentTable';
 import { DocumentViewer } from '@/features/documents/DocumentViewer';
 import { CustomerForm } from './CustomerForm';
+import { useToast } from '@/context/ToastContext';
 
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -30,6 +31,12 @@ export default function CustomerDetailPage() {
   const [open, setOpen] = useState<string | null>(null);
   const customer = useQuery({ queryKey: ['customer', id], queryFn: () => archiveApi.customer(id) });
   const dossiers = useQuery({ queryKey: ['dossiers', { customerId: id }], queryFn: () => archiveApi.dossiers({ customerId: id, size: 100 }) });
+  const { showApiError } = useToast();
+  const openLegal = useMutation({
+    mutationFn: () => archiveApi.customerLegal(id),
+    onSuccess: (legal) => navigate(`/dossiers/${legal.id}`),
+    onError: (error) => showApiError(error),
+  });
   const documents = useQuery({ queryKey: ['documents', { customerId: id }], queryFn: () => archiveApi.documents({ customerId: id, size: 10 }) });
 
   if (customer.isLoading) return <LoadingRows />;
@@ -42,6 +49,7 @@ export default function CustomerDetailPage() {
       <PageHeader title={c.name} description={`MST ${c.taxCode} · ${c.branchName}`} actions={
         <>
           <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa thông tin</Button>
+          <Button variant="outline" isLoading={openLegal.isPending} onClick={() => openLegal.mutate()}><Landmark className="w-4 h-4" /> Hồ sơ pháp lý dùng chung</Button>
           <Button onClick={() => setCreating(true)}><FolderPlus className="w-4 h-4" /> Tạo hồ sơ</Button>
         </>
       } />

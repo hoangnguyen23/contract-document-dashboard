@@ -77,8 +77,13 @@ public class Checklist {
     /** Condition on a document row x that it has not been sent back by the supervisor. */
     private static final String ACCEPTABLE = "x.review_status <> 'REJECTED'";
 
-    /** The live documents of a dossier, as a SQL source with one parameter (the dossier id). */
-    static String source() {
-        return " (select doc.* from documents doc where doc.dossier_id = ? and doc.deleted_at is null)";
+    /**
+     * The live documents of a dossier, as a SQL source with one parameter (the dossier id): its own documents and the
+     * customer's shared legal papers linked into it.
+     */
+    public static String source() {
+        return " (select doc.* from documents doc, dossiers doc_scope where doc_scope.id = ? and doc.deleted_at is null"
+                + " and (doc.dossier_id = doc_scope.id or doc.id in (select l.document_id from dossier_document_links l"
+                + " where l.dossier_id = doc_scope.id)))";
     }
 }

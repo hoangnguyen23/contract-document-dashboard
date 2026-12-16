@@ -34,7 +34,7 @@ public class DashboardController {
                 + (branch == null ? "" : " and c.branch_id = '" + branch + "'")));
         Map<String, Long> dossiers = new LinkedHashMap<>();
         for (String status : List.of("IN_PROGRESS", "COMPLETE", "ARCHIVED"))
-            dossiers.put(status, count("select count(*) from dossiers d where d.status = '" + status + "'" + dossierScope));
+            dossiers.put(status, count("select count(*) from dossiers d where d.kind = 'BUSINESS' and d.status = '" + status + "'" + dossierScope));
         body.put("dossiers", dossiers);
         String docs = " from documents doc join dossiers d on d.id = doc.dossier_id where doc.deleted_at is null" + dossierScope;
         body.put("documents", count("select count(*)" + docs));
@@ -60,7 +60,7 @@ public class DashboardController {
             branches = jdbc.sql("""
                     select b.id, b.code, b.name,
                       (select count(*) from customers c where c.branch_id = b.id),
-                      (select count(*) from dossiers d where d.branch_id = b.id),
+                      (select count(*) from dossiers d where d.branch_id = b.id and d.kind = 'BUSINESS'),
                       (select count(*) from documents doc join dossiers d on d.id = doc.dossier_id
                          where d.branch_id = b.id and doc.deleted_at is null)
                     from branches b order by b.code""")

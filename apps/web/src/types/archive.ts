@@ -90,6 +90,9 @@ export interface Dossier {
   typeName: string | null;
   requiredTotal: number;
   requiredMet: number;
+  /** LEGAL: the customer's shared legal papers; BUSINESS: an ordinary dossier. */
+  kind: 'BUSINESS' | 'LEGAL';
+  linkedCount: number;
 }
 
 export interface DossierTypeRequirement {
@@ -322,3 +325,24 @@ export interface ConsistencyReport {
   facts: { legalRepresentative: string | null; representativeSource: string | null; charterCapital: number | null; headOffice: string | null; grantees: string[] };
   findings: { severity: FindingSeverity; code: string; title: string; message: string; documentIds: string[] }[];
 }
+
+/** A shared legal paper linked into a business dossier. */
+export interface LinkedDocument {
+  documentId: string;
+  typeCode: string;
+  typeName: string;
+  title: string;
+  documentNumber: string | null;
+  issuedOn: string | null;
+  expiresOn: string | null;
+  currentVersion: number;
+  linkedVersion: number;
+  newerVersion: boolean;
+  expired: boolean;
+  reviewStatus: ReviewStatus;
+  scanStatus: ScanStatus;
+  linkedByName: string | null;
+  linkedAt: string;
+}
+
+export interface DocumentUsage { dossierId: string; dossierCode: string; dossierTitle: string; dossierStatus: DossierStatus; linkedVersion: number }

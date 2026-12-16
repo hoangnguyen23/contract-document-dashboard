@@ -33,7 +33,7 @@ public class CustomerController {
     private static final String SELECT = """
             select c.id, c.branch_id, b.code, b.name, c.name, c.tax_code, c.address, c.contact_name, c.contact_phone,
               c.contact_email, c.note,
-              (select count(*) from dossiers d where d.customer_id = c.id),
+              (select count(*) from dossiers d where d.customer_id = c.id and d.kind = 'BUSINESS'),
               (select count(*) from documents doc join dossiers d on d.id = doc.dossier_id
                  where d.customer_id = c.id and doc.deleted_at is null),
               c.created_at, c.updated_at

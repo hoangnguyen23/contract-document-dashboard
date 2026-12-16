@@ -34,7 +34,7 @@ public class DossierController {
                           UUID branchId, String branchCode, String branchName, String title, Status status, String note,
                           long documentCount, String createdByName, Instant createdAt, Instant updatedAt,
                           String completedByName, Instant completedAt, String archivedByName, Instant archivedAt,
-                          String typeCode, String typeName, int requiredTotal, int requiredMet) {}
+                          String typeCode, String typeName, int requiredTotal, int requiredMet, String kind, long linkedCount) {}
     record DossierRequest(UUID customerId, String title, String note, String typeCode) {}
     record StatusRequest(Status status) {}
 
@@ -42,7 +42,9 @@ public class DossierController {
             select d.id, d.code, d.customer_id, c.name, c.tax_code, d.branch_id, b.code, b.name, d.title, d.status, d.note,
               (select count(*) from documents doc where doc.dossier_id = d.id and doc.deleted_at is null),
               cu.display_name, d.created_at, d.updated_at, co.display_name, d.completed_at, ar.display_name, d.archived_at,
-              d.type_code, dt.name, cl.total, cl.met
+              d.type_code, dt.name, cl.total, cl.met, d.kind,
+              (select count(*) from dossier_document_links l join documents ld on ld.id = l.document_id
+                 where l.dossier_id = d.id and ld.deleted_at is null)
             from dossiers d
               left join dossier_types dt on dt.code = d.type_code
               left join lateral dossier_checklist_counts(d.id) cl on true
@@ -70,7 +72,8 @@ public class DossierController {
                              @RequestParam(required = false) UUID branchId,
                              @RequestParam(required = false) String typeCode,
                              @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
-        List<String> where = new ArrayList<>();
+        // Customers' shared legal dossiers are reached from the customer page, not listed with business dossiers.
+        List<String> where = new ArrayList<>(List.of("d.kind = 'BUSINESS'"));
         List<Object> params = new ArrayList<>();
         UUID branch = actor.scopeBranch(branchId);
         if (branch != null) { where.add("d.branch_id = ?"); params.add(branch); }
@@ -153,22 +156,26 @@ public class DossierController {
         Status from = current.status();
         boolean allowed = (from == Status.IN_PROGRESS && target == Status.COMPLETE)
                 || (from == Status.COMPLETE && (target == Status.IN_PROGRESS || target == Status.ARCHIVED));
+        if (current.kind().equals("LEGAL"))
+            throw ApiException.conflict("LEGAL_DOSSIER", "Hồ sơ pháp lý của khách hàng luôn mở để cập nhật, không xác nhận hay lưu trữ.");
         if (!allowed) throw ApiException.conflict("INVALID_TRANSITION", "Không thể chuyển hồ sơ từ " + label(from) + " sang " + label(target) + ".");
         if (target == Status.COMPLETE) {
-            if (current.documentCount() == 0) throw ApiException.conflict("DOSSIER_EMPTY", "Hồ sơ chưa có tài liệu nào.");
-            long infected = jdbc.sql("""
-                    select count(*) from documents doc join document_versions v
-                      on v.document_id = doc.id and v.version_no = doc.current_version
-                    where doc.dossier_id = ? and doc.deleted_at is null and v.scan_status in ('INFECTED', 'PENDING')""")
+            if (current.documentCount() + current.linkedCount() == 0) throw ApiException.conflict("DOSSIER_EMPTY", "Hồ sơ chưa có tài liệu nào.");
+            long infected = jdbc.sql("select count(*) from" + Checklist.source() + " doc join document_versions v"
+                    + " on v.document_id = doc.id and v.version_no = doc.current_version where v.scan_status in ('INFECTED', 'PENDING')")
                     .param(id).query(Long.class).single();
             if (infected > 0) throw ApiException.conflict("DOSSIER_NOT_CLEAN", "Còn tài liệu đang quét virus hoặc bị nhiễm mã độc.");
-            long rejected = jdbc.sql("select count(*) from documents where dossier_id = ? and deleted_at is null and review_status = 'REJECTED'")
+            long rejected = jdbc.sql("select count(*) from" + Checklist.source() + " doc where doc.review_status = 'REJECTED'")
                     .param(id).query(Long.class).single();
             if (rejected > 0) throw ApiException.conflict("DOSSIER_HAS_REJECTED",
                     "Còn " + rejected + " tài liệu bị trả lại chưa được sửa. Nhân viên cần bổ sung, rồi rà soát lại.");
             checklist.requireComplete(id);
             jdbc.sql("update dossiers set status = 'COMPLETE', completed_by = ?, completed_at = now(), updated_at = now() where id = ?")
                     .params(actor.id(), id).update();
+            // The supervisor checked the shared papers as they are now; a later version shows up as "newer than checked".
+            jdbc.sql("""
+                    update dossier_document_links l set linked_version = doc.current_version
+                    from documents doc where doc.id = l.document_id and l.dossier_id = ?""").param(id).update();
         } else if (target == Status.ARCHIVED) {
             jdbc.sql("update dossiers set status = 'ARCHIVED', archived_by = ?, archived_at = now(), updated_at = now() where id = ?")
                     .params(actor.id(), id).update();
@@ -218,7 +225,7 @@ public class DossierController {
         jdbc.sql("select id from dossiers where id = ? for update").param(id).query(UUID.class).optional();
     }
 
-    private Dossier find(UUID id) {
+    Dossier find(UUID id) {
         return jdbc.sql(SELECT + " where d.id = ?").param(id).query(this::map).optional()
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ."));
     }
@@ -228,7 +235,8 @@ public class DossierController {
                 rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getString(8), rs.getString(9),
                 Status.valueOf(rs.getString(10)), rs.getString(11), rs.getLong(12), rs.getString(13),
                 rs.getTimestamp(14).toInstant(), rs.getTimestamp(15).toInstant(), rs.getString(16), instant(rs, 17),
-                rs.getString(18), instant(rs, 19), rs.getString(20), rs.getString(21), rs.getInt(22), rs.getInt(23));
+                rs.getString(18), instant(rs, 19), rs.getString(20), rs.getString(21), rs.getInt(22), rs.getInt(23),
+                rs.getString(24), rs.getLong(25));
     }
 
     private static Instant instant(java.sql.ResultSet rs, int column) throws java.sql.SQLException {

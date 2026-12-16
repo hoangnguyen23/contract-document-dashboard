@@ -19,6 +19,7 @@ import { UploadDialog } from '@/features/documents/UploadDialog';
 import { DossierForm } from './DossierForm';
 import { ChecklistCard } from './ChecklistCard';
 import { ConsistencyCard, useConsistency } from './ConsistencyCard';
+import { LinkedDocumentsCard } from './LinkedDocumentsCard';
 
 const steps: DossierStatus[] = ['IN_PROGRESS', 'COMPLETE', 'ARCHIVED'];
 
@@ -63,15 +64,22 @@ export default function DossierDetailPage() {
   if (!dossier.data) return <EmptyState title="Không tìm thấy hồ sơ" hint="Hồ sơ không tồn tại hoặc thuộc chi nhánh khác." />;
   const d = dossier.data;
   const editable = d.status === 'IN_PROGRESS';
+  const legal = d.kind === 'LEGAL';
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <Link to="/dossiers" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600"><ArrowLeft className="w-4 h-4" /> Danh sách hồ sơ</Link>
+      {legal && (
+        <div className="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 px-4 py-3 text-sm text-indigo-800 dark:text-indigo-200">
+          Đây là hồ sơ pháp lý dùng chung của {d.customerName}: ĐKKD, điều lệ, giấy tờ người đại diện… lưu một lần ở đây và được liên kết vào các hồ sơ nghiệp vụ.
+          Hồ sơ này luôn mở để cập nhật; khi thêm phiên bản mới, các hồ sơ đang dùng sẽ thấy nhắc “có bản mới”.
+        </div>
+      )}
       <PageHeader title={d.title} description={`${d.code} · ${d.branchName}`} actions={
         <>
           {d.status !== 'ARCHIVED' && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> Sửa</Button>}
           <Link to={`/dossiers/${d.id}/cover`} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"><QrCode className="w-4 h-4" /> In bìa có mã QR</Link>
-          {d.documentCount > 0 && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
+          {d.documentCount + d.linkedCount > 0 && <DownloadLink href={`/api/v1/dossiers/${d.id}/export.zip`}>Tải cả hồ sơ (ZIP)</DownloadLink>}
           {editable && <Button onClick={() => setUploading(true)}><Upload className="w-4 h-4" /> Tải lên tài liệu</Button>}
         </>
       } />
@@ -89,12 +97,13 @@ export default function DossierDetailPage() {
                 : <DocumentTable items={documents.data.items} onOpen={setOpen} showContext={false} />
               : <EmptyState title="Hồ sơ chưa có tài liệu" hint={editable ? 'Bấm "Tải lên tài liệu" để thêm.' : undefined} />}
           </Card>
-          {d.documentCount > 0 && <ConsistencyCard dossierId={d.id} version={version} documents={documents.data?.items ?? []} onOpen={setOpen} />}
+          {!legal && <LinkedDocumentsCard dossier={d} onOpen={setOpen} />}
+          {d.documentCount + d.linkedCount > 0 && <ConsistencyCard dossierId={d.id} version={version} documents={documents.data?.items ?? []} onOpen={setOpen} />}
         </div>
 
         <div className="space-y-6">
           <ChecklistCard dossierId={d.id} version={version} />
-          <Card>
+          {!legal && <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Trạng thái</span>
@@ -129,7 +138,7 @@ export default function DossierDetailPage() {
                 </p>
               )}
             </CardContent>
-          </Card>
+          </Card>}
 
           <Card>
             <CardContent>

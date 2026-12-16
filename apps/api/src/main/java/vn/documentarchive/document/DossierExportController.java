@@ -56,10 +56,10 @@ public class DossierExportController {
         var rows = jdbc.sql("""
                 select doc.id, v.id, t.name, doc.title, doc.document_number, doc.issued_on, doc.expires_on, doc.tags,
                   doc.current_version, v.original_name, v.content_type, v.size_bytes, v.sha256, v.scan_status, v.uploaded_at
-                from documents doc
+                from""" + vn.documentarchive.dossier.Checklist.source() + """
+                 doc
                   join document_types t on t.code = doc.type_code
                   join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
-                where doc.dossier_id = ? and doc.deleted_at is null
                 order by t.sort_order, t.name, doc.title""").param(id)
                 .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                         rs.getString(5), rs.getObject(6, LocalDate.class), rs.getObject(7, LocalDate.class),
