@@ -100,6 +100,23 @@ class LiveTest extends ApiTest {
     }
 
     @Test
+    void anAdminChangingACustomerOfOneBranchIsNotAnnouncedToTheOthers() throws Exception {
+        var admin = as("t.admin");
+        try (var hearA = new Events(as("t.staff").stream("/api/v1/live"));
+             var hearB = new Events(as("t.staff.b").stream("/api/v1/live"))) {
+            assertThat(hearA.next(e -> e.name().equals("hello"), 5)).isNotNull();
+            assertThat(hearB.next(e -> e.name().equals("hello"), 5)).isNotNull();
+            String customer = admin.post("/api/v1/customers", Map.of("name", "Công ty Riêng Chi Nhánh B", "taxCode", randomTaxCode(),
+                    "branchId", branchB.toString())).expect(200).text("id");
+            var own = hearB.next(e -> e.name().equals("change") && e.data().path("targetId").asString().equals(customer), 5);
+            assertThat(own).as("branch B hears about its customer").isNotNull();
+            assertThat(own.data().path("branchId").asString()).isEqualTo(branchB.toString());
+            assertThat(hearA.next(e -> e.name().equals("change") && e.data().path("targetId").asString().equals(customer), 2))
+                    .as("branch A does not").isNull();
+        }
+    }
+
+    @Test
     void notesOnAPageAreSharedResolvedAndRemovedByTheRightPeople() throws Exception {
         var staff = as("t.staff");
         var colleague = as("t.supervisor");

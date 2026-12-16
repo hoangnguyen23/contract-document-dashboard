@@ -39,6 +39,14 @@ public class LiveEvents {
             "AUDIT_VERIFIED", "AUDIT_EXPORTED", "DOCUMENTS_EXPORTED", "DOSSIER_EXPORTED", "SEAL_VERIFIED", "PASSWORD_CHANGED",
             "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED", "TWO_FACTOR_RESET", "PASSWORD_RESET", "DOSSIER_SEAL_VERIFIED",
             "AI_EVALUATION_STARTED");
+    /** Targets that belong to no branch: their changes are seen by everyone. */
+    private static final Set<String> SHARED = Set.of("BRANCH", "DOCUMENT_TYPE", "DOSSIER_TYPE", "ABBREVIATION");
+    /** Other targets that are not documents or dossiers, with the query that finds their branch. */
+    private static final Map<String, String> BRANCH_OF = Map.of(
+            "CUSTOMER", "select branch_id from customers where id = ?::uuid",
+            "USER", "select branch_id from users where id = ?::uuid",
+            "ACCESS_ALERT", "select branch_id from access_alerts where id = ?::uuid",
+            "STORAGE_LOCATION", "select branch_id from storage_locations where id = ?::uuid");
 
     public record Change(String action, String targetType, String targetId, UUID dossierId, UUID documentId, UUID branchId,
                          String username, String displayName, String detail, Instant at) {}
@@ -71,6 +79,12 @@ public class LiveEvents {
 
         boolean sees(UUID branch) {
             return role == Role.ADMIN || branch == null || branch.equals(branchId);
+        }
+
+        /** A change with no branch reaches everyone only when it is about a shared catalog; anything else only admins. */
+        boolean sees(UUID branch, String targetType) {
+            if (branch == null && !SHARED.contains(targetType)) return role == Role.ADMIN;
+            return sees(branch);
         }
     }
 
@@ -132,12 +146,15 @@ public class LiveEvents {
             } else if ("DOSSIER".equals(targetType) && targetId != null) {
                 dossier = UUID.fromString(targetId);
                 branch = jdbc.sql("select branch_id from dossiers where id = ?").param(dossier).query(UUID.class).optional().orElse(actorBranch);
+            } else if (targetType != null && BRANCH_OF.containsKey(targetType) && targetId != null) {
+                // An admin (no branch) changing a customer or user of a branch must not tell the other branches about it.
+                branch = jdbc.sql(BRANCH_OF.get(targetType)).param(targetId).query(UUID.class).optional().orElse(null);
             }
         } catch (RuntimeException ex) {
             LOG.debug("Live event target not found: {}", ex.toString());
         }
         var change = new Change(action, targetType, targetId, dossier, document, branch, username, displayName, detail, Instant.now());
-        for (Client client : clients.values()) if (client.sees(branch)) send(client, "change", change);
+        for (Client client : clients.values()) if (client.sees(branch, targetType)) send(client, "change", change);
     }
 
     /** What a tab is showing now: a dossier (and a document in it), or nothing. Returns who else is on that dossier. */
