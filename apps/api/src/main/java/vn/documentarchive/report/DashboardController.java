@@ -48,6 +48,8 @@ public class DashboardController {
         // Work waiting for someone, shown as links at the top of the home page; every count is scoped like the rest.
         Map<String, Long> todo = new LinkedHashMap<>();
         todo.put("rejectedDocuments", count("select count(*)" + docs + " and doc.review_status = 'REJECTED' and d.status = 'IN_PROGRESS'"));
+        todo.put("overdueLoans", count("select count(*) from dossier_loans o join dossiers d on d.id = o.dossier_id"
+                + " where o.returned_at is null and o.due_on < (now() at time zone 'Asia/Ho_Chi_Minh')::date" + dossierScope));
         if (actor.isSupervisorOrAdmin()) {
             todo.put("pendingAccessRequests", count("select count(*) from access_grants g join dossiers d on d.id = g.dossier_id"
                     + " where g.status = 'PENDING'" + dossierScope));

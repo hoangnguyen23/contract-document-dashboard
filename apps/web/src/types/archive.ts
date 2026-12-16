@@ -435,3 +435,40 @@ export interface SealVerification {
   checkedAt: string;
   problems: string[];
 }
+
+export interface StorageLocation {
+  id: string;
+  branchId: string;
+  branchCode: string;
+  code: string;
+  name: string;
+  capacity: number | null;
+  active: boolean;
+  dossierCount: number;
+  lentCount: number;
+}
+
+export interface DossierLoan {
+  id: string;
+  dossierId: string;
+  dossierCode: string;
+  dossierTitle: string;
+  customerName: string;
+  locationName: string | null;
+  borrowerName: string;
+  borrowerUnit: string | null;
+  purpose: string;
+  dueOn: string;
+  lentByName: string | null;
+  lentAt: string;
+  returnedAt: string | null;
+  returnedByName: string | null;
+  returnNote: string | null;
+  overdue: boolean;
+}
+
+export interface DossierPaper {
+  location: StorageLocation | null;
+  currentLoan: DossierLoan | null;
+  history: DossierLoan[];
+}

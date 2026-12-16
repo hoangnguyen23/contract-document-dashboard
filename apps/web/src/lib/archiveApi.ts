@@ -2,7 +2,7 @@ import { apiClient } from './api';
 import type {
   AccessAlert, AccessAlertRule, AccessRequest, AppUser, AuditEntry, ConsistencyReport, DocumentUsage, LinkedDocument, AuditVerification, HistoryEvent, PdfSignature, Branch, Customer, CustomerInput, Dashboard, DocumentDetail, DocumentMetadata, DocumentQuery,
   DocumentSummary, DocumentType, Dossier, DossierChecklist, DossierStatus, DossierType, Page, SavedSearch, UploadCheck, VersionText,
-  SealInfo, SealVerification,
+  SealInfo, SealVerification, StorageLocation, DossierLoan, DossierPaper,
 } from '@/types/archive';
 import type { Role } from '@/types/auth';
 
@@ -67,6 +67,14 @@ export const archiveApi = {
   linkDocument: (id: string, documentId: string) => post<LinkedDocument[]>(`/api/v1/dossiers/${id}/links`, { documentId }),
   unlinkDocument: async (id: string, documentId: string) => { await apiClient.delete(`/api/v1/dossiers/${id}/links/${documentId}`); },
   documentUsages: (id: string) => get<DocumentUsage[]>(`/api/v1/documents/${id}/usages`),
+  storageLocations: () => get<StorageLocation[]>('/api/v1/storage-locations'),
+  createStorageLocation: (body: { code: string; name: string; capacity: number | null }) => post<StorageLocation>('/api/v1/storage-locations', body),
+  updateStorageLocation: (id: string, body: { name: string; capacity: number | null; active: boolean }) => put<StorageLocation>(`/api/v1/storage-locations/${id}`, body),
+  dossierPaper: (id: string) => get<DossierPaper>(`/api/v1/dossiers/${id}/paper`),
+  setDossierLocation: (id: string, locationId: string | null) => put<DossierPaper>(`/api/v1/dossiers/${id}/location`, { locationId }),
+  lendDossier: (id: string, body: { borrowerName: string; borrowerUnit: string; purpose: string; dueOn: string }) => post<DossierPaper>(`/api/v1/dossiers/${id}/loans`, body),
+  returnDossier: (loanId: string, note: string) => post<DossierPaper>(`/api/v1/loans/${loanId}/return`, { note }),
+  loans: (status: 'open' | 'overdue') => get<DossierLoan[]>('/api/v1/loans', { status }),
   dossierSeal: (id: string) => get<SealInfo>(`/api/v1/dossiers/${id}/seal`),
   verifySeal: (id: string) => post<SealVerification>(`/api/v1/dossiers/${id}/seal/verify`, {}),
   sealDossier: (id: string) => post<SealInfo>(`/api/v1/dossiers/${id}/seal`, {}),

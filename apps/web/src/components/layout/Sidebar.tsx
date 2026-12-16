@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Archive, Building, Building2, ClipboardList, KeyRound, ShieldAlert, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
+import { Archive, Boxes, Building, Building2, ClipboardList, KeyRound, ShieldAlert, FolderOpen, History, LayoutDashboard, Search, Settings, Tags, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePermission } from '@/hooks/usePermission';
 import { cn } from '@/components/ui/Button';
@@ -20,6 +20,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         { path: '/search', icon: <Search className="w-5 h-5" />, show: true },
         { path: '/customers', icon: <Building2 className="w-5 h-5" />, show: true },
         { path: '/dossiers', icon: <FolderOpen className="w-5 h-5" />, show: true },
+        { path: '/paper-storage', icon: <Boxes className="w-5 h-5" />, show: true },
         { path: '/access-requests', icon: <KeyRound className="w-5 h-5" />, show: true },
       ],
     },

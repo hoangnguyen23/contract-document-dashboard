@@ -3,6 +3,7 @@ export const pageTitles: Record<string, string> = {
   '/search': 'Tra cứu tài liệu',
   '/customers': 'Khách hàng',
   '/dossiers': 'Hồ sơ',
+  '/paper-storage': 'Kho hồ sơ giấy',
   '/access-requests': 'Quyền xem liên chi nhánh',
   '/audit-logs': 'Nhật ký thao tác',
   '/access-alerts': 'Cảnh báo truy cập',
