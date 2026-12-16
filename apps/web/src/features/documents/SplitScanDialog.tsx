@@ -148,7 +148,7 @@ export default function SplitScanDialog({ dossierId, open, file: initial, onClos
               {turned > 0 && <span className="rounded-full bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-200 px-2.5 py-1"><RotateCw className="inline w-3.5 h-3.5 mr-1" />Xoay lại {turned} trang</span>}
               {cropped > 0 && <span className="rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200 px-2.5 py-1"><Crop className="inline w-3.5 h-3.5 mr-1" />Cắt mép bàn {cropped} trang</span>}
               <span className="rounded-full bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200 px-2.5 py-1"><Scissors className="inline w-3.5 h-3.5 mr-1" />{parts.length} giấy tờ</span>
-              <span className="text-slate-500 self-center">{(analysis.millis / 1000).toFixed(1)} giây</span>
+              <span className="text-slate-500 self-center">{(analysis.millis / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} giây</span>
             </div>
             <p className="text-xs text-slate-500">Bấm vào khe giữa hai trang để thêm hoặc bỏ một đường cắt.</p>
             <div className="flex items-end gap-0 overflow-x-auto pb-2" data-testid="page-strip">

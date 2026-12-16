@@ -94,7 +94,7 @@ export default function BoardPage() {
               onDragOver={(e) => { if (held.current && held.current.status !== col.status) { e.preventDefault(); setOver(col.status); } }}
               onDragLeave={() => setOver((o) => (o === col.status ? null : o))}
               onDrop={(e) => { e.preventDefault(); void drop(col.status); }}
-              className={`rounded-xl border-2 p-2.5 min-h-[24rem] transition-colors ${dragging && !same
+              className={`min-w-0 rounded-xl border-2 p-2.5 min-h-[24rem] transition-colors ${dragging && !same
                 ? ok ? `border-dashed border-emerald-400 ${over === col.status ? 'bg-emerald-50 dark:bg-emerald-950/30' : 'bg-emerald-50/40 dark:bg-emerald-950/10'}`
                   : `border-dashed border-rose-300 dark:border-rose-900 ${over === col.status ? 'bg-rose-50 dark:bg-rose-950/30' : 'opacity-70'}`
                 : 'border-transparent bg-slate-100/70 dark:bg-slate-900/50'}`}>
@@ -102,7 +102,7 @@ export default function BoardPage() {
                 <span className={`w-2 h-2 rounded-full ${col.accent}`} />
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{col.title}</h2>
                 <span className="text-xs tabular-nums text-slate-500 rounded-full bg-white dark:bg-slate-800 px-2 py-0.5">{items.length}</span>
-                <span className="ml-auto text-[11px] text-slate-500">{dragging && !same ? (ok ? 'Thả vào đây' : <span className="inline-flex items-center gap-1 text-rose-600"><Lock className="w-3 h-3" />Không được phép</span>) : col.hint}</span>
+                <span className="ml-auto min-w-0 truncate text-[11px] text-slate-500">{dragging && !same ? (ok ? 'Thả vào đây' : <span className="inline-flex items-center gap-1 text-rose-600"><Lock className="w-3 h-3" />Không được phép</span>) : col.hint}</span>
               </header>
               <ul className="space-y-2">
                 {items.map((d) => {

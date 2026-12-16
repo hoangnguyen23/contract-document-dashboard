@@ -23,14 +23,17 @@ function FlowChart({ flow }: { flow: Flow }) {
     o.observe(el);
     return () => o.disconnect();
   }, []);
-  const H = 360, LABEL = 150;
-  const { nodes, links } = useMemo(() => layoutSankey(flow, Math.max(300, width - LABEL * 2), H), [flow, width]);
+  // Room for the labels on each side; on a narrow screen the chart keeps its size and scrolls sideways.
+  const H = 360, LEFT = 230, RIGHT = 210;
+  const full = Math.max(width, LEFT + RIGHT + 300);
+  const { nodes, links } = useMemo(() => layoutSankey(flow, full - LEFT - RIGHT, H), [flow, full]);
   if (flow.dossiers === 0) return <EmptyState title="Chưa có hồ sơ nghiệp vụ" />;
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
     <div ref={box} data-testid="sankey">
-      <svg width={width} height={H + 10} className="block overflow-visible">
-        <g transform={`translate(${LABEL} 5)`}>
+      <div className="overflow-x-auto">
+      <svg width={full} height={H + 10} className="block">
+        <g transform={`translate(${LEFT} 5)`}>
           {links.map((l, i) => {
             const s = byId.get(l.source)!, t = byId.get(l.target)!;
             const x0 = s.x + 14, x1 = t.x, mx = (x0 + x1) / 2;
@@ -49,13 +52,14 @@ function FlowChart({ flow }: { flow: Flow }) {
                 <rect x={n.x} y={n.y} width={14} height={n.h} rx={3} fill={nodeColor(n.id)} />
                 <text x={right ? n.x - 8 : n.x + 22} y={n.y + n.h / 2} dy="0.35em" textAnchor={right ? 'end' : 'start'} className="fill-slate-700 dark:fill-slate-200" style={{ fontSize: 12 }}>
                   <tspan fontWeight={600}>{n.label}</tspan>
-                  <tspan className="fill-slate-500"> {n.value}{n.avgDays != null ? ` · TB ${n.avgDays.toFixed(1)} ngày` : ''}</tspan>
+                  <tspan className="fill-slate-500"> {n.value}{n.avgDays != null ? ` · TB ${n.avgDays.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ngày` : ''}</tspan>
                 </text>
               </g>
             );
           })}
         </g>
       </svg>
+      </div>
       <p className="mt-2 text-xs text-slate-500">
         Mỗi dải là một nhóm hồ sơ: từ loại hồ sơ, qua kết quả rà soát (có tài liệu từng bị trả lại hay không), tới trạng thái hiện nay.
         {flow.reopened > 0 && ` ${flow.reopened} hồ sơ từng bị mở lại sau khi xác nhận đủ.`}
