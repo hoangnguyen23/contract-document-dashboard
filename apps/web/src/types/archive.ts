@@ -40,6 +40,8 @@ export interface DocumentType {
   active: boolean;
   sortOrder: number;
   documentCount: number;
+  /** Viewed and downloaded files of this type carry the viewer's name. */
+  watermark: boolean;
 }
 
 export interface Customer {

@@ -65,7 +65,7 @@ class SignatureTest extends ApiTest {
     }
 
     /** A PDF signed the way signing tools do: detached CMS over the byte ranges around the signature value. */
-    private static byte[] signedPdf() throws Exception {
+    static byte[] signedPdf() throws Exception {
         var keys = KeyPairGenerator.getInstance("RSA");
         keys.initialize(2048);
         var pair = keys.generateKeyPair();

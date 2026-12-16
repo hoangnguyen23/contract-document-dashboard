@@ -128,9 +128,16 @@ export function DocumentViewer({ documentId, onClose, highlight = '' }: { docume
               {ocrLabels[version.ocrStatus] && <Badge variant={version.ocrStatus === 'FAILED' ? 'slate' : 'amber'}>{ocrLabels[version.ocrStatus]}</Badge>}
               {version.hasText && <Badge variant="sky">Có nội dung để tìm kiếm</Badge>}
               {(version.scanStatus === 'CLEAN' || version.scanStatus === 'SKIPPED') && (
-                <a href={archiveApi.contentUrl(doc.id, version.versionNo, true)} className="ml-auto inline-flex items-center gap-1.5 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                  <Download className="w-4 h-4" /> Tải xuống
-                </a>
+                <span className="ml-auto inline-flex flex-wrap items-center gap-3">
+                  {canViewAudit && (
+                    <a href={archiveApi.contentUrl(doc.id, version.versionNo, true, true)} title="Tệp đúng như lưu trữ, không đóng dấu tên người xem. Lượt tải được ghi nhật ký."
+                      className="inline-flex items-center gap-1.5 text-slate-500 hover:text-indigo-600 hover:underline">Bản gốc</a>
+                  )}
+                  <a href={archiveApi.contentUrl(doc.id, version.versionNo, true)} title="Tệp tải về được in mờ tên bạn, chi nhánh, thời điểm và địa chỉ IP."
+                    className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    <Download className="w-4 h-4" /> Tải xuống
+                  </a>
+                </span>
               )}
             </div>
           </div>

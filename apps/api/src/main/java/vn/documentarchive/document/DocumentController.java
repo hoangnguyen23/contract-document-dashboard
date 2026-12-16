@@ -78,9 +78,11 @@ public class DocumentController {
     private final FileInspector inspector;
     private final OcrEngine ocr;
     private final boolean scannerEnabled;
+    private final Watermarks watermarks;
 
     public DocumentController(JdbcClient jdbc, AuditService audit, BlobStore blobs, FileInspector inspector, OcrEngine ocr,
-                              @Value("${archive.scanner.enabled}") boolean scannerEnabled) {
+                              @Value("${archive.scanner.enabled}") boolean scannerEnabled, Watermarks watermarks) {
+        this.watermarks = watermarks;
         this.jdbc = jdbc;
         this.audit = audit;
         this.blobs = blobs;
@@ -379,7 +381,8 @@ public class DocumentController {
 
     @GetMapping("/documents/{id}/versions/{versionNo}/content")
     ResponseEntity<byte[]> content(Actor actor, @PathVariable UUID id, @PathVariable int versionNo,
-                                   @RequestParam(defaultValue = "false") boolean download) {
+                                   @RequestParam(defaultValue = "false") boolean download,
+                                   @RequestParam(defaultValue = "false") boolean original) {
         DocumentSummary document = find(actor, id);
         var version = jdbc.sql("select id, original_name, content_type, scan_status from document_versions where document_id = ? and version_no = ?")
                 .params(id, versionNo)
@@ -387,9 +390,17 @@ public class DocumentController {
                 .optional().orElseThrow(() -> ApiException.notFound("Không tìm thấy phiên bản tài liệu."));
         if (version[3].equals("INFECTED")) throw ApiException.conflict("FILE_INFECTED", "Tệp bị phát hiện mã độc nên không thể mở.");
         if (version[3].equals("PENDING")) throw ApiException.conflict("FILE_SCANNING", "Tệp đang được quét virus. Hãy thử lại sau ít giây.");
+        // The unstamped file is for supervisors who need the exact signed bytes (for example to hand to an auditor).
+        if (original) actor.requireSupervisor();
         byte[] bytes = blobs.read(UUID.fromString(version[0]));
+        boolean stamped = false;
+        if (!original && watermarks.applies(document.typeCode())) {
+            byte[] marked = Watermarker.stamp(bytes, version[2], watermarks.line(actor));
+            stamped = marked != bytes;
+            bytes = marked;
+        }
         audit.record(actor, download ? "DOCUMENT_DOWNLOADED" : "DOCUMENT_VIEWED", "DOCUMENT", id,
-                document.title() + " – phiên bản " + versionNo);
+                document.title() + " – phiên bản " + versionNo + (original ? " (bản gốc, không đóng dấu)" : stamped ? " (có đóng dấu người xem)" : ""));
         var disposition = (download ? ContentDisposition.attachment() : ContentDisposition.inline())
                 .filename(version[1], StandardCharsets.UTF_8).build();
         return ResponseEntity.ok()

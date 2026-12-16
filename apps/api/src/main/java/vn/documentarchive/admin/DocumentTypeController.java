@@ -19,8 +19,9 @@ import vn.documentarchive.common.Text;
 @RequestMapping("/api/v1/document-types")
 public class DocumentTypeController {
     public record DocumentType(String code, String name, String description, boolean hasExpiry, boolean active,
-                               int sortOrder, long documentCount) {}
-    record TypeRequest(String code, String name, String description, Boolean hasExpiry, Boolean active, Integer sortOrder) {}
+                               int sortOrder, long documentCount, boolean watermark) {}
+    record TypeRequest(String code, String name, String description, Boolean hasExpiry, Boolean active, Integer sortOrder,
+                       Boolean watermark) {}
 
     private final JdbcClient jdbc;
     private final AuditService audit;
@@ -34,10 +35,10 @@ public class DocumentTypeController {
     List<DocumentType> list(Actor actor) {
         return jdbc.sql("""
                 select t.code, t.name, t.description, t.has_expiry, t.active, t.sort_order,
-                  (select count(*) from documents d where d.type_code = t.code and d.deleted_at is null)
+                  (select count(*) from documents d where d.type_code = t.code and d.deleted_at is null), t.watermark
                 from document_types t order by t.sort_order, t.name""")
                 .query((rs, n) -> new DocumentType(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4),
-                        rs.getBoolean(5), rs.getInt(6), rs.getLong(7)))
+                        rs.getBoolean(5), rs.getInt(6), rs.getLong(7), rs.getBoolean(8)))
                 .list();
     }
 
@@ -46,10 +47,11 @@ public class DocumentTypeController {
         actor.requireAdmin();
         String code = Text.required(body.code(), "code", 40, "Mã loại").toUpperCase();
         if (!code.matches("[A-Z0-9_]+")) throw ApiException.badRequest("code", "Mã loại chỉ gồm chữ in hoa, số và dấu gạch dưới.");
-        jdbc.sql("insert into document_types (code, name, description, has_expiry, sort_order) values (?, ?, ?, ?, ?)")
+        jdbc.sql("insert into document_types (code, name, description, has_expiry, sort_order, watermark) values (?, ?, ?, ?, ?, ?)")
                 .params(code, Text.required(body.name(), "name", 200, "Tên loại"),
                         Text.optional(body.description(), "description", 500, "Mô tả"),
-                        Boolean.TRUE.equals(body.hasExpiry()), body.sortOrder() == null ? 100 : body.sortOrder())
+                        Boolean.TRUE.equals(body.hasExpiry()), body.sortOrder() == null ? 100 : body.sortOrder(),
+                        body.watermark() == null || body.watermark())
                 .update();
         audit.record(actor, "DOCUMENT_TYPE_CREATED", "DOCUMENT_TYPE", code, body.name());
         return find(code);
@@ -59,11 +61,11 @@ public class DocumentTypeController {
     DocumentType update(Actor actor, @PathVariable String code, @RequestBody TypeRequest body) {
         actor.requireAdmin();
         find(code);
-        jdbc.sql("update document_types set name = ?, description = ?, has_expiry = ?, active = ?, sort_order = ? where code = ?")
+        jdbc.sql("update document_types set name = ?, description = ?, has_expiry = ?, active = ?, sort_order = ?, watermark = ? where code = ?")
                 .params(Text.required(body.name(), "name", 200, "Tên loại"),
                         Text.optional(body.description(), "description", 500, "Mô tả"),
                         Boolean.TRUE.equals(body.hasExpiry()), body.active() == null || body.active(),
-                        body.sortOrder() == null ? 100 : body.sortOrder(), code)
+                        body.sortOrder() == null ? 100 : body.sortOrder(), body.watermark() == null || body.watermark(), code)
                 .update();
         audit.record(actor, "DOCUMENT_TYPE_UPDATED", "DOCUMENT_TYPE", code, body.name());
         return find(code);

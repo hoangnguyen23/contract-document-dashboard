@@ -103,8 +103,8 @@ export const archiveApi = {
   documentHistory: (id: string) => get<HistoryEvent[]>(`/api/v1/documents/${id}/history`),
   signatures: (id: string, versionNo: number) => get<PdfSignature[]>(`/api/v1/documents/${id}/versions/${versionNo}/signatures`),
   versionText: (id: string, versionNo: number) => get<VersionText>(`/api/v1/documents/${id}/versions/${versionNo}/text`),
-  contentUrl: (id: string, versionNo: number, download = false) =>
-    `/api/v1/documents/${id}/versions/${versionNo}/content${download ? '?download=true' : ''}`,
+  contentUrl: (id: string, versionNo: number, download = false, original = false) =>
+    `/api/v1/documents/${id}/versions/${versionNo}/content${download ? '?download=true' : ''}${original ? `${download ? '&' : '?'}original=true` : ''}`,
 
   auditLogs: (params: { action?: string; username?: string; targetType?: string; targetId?: string; from?: string; to?: string; branchId?: string; page?: number; size?: number }) =>
     get<Page<AuditEntry>>('/api/v1/audit-logs', params),

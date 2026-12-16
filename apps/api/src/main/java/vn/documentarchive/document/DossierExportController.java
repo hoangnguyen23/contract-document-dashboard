@@ -29,18 +29,20 @@ import vn.documentarchive.common.Spreadsheet;
 @RestController
 @RequestMapping("/api/v1/dossiers")
 public class DossierExportController {
-    private record Row(UUID documentId, UUID versionId, String typeName, String title, String documentNumber,
+    private record Row(UUID documentId, UUID versionId, String typeName, String title, String typeCode, String documentNumber,
                        LocalDate issuedOn, LocalDate expiresOn, String[] tags, int version, String originalName, String contentType,
                        long sizeBytes, String sha256, String scanStatus, Instant uploadedAt) {}
 
     private final JdbcClient jdbc;
     private final BlobStore blobs;
     private final AuditService audit;
+    private final Watermarks watermarks;
 
-    DossierExportController(JdbcClient jdbc, BlobStore blobs, AuditService audit) {
+    DossierExportController(JdbcClient jdbc, BlobStore blobs, AuditService audit, Watermarks watermarks) {
         this.jdbc = jdbc;
         this.blobs = blobs;
         this.audit = audit;
+        this.watermarks = watermarks;
     }
 
     @GetMapping("/{id}/export.zip")
@@ -54,7 +56,7 @@ public class DossierExportController {
         String code = (String) dossier[1];
 
         var rows = jdbc.sql("""
-                select doc.id, v.id, t.name, doc.title, doc.document_number, doc.issued_on, doc.expires_on, doc.tags,
+                select doc.id, v.id, t.name, doc.title, doc.type_code, doc.document_number, doc.issued_on, doc.expires_on, doc.tags,
                   doc.current_version, v.original_name, v.content_type, v.size_bytes, v.sha256, v.scan_status, v.uploaded_at
                 from""" + vn.documentarchive.dossier.Checklist.source() + """
                  doc
@@ -62,11 +64,13 @@ public class DossierExportController {
                   join document_versions v on v.document_id = doc.id and v.version_no = doc.current_version
                 order by t.sort_order, t.name, doc.title""").param(id)
                 .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
-                        rs.getString(5), rs.getObject(6, LocalDate.class), rs.getObject(7, LocalDate.class),
-                        (String[]) rs.getArray(8).getArray(), rs.getInt(9), rs.getString(10), rs.getString(11), rs.getLong(12),
-                        rs.getString(13), rs.getString(14), rs.getTimestamp(15).toInstant()))
+                        rs.getString(5), rs.getString(6), rs.getObject(7, LocalDate.class), rs.getObject(8, LocalDate.class),
+                        (String[]) rs.getArray(9).getArray(), rs.getInt(10), rs.getString(11), rs.getString(12), rs.getLong(13),
+                        rs.getString(14), rs.getString(15), rs.getTimestamp(16).toInstant()))
                 .list();
 
+        // Every file is stamped with who exported it; the SHA-256 in the index is that of the stored original.
+        String stamp = watermarks.line(actor);
         var zip = new java.io.ByteArrayOutputStream();
         var index = new ArrayList<List<Object>>();
         var included = new ArrayList<Row>();
@@ -78,7 +82,8 @@ public class DossierExportController {
                 if (row.scanStatus().equals("CLEAN") || row.scanStatus().equals("SKIPPED")) {
                     inZip = "%02d - %s%s".formatted(n, safe(row.title()), extension(row.contentType()));
                     out.putNextEntry(new ZipEntry(inZip));
-                    out.write(blobs.read(row.versionId()));
+                    byte[] bytes = blobs.read(row.versionId());
+                    out.write(watermarks.applies(row.typeCode()) ? Watermarker.stamp(bytes, row.contentType(), stamp) : bytes);
                     out.closeEntry();
                     included.add(row);
                 } else {
