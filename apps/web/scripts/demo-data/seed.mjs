@@ -221,42 +221,42 @@ function scenarios() {
   const c = C;
   return [
     {
-      customer: c.minhAnh, title: 'Hồ sơ mở tài khoản thanh toán và Internet Banking', end: 'ARCHIVED',
+      customer: c.minhAnh, title: 'Hồ sơ mở tài khoản thanh toán và Internet Banking', end: 'ARCHIVED', typeCode: 'MO_TAI_KHOAN', linkLegal: true,
       note: 'Mở tài khoản VND, đăng ký Internet Banking 2 cấp duyệt. Đã đối chiếu bản gốc tại quầy.',
       situation: 'Hồ sơ đầy đủ, đã xác nhận và chuyển lưu trữ: chỉ xem, không sửa được nữa',
       docs: [
         { type: 'DE_NGHI_DICH_VU', title: 'Giấy đề nghị mở tài khoản kiêm đăng ký Internet Banking', issued: date(YEAR, 3, 4), tags: 'bản gốc', file: pdf(T.accountOpening({ c: c.minhAnh, branch: BRANCHES.B01, date: date(YEAR, 3, 4), staff: STAFF_NAME.B01, supervisor: SUPERVISOR_NAME.B01, accountNo: c.minhAnh.account })) },
-        { type: 'DKKD', title: 'Giấy chứng nhận đăng ký doanh nghiệp (thay đổi lần 4)', number: '0101234567', issued: date(YEAR - 1, 9, 16), tags: 'bản sao chứng thực', save: 'gcn-minh-anh', file: pdf(T.businessRegistration({ c: c.minhAnh, changeNo: 4, changeDate: date(YEAR - 1, 9, 16) })) },
-        { type: 'DIEU_LE', title: 'Điều lệ công ty sửa đổi lần 3', issued: date(YEAR - 1, 9, 2), file: pdf(T.charter({ c: c.minhAnh, date: date(YEAR - 1, 9, 2) })) },
-        { type: 'GIAY_TO_NDD', title: 'Căn cước giám đốc Nguyễn Văn An', number: c.minhAnh.rep.id, issued: c.minhAnh.rep.idIssued, expires: c.minhAnh.rep.idExpires, tags: 'bản sao chứng thực', file: scan(T.idCopy({ person: c.minhAnh.rep, city: 'Hà Nội', certifiedOn: date(YEAR, 2, 26), certNo: '1842', ward: 'UBND phường Hoàn Kiếm' })) },
+        { type: 'DKKD', legal: true, title: 'Giấy chứng nhận đăng ký doanh nghiệp (thay đổi lần 4)', number: '0101234567', issued: date(YEAR - 1, 9, 16), tags: 'bản sao chứng thực', save: 'gcn-minh-anh', file: pdf(T.businessRegistration({ c: c.minhAnh, changeNo: 4, changeDate: date(YEAR - 1, 9, 16) })) },
+        { type: 'DIEU_LE', legal: true, title: 'Điều lệ công ty sửa đổi lần 3', issued: date(YEAR - 1, 9, 2), file: pdf(T.charter({ c: c.minhAnh, date: date(YEAR - 1, 9, 2) })) },
+        { type: 'GIAY_TO_NDD', legal: true, title: 'Căn cước giám đốc Nguyễn Văn An', number: c.minhAnh.rep.id, issued: c.minhAnh.rep.idIssued, expires: c.minhAnh.rep.idExpires, tags: 'bản sao chứng thực', file: scan(T.idCopy({ person: c.minhAnh.rep, city: 'Hà Nội', certifiedOn: date(YEAR, 2, 26), certNo: '1842', ward: 'UBND phường Hoàn Kiếm' })) },
         { type: 'KHAC', title: 'Quyết định bổ nhiệm kế toán trưởng', number: '05/2025/QĐ-MA', issued: date(2025, 1, 2), file: pdf(T.accountantAppointment({ c: c.minhAnh, date: date(2025, 1, 2), number: '05/2025/QĐ-MA' })) },
       ],
     },
     {
-      customer: c.minhAnh, title: 'Hồ sơ cấp hạn mức tín dụng ngắn hạn 2027', end: 'COMPLETE',
+      customer: c.minhAnh, title: 'Hồ sơ cấp hạn mức tín dụng ngắn hạn 2027', end: 'COMPLETE', typeCode: 'VAY_VON', linkLegal: true,
       note: 'Hạn mức 12 tỷ bổ sung vốn lưu động; đã được Hội đồng tín dụng chi nhánh phê duyệt.',
       situation: 'Hồ sơ vay đã đủ, chờ chuyển lưu trữ; hợp đồng tín dụng có 2 chữ ký số: bên vay ký trước, ngân hàng ký sau (chữ ký đầu báo "tệp được bổ sung sau khi ký" vì có thêm chữ ký thứ hai, đúng như thực tế)',
       docs: [
         { type: 'DE_NGHI_DICH_VU', title: 'Giấy đề nghị cấp hạn mức tín dụng', number: '41/2026/CV-MA', issued: months(-1, 3), file: pdf(T.loanRequest({ c: c.minhAnh, branch: BRANCHES.B01, number: '41/2026/CV-MA', date: months(-1, 3), amount: 12e9, amountText: 'Mười hai tỷ đồng', purpose: 'Bổ sung vốn lưu động phục vụ kinh doanh thiết bị điện', term: '12 tháng; mỗi khế ước nhận nợ tối đa 6 tháng', collateral: c.minhAnh.collateral })) },
-        { type: 'KHAC', title: `Báo cáo tài chính năm ${YEAR - 1}`, issued: date(YEAR, 3, 25), tags: 'báo cáo tài chính', file: pdf(T.financialStatements({ c: c.minhAnh, year: YEAR - 1, scale: 0.92e9 })) },
-        { type: 'KHAC', title: `Phương án kinh doanh năm ${YEAR + 1}`, issued: months(-1, 1), file: pdf(T.businessPlan({ c: c.minhAnh, date: months(-1, 1), year: YEAR + 1, revenue: 104e9, need: 18.6e9, loan: 12e9, loanText: 'Mười hai tỷ đồng' })) },
+        { type: 'BAO_CAO_TAI_CHINH', title: `Báo cáo tài chính năm ${YEAR - 1}`, issued: date(YEAR, 3, 25), tags: 'báo cáo tài chính', file: pdf(T.financialStatements({ c: c.minhAnh, year: YEAR - 1, scale: 0.92e9 })) },
+        { type: 'PHUONG_AN_KD', title: `Phương án kinh doanh năm ${YEAR + 1}`, issued: months(-1, 1), file: pdf(T.businessPlan({ c: c.minhAnh, date: months(-1, 1), year: YEAR + 1, revenue: 104e9, need: 18.6e9, loan: 12e9, loanText: 'Mười hai tỷ đồng' })) },
         { type: 'BIEN_BAN', title: 'Biên bản họp Hội đồng thành viên về việc vay vốn', number: '03/2026/BB-HĐTV', issued: months(-1, 2), file: pdf(T.meetingMinutes({ c: c.minhAnh, number: '03/2026/BB-HĐTV', date: months(-1, 2), kind: 'Hội đồng thành viên', attendees: [{ name: 'Nguyễn Văn An', role: 'Chủ tịch HĐTV kiêm Giám đốc', share: '60' }, { name: 'Lê Thị Mai', role: 'Thành viên', share: '40' }], agenda: [{ title: 'Kết quả kinh doanh và nhu cầu vốn năm tới', text: `Giám đốc báo cáo doanh thu năm ${YEAR - 1} đạt 92 tỷ đồng, dự kiến năm ${YEAR + 1} đạt 104 tỷ đồng; nhu cầu vốn lưu động 18,6 tỷ đồng.` }, { title: 'Vay vốn tại ' + T.BANK.name, text: 'Thống nhất đề nghị cấp hạn mức tín dụng 12 tỷ đồng, thời hạn 12 tháng, bảo đảm bằng quyền đòi nợ và hàng tồn kho luân chuyển.' }], decisions: ['Thông qua việc vay vốn hạn mức 12.000.000.000 đồng tại ' + T.BANK.name + ' – Chi nhánh Hà Nội.', 'Giao Giám đốc Nguyễn Văn An ký hợp đồng tín dụng, hợp đồng bảo đảm và các khế ước nhận nợ.'] })) },
         { type: 'HOP_DONG', title: 'Hợp đồng tín dụng hạn mức (ký số)', number: '118/2026/HĐTD-HTB.HN', issued: days(-6), expires: months(12), tags: 'ký số, bản gốc', file: pdf(T.creditContract({ c: c.minhAnh, branch: BRANCHES.B01, number: '118/2026/HĐTD-HTB.HN', date: days(-6), amount: 12e9, amountText: 'Mười hai tỷ đồng', until: months(12), purpose: 'Bổ sung vốn lưu động kinh doanh thiết bị điện', banker: BANKER.B01, collateral: c.minhAnh.collateral }), { signatures: [['CN=NGUYEN VAN AN, O=Cong ty TNHH Thuong mai Minh Anh, C=VN', 'Bên vay ký hợp đồng', 'Hà Nội'], ['CN=LUONG DUC MANH, O=Ngan hang TMCP Hung Thinh, C=VN', 'Ngân hàng ký hợp đồng', 'Hà Nội']] }) },
       ],
     },
     {
-      customer: c.hongHa, title: 'Hồ sơ bảo lãnh thực hiện hợp đồng – Gói thầu XL-03 cầu Đông Trù', end: 'IN_PROGRESS',
+      customer: c.hongHa, title: 'Hồ sơ bảo lãnh thực hiện hợp đồng – Gói thầu XL-03 cầu Đông Trù', end: 'IN_PROGRESS', typeCode: 'BAO_LANH',
       note: 'Bảo lãnh 10% giá trị hợp đồng thi công. Cần gia hạn bảo lãnh và cập nhật giấy ủy quyền mới của Phó TGĐ.',
       situation: 'Giấy tờ đã hết hạn và sắp hết hạn: giấy ủy quyền quá hạn, thư bảo lãnh còn 12 ngày (hiện trên Tổng quan và bộ lọc "Sắp hết hạn")',
       docs: [
-        { type: 'HOP_DONG', title: 'Hợp đồng thi công gói thầu XL-03 với Chủ đầu tư', number: project.contract, issued: project.signed, expires: months(16, 28), file: pdf(T.constructionContract({ c: c.hongHa, project, beneficiary: investor, value: 186.5e9, valueText: 'Một trăm tám mươi sáu tỷ năm trăm triệu đồng' })) },
-        { type: 'HOP_DONG', title: 'Thư bảo lãnh thực hiện hợp đồng', number: '0921/2026/BL-HTB.HN', issued: project.signed, expires: days(12), tags: 'bảo lãnh, cần gia hạn', file: pdf(T.guarantee({ c: c.hongHa, branch: BRANCHES.B01, number: '0921/2026/BL-HTB.HN', date: project.signed, amount: 18.65e9, amountText: 'Mười tám tỷ sáu trăm năm mươi triệu đồng', until: days(12), project, beneficiary: investor })) },
-        { type: 'UY_QUYEN', title: 'Giấy ủy quyền cho Phó Tổng Giám đốc Trịnh Quốc Bảo', number: '15/2025/GUQ-HH', issued: date(YEAR - 1, 12, 1), expires: days(-18), tags: 'hết hạn', file: pdf(T.powerOfAttorney({ c: c.hongHa, number: '15/2025/GUQ-HH', date: date(YEAR - 1, 12, 1), to: c.hongHa.deputy, until: days(-18), scope: ['Ký đơn đề nghị phát hành, sửa đổi, gia hạn bảo lãnh và các văn bản liên quan;', 'Ký khế ước nhận nợ, giấy đề nghị giải ngân trong phạm vi hạn mức đã được cấp;', 'Nhận bản gốc thư bảo lãnh và chứng từ giao dịch tại quầy.'] })) },
+        { type: 'HOP_DONG', review: ['ACCEPTED'], title: 'Hợp đồng thi công gói thầu XL-03 với Chủ đầu tư', number: project.contract, issued: project.signed, expires: months(16, 28), file: pdf(T.constructionContract({ c: c.hongHa, project, beneficiary: investor, value: 186.5e9, valueText: 'Một trăm tám mươi sáu tỷ năm trăm triệu đồng' })) },
+        { type: 'BAO_LANH', title: 'Thư bảo lãnh thực hiện hợp đồng', number: '0921/2026/BL-HTB.HN', issued: project.signed, expires: days(12), tags: 'bảo lãnh, cần gia hạn', file: pdf(T.guarantee({ c: c.hongHa, branch: BRANCHES.B01, number: '0921/2026/BL-HTB.HN', date: project.signed, amount: 18.65e9, amountText: 'Mười tám tỷ sáu trăm năm mươi triệu đồng', until: days(12), project, beneficiary: investor })) },
+        { type: 'UY_QUYEN', review: ['REJECTED', 'Giấy ủy quyền đã hết hạn. Đề nghị khách hàng cung cấp giấy ủy quyền mới cho Phó Tổng Giám đốc.'], title: 'Giấy ủy quyền cho Phó Tổng Giám đốc Trịnh Quốc Bảo', number: '15/2025/GUQ-HH', issued: date(YEAR - 1, 12, 1), expires: days(-18), tags: 'hết hạn', file: pdf(T.powerOfAttorney({ c: c.hongHa, number: '15/2025/GUQ-HH', date: date(YEAR - 1, 12, 1), to: c.hongHa.deputy, until: days(-18), scope: ['Ký đơn đề nghị phát hành, sửa đổi, gia hạn bảo lãnh và các văn bản liên quan;', 'Ký khế ước nhận nợ, giấy đề nghị giải ngân trong phạm vi hạn mức đã được cấp;', 'Nhận bản gốc thư bảo lãnh và chứng từ giao dịch tại quầy.'] })) },
         { type: 'GIAY_TO_NDD', title: 'Căn cước Tổng Giám đốc Đỗ Văn Hùng', number: c.hongHa.rep.id, issued: c.hongHa.rep.idIssued, expires: c.hongHa.rep.idExpires, file: scan(T.idCopy({ person: c.hongHa.rep, city: 'Hà Nội', certifiedOn: months(-2, 3), certNo: '3307', ward: 'UBND phường Thanh Xuân' })) },
       ],
     },
     {
-      customer: c.hongHa, title: 'Hồ sơ vay trung hạn mua máy móc thiết bị thi công', end: 'IN_PROGRESS',
+      customer: c.hongHa, title: 'Hồ sơ vay trung hạn mua máy móc thiết bị thi công', end: 'IN_PROGRESS', typeCode: 'VAY_VON',
       note: 'Vay 7 tỷ, 48 tháng. Hợp đồng đã sửa 2 lần theo góp ý của khách hàng; đang chờ đăng ký thế chấp.',
       situation: 'Một hợp đồng có 3 phiên bản (dự thảo → sửa lãi suất, lịch trả nợ → bản ký): mở "So sánh phiên bản" để thấy chỗ đổi; biên bản định giá là ảnh chụp, tìm được nhờ OCR',
       docs: [
@@ -279,13 +279,16 @@ function scenarios() {
       ],
     },
     {
-      customer: c.thanhDo, title: 'Hồ sơ thay đổi người đại diện theo pháp luật', end: 'IN_PROGRESS',
+      customer: c.thanhDo, title: 'Hồ sơ thay đổi người đại diện theo pháp luật', end: 'IN_PROGRESS', typeCode: 'THAY_DOI_THONG_TIN',
       note: 'Bà Ngô Thị Thu Trang thay ông Vũ Đức Thành làm Tổng Giám đốc. Cần cập nhật mẫu chữ ký và hợp đồng.',
-      situation: 'Kiểm tra chữ ký số: 1 tệp hợp lệ, 1 tệp bị bổ sung sau khi ký, 1 tệp bị sửa nội dung sau khi ký (chữ ký không còn khớp)',
+      situation: 'Kiểm tra chữ ký số: 1 tệp hợp lệ, 1 tệp bị bổ sung sau khi ký, 1 tệp bị sửa nội dung sau khi ký (chữ ký không còn khớp); đối chiếu chéo phát hiện giấy ủy quyền cũ do Tổng Giám đốc tiền nhiệm ký',
       docs: [
         { type: 'BIEN_BAN', title: 'Biên bản họp Hội đồng quản trị về thay đổi Tổng Giám đốc', number: '08/2026/BB-HĐQT', issued: months(-1, 10), file: pdf(T.meetingMinutes({ c: c.thanhDo, number: '08/2026/BB-HĐQT', date: months(-1, 10), kind: 'Hội đồng quản trị', attendees: [{ name: 'Vũ Đức Thành', role: 'Chủ tịch HĐQT', share: '40' }, { name: 'Ngô Thị Thu Trang', role: 'Thành viên HĐQT', share: '20' }, { name: 'Đào Quang Vinh', role: 'Thành viên HĐQT', share: '20' }, { name: 'Mai Thị Lụa', role: 'Thành viên HĐQT độc lập', share: '20' }], agenda: [{ title: 'Đơn xin thôi giữ chức Tổng Giám đốc', text: 'Ông Vũ Đức Thành đề nghị thôi kiêm nhiệm chức vụ Tổng Giám đốc để tập trung vào vai trò Chủ tịch Hội đồng quản trị.' }, { title: 'Bổ nhiệm Tổng Giám đốc mới', text: 'Hội đồng quản trị xem xét hồ sơ bà Ngô Thị Thu Trang, Phó Tổng Giám đốc phụ trách sản xuất, 18 năm kinh nghiệm trong ngành dược.' }], decisions: ['Miễn nhiệm chức vụ Tổng Giám đốc đối với ông Vũ Đức Thành.', 'Bổ nhiệm bà Ngô Thị Thu Trang giữ chức Tổng Giám đốc, là người đại diện theo pháp luật của Công ty.', 'Giao Tổng Giám đốc thông báo thay đổi đến các ngân hàng, đối tác và cơ quan đăng ký kinh doanh.'] }), { signatures: [['CN=VU DUC THANH, O=Cong ty Co phan Duoc pham Thanh Do, C=VN', 'Chủ tọa ký biên bản', 'Hà Nội']] }) },
         { type: 'DKKD', title: 'Giấy chứng nhận đăng ký doanh nghiệp (thay đổi lần 9)', number: '0105566778', issued: days(-24), file: pdf(T.businessRegistration({ c: { ...c.thanhDo, members: [{ name: 'Vũ Đức Thành', home: 'Phường Đống Đa, Hà Nội', amount: 48e9, share: 40, id: '001058002211' }, { name: 'Công ty TNHH Đầu tư Đào Gia', home: 'Phường Ba Đình, Hà Nội', amount: 36e9, share: 30, id: 'MSDN 0104455667' }, { name: 'Ngô Thị Thu Trang', home: 'Phường Tây Hồ, Hà Nội', amount: 12e9, share: 10, id: '001179017755' }] }, changeNo: 9, changeDate: days(-24), changes: ['Thay đổi người đại diện theo pháp luật: từ ông Vũ Đức Thành sang bà Ngô Thị Thu Trang, chức danh Tổng Giám đốc.'] }), { signatures: [['CN=NGO THI THU TRANG, O=Cong ty Co phan Duoc pham Thanh Do, C=VN', 'Doanh nghiệp ký xác nhận bản sao', 'Hà Nội']], tamper: 'append' }) },
         { type: 'HOP_DONG', title: 'Phụ lục sửa đổi hợp đồng tín dụng – thay người ký (bản gửi qua email)', number: '76/2025/HĐTD-HTB.HN/PL03', issued: days(-5), expires: months(7), tags: 'cần đối chiếu bản gốc', file: pdf(T.creditContract({ c: { ...c.thanhDo, rep: { ...c.thanhDo.rep } }, branch: BRANCHES.B01, number: '76/2025/HĐTD-HTB.HN/PL03', date: days(-5), amount: 35e9, amountText: 'Ba mươi lăm tỷ đồng', until: months(7), purpose: 'Bổ sung vốn lưu động sản xuất thuốc và mua nguyên liệu dược', banker: BANKER.B01, collateral: 'quyền sử dụng đất và nhà xưởng GMP tại Khu công nghiệp Quang Minh' }), { signatures: [['CN=NGO THI THU TRANG, O=Cong ty Co phan Duoc pham Thanh Do, C=VN', 'Ký phụ lục hợp đồng', 'Hà Nội']], tamper: 'modify' }) },
+        { type: 'UY_QUYEN', title: 'Giấy ủy quyền cho Kế toán trưởng giao dịch tài khoản (bản cũ)', number: '03/2025/GUQ-TĐ', issued: date(YEAR - 1, 3, 1), expires: months(5),
+          file: pdf(T.powerOfAttorney({ c: { ...c.thanhDo, rep: c.thanhDo.oldRep }, number: '03/2025/GUQ-TĐ', date: date(YEAR - 1, 3, 1), to: { ...c.thanhDo.accountant, title: 'Kế toán trưởng' }, until: months(5),
+            scope: ['Ký séc, ủy nhiệm chi và các chứng từ thanh toán trên tài khoản của Công ty;', 'Nhận sổ phụ, sao kê tài khoản và chứng từ giao dịch tại quầy.'] })) },
         { type: 'GIAY_TO_NDD', title: 'Căn cước Tổng Giám đốc mới Ngô Thị Thu Trang', number: c.thanhDo.rep.id, issued: c.thanhDo.rep.idIssued, expires: c.thanhDo.rep.idExpires, file: scan(T.idCopy({ person: c.thanhDo.rep, city: 'Hà Nội', certifiedOn: days(-23), certNo: '2271', ward: 'UBND phường Tây Hồ' })) },
       ],
     },
@@ -321,14 +324,14 @@ function scenarios() {
       note: 'Hạn mức 60 tỷ mua cá nguyên liệu. Khách gửi bảng kê chứng từ qua email: tệp bị nhiễm virus, đã yêu cầu gửi lại.',
       situation: 'Một tệp bị máy quét phát hiện nhiễm virus (mẫu thử EICAR): không mở được, không vào ZIP, không xác nhận đủ hồ sơ được',
       docs: [
-        { type: 'KHAC', title: `Báo cáo tài chính hợp nhất năm ${YEAR - 1}`, issued: date(YEAR, 3, 28), tags: 'báo cáo tài chính', file: pdf(T.financialStatements({ c: c.mekong, year: YEAR - 1, scale: 11.6e9 })) },
-        { type: 'KHAC', title: `Phương án sản xuất kinh doanh mùa vụ ${YEAR + 1}`, issued: days(-15), file: pdf(T.businessPlan({ c: c.mekong, date: days(-15), year: YEAR + 1, revenue: 520e9, need: 96e9, loan: 60e9, loanText: 'Sáu mươi tỷ đồng' })) },
+        { type: 'BAO_CAO_TAI_CHINH', title: `Báo cáo tài chính hợp nhất năm ${YEAR - 1}`, issued: date(YEAR, 3, 28), tags: 'báo cáo tài chính', file: pdf(T.financialStatements({ c: c.mekong, year: YEAR - 1, scale: 11.6e9 })) },
+        { type: 'PHUONG_AN_KD', title: `Phương án sản xuất kinh doanh mùa vụ ${YEAR + 1}`, issued: days(-15), file: pdf(T.businessPlan({ c: c.mekong, date: days(-15), year: YEAR + 1, revenue: 520e9, need: 96e9, loan: 60e9, loanText: 'Sáu mươi tỷ đồng' })) },
         { type: 'HOP_DONG', title: 'Hợp đồng nguyên tắc mua cá tra nguyên liệu', number: '04/2026/HĐNT-MX', issued: days(-40), expires: months(9, 30), file: pdf(T.purchaseContract({ c: c.mekong, number: '04/2026/HĐNT-MX', date: days(-40), supplier: { name: 'Hợp tác xã Thủy sản Thới Lai', address: 'Xã Thới Lai, Cần Thơ', head: 'Ông Nguyễn Văn Tư – Giám đốc' }, tons: 9200, price: 28500, until: months(9, 30) })) },
         { type: 'KHAC', title: 'Bảng kê chứng từ thanh toán (gửi qua email)', infected: true, tags: 'gửi lại' },
       ],
     },
     {
-      customer: c.mekong, title: 'Hồ sơ mở tài khoản ngoại tệ và dịch vụ ngân hàng điện tử', end: 'ARCHIVED',
+      customer: c.mekong, title: 'Hồ sơ mở tài khoản ngoại tệ và dịch vụ ngân hàng điện tử', end: 'ARCHIVED', typeCode: 'MO_TAI_KHOAN',
       note: 'Tài khoản USD nhận tiền xuất khẩu.',
       situation: 'Hồ sơ cũ đã lưu trữ ở chi nhánh TP. HCM',
       docs: [
@@ -405,11 +408,14 @@ async function main() {
   }
   console.log(`✓ ${Object.keys(customers).length} khách hàng`);
 
+  const created = [];
   for (const s of scenarios()) {
     const branch = s.customer.branch;
     const staff = users[STAFF[branch]], supervisor = users[SUPERVISOR[branch]];
     const key = Object.keys(C).find((k) => C[k] === s.customer);
-    const dossier = await staff('POST', '/api/v1/dossiers', { customerId: customers[key].id, title: s.title, note: s.note });
+    const dossier = await staff('POST', '/api/v1/dossiers', { customerId: customers[key].id, title: s.title, note: s.note, typeCode: s.typeCode ?? '' });
+    // The customer's shared legal papers (registration, charter, representative's ID) live in its legal dossier.
+    const legal = s.docs.some((d) => d.legal) || s.linkLegal ? await staff('GET', `/api/v1/customers/${customers[key].id}/legal`) : null;
     const ids = [];
     for (const d of s.docs) {
       const kind = d.file?.kind ?? 'pdf';
@@ -423,7 +429,7 @@ async function main() {
       if (d.issued) form.append('issuedOn', T.iso(d.issued));
       if (d.expires) form.append('expiresOn', T.iso(d.expires));
       if (d.tags) form.append('tags', d.tags);
-      const created = (await staff('POST', `/api/v1/dossiers/${dossier.id}/documents`, form)).document;
+      const created = (await staff('POST', `/api/v1/dossiers/${d.legal ? legal.id : dossier.id}/documents`, form)).document;
       for (const v of d.versions ?? []) {
         await waitScanned(staff, created.id);
         const next = new FormData();
@@ -438,10 +444,16 @@ async function main() {
       else if (!d.infected && status !== 'CLEAN' && status !== 'SKIPPED') throw new Error(`${d.title}: scan ${status}`);
       if (d.infected && status !== 'INFECTED') console.warn(`! ${d.title}: máy quét trả ${status} (cần ClamAV đang chạy để thấy INFECTED)`);
     }
+    if (s.linkLegal) {
+      const legalDocs = (await staff('GET', `/api/v1/documents?dossierId=${legal.id}&size=50`)).items;
+      for (const doc of legalDocs) await staff('POST', `/api/v1/dossiers/${dossier.id}/links`, { documentId: doc.id });
+    }
+    for (const { id, d } of ids) if (d.review) await supervisor('POST', `/api/v1/documents/${id}/review`, { status: d.review[0], note: d.review[1] ?? '' });
     // Opening a few files, as people do, fills "recently opened" and the monthly views chart.
     for (const { id, d } of ids.slice(0, 3)) if (!d.infected && !d.deleteAfter) await staff('GET', `/api/v1/documents/${id}/versions/1/content`);
     if (s.end !== 'IN_PROGRESS') await supervisor('POST', `/api/v1/dossiers/${dossier.id}/status`, { status: 'COMPLETE' });
     if (s.end === 'ARCHIVED') await supervisor('POST', `/api/v1/dossiers/${dossier.id}/status`, { status: 'ARCHIVED' });
+    created.push({ s, dossier });
     report.push({ code: dossier.code, branch, customer: s.customer.name, title: s.title, status: s.end, documents: ids.filter((x) => !x.d.deleteAfter).length, situation: s.situation });
     console.log(`✓ ${dossier.code} ${s.title} (${ids.length} tài liệu, ${s.end})`);
   }
@@ -449,10 +461,46 @@ async function main() {
   await users['demo.supervisor']('POST', '/api/v1/saved-searches', { name: 'Giấy tờ sắp hết hạn', query: new URLSearchParams({ expiry: 'EXPIRING' }).toString() });
   await users['demo.staff']('POST', '/api/v1/saved-searches', { name: 'Hợp đồng tín dụng', query: new URLSearchParams({ q: 'hợp đồng tín dụng', typeCode: 'HOP_DONG' }).toString() });
 
+  await highlights(users, created);
   await writeTryFiles(saved);
   writeFileSync(join(ROOT, 'var', 'demo-dossiers.json'), JSON.stringify(report, null, 2));
   await browser.close();
   console.log(`✓ Tệp mẫu để tự thử tải lên: ${TRY_DIR}`);
+}
+
+/** Paper folders in the store room, a loan, a request to see another branch's dossier and a legal hold. */
+async function highlights(users, created) {
+  const byTitle = (start) => created.find((x) => x.s.title.startsWith(start)).dossier;
+  const locations = { B01: [], B02: [] };
+  const shelves = {
+    B01: [['T2-A-01', 'Kho tầng 2 – Tủ A – Ngăn 1', 40], ['T2-A-02', 'Kho tầng 2 – Tủ A – Ngăn 2', 40], ['T2-B-01', 'Kho tầng 2 – Tủ B – Ngăn 1 (hồ sơ tín dụng)', 30]],
+    B02: [['K1-01', 'Kho tầng 1 – Kệ 01', 50], ['K1-02', 'Kho tầng 1 – Kệ 02 (hồ sơ lưu trữ)', 50]],
+  };
+  for (const [branch, list] of Object.entries(shelves))
+    for (const [code, name, capacity] of list)
+      locations[branch].push(await users[SUPERVISOR[branch]]('POST', '/api/v1/storage-locations', { code, name, capacity }));
+  for (const { s, dossier } of created) {
+    if (s.end === 'IN_PROGRESS') continue;
+    const branch = s.customer.branch;
+    const shelf = s.end === 'ARCHIVED' ? locations[branch].at(-1) : locations[branch][0];
+    await users[STAFF[branch]]('PUT', `/api/v1/dossiers/${dossier.id}/location`, { locationId: shelf.id });
+  }
+  const credit = byTitle('Hồ sơ cấp hạn mức tín dụng ngắn hạn');
+  await users['demo.staff']('POST', `/api/v1/dossiers/${credit.id}/loans`, {
+    borrowerName: 'Đinh Thị Hồng Nhung', borrowerUnit: 'Phòng Kiểm toán nội bộ – Hội sở', purpose: 'Kiểm toán định kỳ hồ sơ tín dụng quý IV', dueOn: T.iso(days(5)),
+  });
+  console.log('✓ Vị trí kho và hồ sơ giấy');
+
+  const guarantee = byTitle('Hồ sơ bảo lãnh thực hiện hợp đồng');
+  await users['demo.staff2']('POST', '/api/v1/access-requests', {
+    dossierCode: guarantee.code, hours: 8,
+    reason: 'Khách hàng Hồng Hà đề nghị phát hành bảo lãnh dự thầu tại chi nhánh TP. HCM, cần xem hồ sơ bảo lãnh đang có để đối chiếu.',
+  });
+  const usd = byTitle('Hồ sơ mở tài khoản ngoại tệ');
+  await users['demo.supervisor2']('PUT', `/api/v1/dossiers/${usd.id}/legal-hold`, {
+    hold: true, reason: 'Công văn 112/CSKT của Cơ quan Cảnh sát điều tra đề nghị cung cấp hồ sơ, giữ nguyên hiện trạng đến khi có thông báo.',
+  });
+  console.log('✓ Yêu cầu xem liên chi nhánh, hồ sơ phong tỏa');
 }
 
 /** Renders every document into a folder without touching the API, to look them over. */

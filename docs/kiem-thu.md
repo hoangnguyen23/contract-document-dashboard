@@ -117,6 +117,24 @@ Kết quả cuối: **66/66** kiểm thử API, **32/32** kiểm thử đơn v�
 | 9.5 | Bản sao lưu bị hỏng; khôi phục không xác nhận | Chạy thật | Đạt (từ chối) |
 | 9.6 | Giao diện tối được nhớ sau khi tải lại; phím `/` mở tra cứu | Trình duyệt S12 | Đạt |
 
+## 10. Chức năng nổi bật (phiên bản 0.3)
+
+| # | Kịch bản | Cách kiểm | Kết quả |
+|---|---|---|---|
+| 10.1 | Danh mục giấy tờ theo loại hồ sơ: báo thiếu và chặn xác nhận đủ; hồ sơ không chọn loại giữ quy tắc cũ; loại cố định sau khi xác nhận; chỉ quản trị sửa loại hồ sơ | API `ChecklistTest` | Đạt |
+| 10.2 | Rà soát: chặn xác nhận khi còn tài liệu bị trả lại, sửa tài liệu đã chấp nhận thì phải rà soát lại, kiểm soát viên chi nhánh khác không rà soát được | API `ReviewTest` | Đạt |
+| 10.3 | Đối chiếu chéo: tìm mâu thuẫn giữa các giấy tờ, hồ sơ khớp thì không báo; tách tên người trong văn bản tiếng Việt | API `ConsistencyTest`, `PartyExtractorTest` | Đạt |
+| 10.4 | Giấy tờ pháp lý dùng chung: liên kết tính vào danh mục, báo có bản mới, bỏ liên kết | API `LegalDocumentsTest` | Đạt |
+| 10.5 | Đóng dấu người xem trên PDF, ảnh; PDF ký số vẫn giữ chữ ký; bản gốc chỉ cho kiểm soát viên; tắt theo loại tài liệu | API `WatermarkTest` | Đạt |
+| 10.6 | Cảnh báo truy cập: xem nhiều trong thời gian ngắn, truy cập ban đêm; chỉ quản trị đổi quy tắc | API `AccessAlertTest` | Đạt |
+| 10.7 | Mượn quyền xem: xin, duyệt, chỉ đọc đến khi thu hồi; từ chối bắt buộc lý do; không tự duyệt yêu cầu của mình | API `AccessRequestTest` | Đạt |
+| 10.8 | Niêm phong khi lưu trữ: biên bản PDF ký số hợp lệ; thay một tệp lưu trữ thì kiểm tra báo "đã khác với lúc niêm phong"; niêm phong bổ sung hồ sơ cũ | API `SealTest` | Đạt |
+| 10.9 | Hồ sơ giấy: vị trí đầy, chi nhánh khác, cho mượn khi chưa xếp kho, hạn trả trong quá khứ, quá hạn hiện trên Tổng quan, trả hai lần | API `PaperTest` | Đạt |
+| 10.10 | Tiêu hủy: chưa hết hạn, lưu vĩnh viễn, phong tỏa, đề xuất trùng, người đề xuất tự duyệt, từ chối không lý do; duyệt xong tệp và nội dung chữ bị xóa, biên bản ký số | API `RetentionTest` | Đạt |
+| 10.11 | Bộ dữ liệu demo mới chạy trọn qua API (loại hồ sơ, liên kết pháp lý, trả lại, kho, mượn quyền, phong tỏa), rồi đề xuất và duyệt tiêu hủy hồ sơ hết hạn | Chạy thật trên Linux với PostgreSQL 18 (tắt ClamAV và OCR) | Đạt |
+
+Toàn bộ kiểm thử API (`mvn verify`, 94 bài) và kiểm thử đơn vị giao diện (32 bài) đạt. Kiểm thử trình duyệt (`npm run test:e2e`) chưa được bổ sung kịch bản cho các chức năng này.
+
 ## Chưa kiểm trong đợt này
 
 - Chạy cả ứng dụng bằng Docker (`compose --profile app`): đã có bước build ảnh Docker trên GitHub Actions, chưa chạy lại trên máy.

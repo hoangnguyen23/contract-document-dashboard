@@ -52,4 +52,7 @@ try {
     node scripts/demo-data/seed.mjs $tryFiles
     if ($LASTEXITCODE) { throw 'Seeding failed. See the messages above.' }
 } finally { Pop-Location }
+# Demo only: move the archiving date of the archived dossier of B01 back 11 years, so that its retention has ended
+# and the disposal flow can be shown. The dossiers table is not part of the audit chain, so the check still passes.
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U document_archive -d document_archive -c "update dossiers set archived_at = archived_at - interval '11 years' where status = 'ARCHIVED' and kind = 'BUSINESS' and branch_id = (select id from branches where code = 'B01')"
 Write-Host 'Xong. Danh sách hồ sơ và tình huống: docs\du-lieu-demo.md. Tệp mẫu để tự thử tải lên: var\demo-files'

@@ -2,6 +2,8 @@
 
 Hệ thống lưu trữ và tra cứu hồ sơ khách hàng doanh nghiệp cho ngân hàng. Nhân viên tạo khách hàng, lập hồ sơ, tải lên và phân loại tài liệu. Kiểm soát viên xác nhận hồ sơ đã đủ và chuyển vào lưu trữ. Mọi người tra cứu nhanh theo khách hàng, loại tài liệu, ngày tháng, thẻ hoặc nội dung chữ trong tài liệu. Mọi thao tác xem, tải, sửa, xóa đều được ghi nhật ký.
 
+Điểm nổi bật: danh mục giấy tờ theo loại hồ sơ, kiểm soát viên rà soát từng tài liệu, đối chiếu chéo nội dung giấy tờ, giấy tờ pháp lý dùng chung, đóng dấu tên người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy và thời hạn lưu trữ, tiêu hủy hai người duyệt (mục 5b của đặc tả).
+
 Nghiệp vụ chi tiết: [docs/nghiep-vu.md](docs/nghiep-vu.md).
 Hiệu năng với 50.000 tài liệu: [docs/hieu-nang.md](docs/hieu-nang.md).
 

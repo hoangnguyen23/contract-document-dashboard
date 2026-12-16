@@ -1,6 +1,6 @@
 # Đặc tả nghiệp vụ: Kho lưu trữ hồ sơ khách hàng
 
-Phiên bản 0.2, tháng 12/2026. Tài liệu này mô tả hệ thống sau khi cắt giảm, đúng với code trên nhánh `feature/document-archive`.
+Phiên bản 0.3, tháng 12/2026. Tài liệu này mô tả hệ thống trên nhánh `feature/highlights` (tách từ `feature/document-archive`), gồm 10 chức năng nổi bật ở mục 5b.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -10,7 +10,7 @@ Hệ thống là nơi **lưu trữ tập trung và tra cứu nhanh** hồ sơ gi
 2. Tìm nhanh một giấy tờ theo tên, số hiệu, mã số thuế hoặc nội dung bên trong.
 3. Giấy tờ nào sắp hết hạn để nhắc khách hàng bổ sung?
 
-**Trong phạm vi:** quản lý khách hàng, hồ sơ, tài liệu và phiên bản; quét virus; trích chữ (PDF và OCR ảnh) để tìm kiếm; cảnh báo hết hạn; phân quyền theo chi nhánh; nhật ký truy cập.
+**Trong phạm vi:** quản lý khách hàng, hồ sơ, tài liệu và phiên bản; quét virus; trích chữ (PDF và OCR ảnh) để tìm kiếm; cảnh báo hết hạn; phân quyền theo chi nhánh; nhật ký truy cập. Từ phiên bản 0.3: danh mục giấy tờ theo loại hồ sơ, rà soát từng tài liệu, đối chiếu chéo nội dung, giấy tờ pháp lý dùng chung, đóng dấu người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy, thời hạn lưu trữ và tiêu hủy.
 
 **Ngoài phạm vi (đã bỏ):** duyệt hồ sơ nhiều cấp theo chính sách, sinh và ký hợp đồng điện tử, phụ lục, thông báo khách hàng, nghĩa vụ, sự cố, chấm dứt hợp đồng, xử lý dữ liệu cá nhân, so khớp chữ ký. Mã cũ vẫn còn trong lịch sử Git của nhánh `dev`.
 
@@ -44,6 +44,19 @@ Mỗi nhân viên và kiểm soát viên bắt buộc thuộc đúng một chi n
 | Đổi mật khẩu, bật/tắt xác thực 2 lớp của chính mình | ✓ | ✓ | ✓ |
 | Tắt xác thực 2 lớp cho người mất điện thoại | | | ✓ |
 | Lưu bộ lọc tra cứu của riêng mình | ✓ | ✓ | ✓ |
+| Chọn loại hồ sơ, xem danh mục giấy tờ và đối chiếu chéo | ✓ | ✓ | ✓ |
+| Chấp nhận / trả lại từng tài liệu | | ✓ | ✓ |
+| Liên kết giấy tờ pháp lý dùng chung vào hồ sơ | ✓ | ✓ | ✓ |
+| Xem bản gốc không đóng dấu | | ✓ | ✓ |
+| Xử lý cảnh báo truy cập bất thường | | ✓ (chi nhánh) | ✓ (đổi ngưỡng) |
+| Xin quyền xem hồ sơ chi nhánh khác | ✓ | ✓ | |
+| Duyệt, thu hồi quyền xem hồ sơ của chi nhánh mình | | ✓ | ✓ |
+| Kiểm tra niêm phong, tải biên bản niêm phong | ✓ | ✓ | ✓ |
+| Khai báo vị trí kho | | ✓ | ✓ |
+| Xếp kho, cho mượn, nhận trả hồ sơ giấy | ✓ | ✓ | ✓ |
+| Phong tỏa hồ sơ, đề xuất tiêu hủy | | ✓ | ✓ |
+| Duyệt tiêu hủy (không tự duyệt đề xuất của mình) | | | ✓ |
+| Quản lý loại hồ sơ, thời hạn lưu trữ của loại tài liệu | | | ✓ |
 
 **Quy tắc phạm vi chi nhánh:** khi nhân viên hoặc kiểm soát viên truy cập dữ liệu của chi nhánh khác (kể cả đoán đúng đường dẫn), máy chủ trả về "Không tìm thấy" thay vì "Không có quyền", để không lộ việc dữ liệu đó tồn tại. Thao tác vượt vai trò trong chi nhánh của mình thì trả về "Không có quyền" (403).
 
@@ -141,16 +154,20 @@ Tài liệu là một giấy tờ trong hồ sơ. Mỗi lần tải tệp lên l
                  kiểm soát viên xác nhận
   Đang bổ sung ───────────────────────────▶ Đã đủ ─────────────▶ Lưu trữ
   (IN_PROGRESS) ◀─────────────────────────── (COMPLETE)  kiểm     (ARCHIVED)
-                 kiểm soát viên mở lại                    soát viên
+                 kiểm soát viên mở lại                    soát viên     │ hết thời hạn lưu trữ,
+                                                                        │ đề xuất + quản trị duyệt
+                                                                        ▼
+                                                                   Đã tiêu hủy (DISPOSED)
 ```
 
 | Từ | Sang | Ai | Điều kiện |
 |---|---|---|---|
 | (mới tạo) | Đang bổ sung | Mọi vai trò | Khách hàng thuộc phạm vi chi nhánh |
-| Đang bổ sung | Đã đủ | Kiểm soát viên, quản trị | Có ít nhất 1 tài liệu; bản hiện hành của mọi tài liệu đã quét xong và không nhiễm mã độc |
+| Đang bổ sung | Đã đủ | Kiểm soát viên, quản trị | Có ít nhất 1 tài liệu (của hồ sơ hoặc liên kết); bản hiện hành của mọi tài liệu đã quét xong và không nhiễm mã độc; không còn tài liệu bị trả lại; đủ giấy tờ bắt buộc theo loại hồ sơ (mục 5b.1) |
 | Đã đủ | Đang bổ sung (mở lại) | Kiểm soát viên, quản trị | Không; xóa thông tin người/ngày xác nhận |
-| Đã đủ | Lưu trữ | Kiểm soát viên, quản trị | Không |
-| Lưu trữ | (bất kỳ) | Không ai | Trạng thái cuối |
+| Đã đủ | Lưu trữ | Kiểm soát viên, quản trị | Không; hệ thống tự niêm phong số (mục 5b.8) |
+| Lưu trữ | Đã tiêu hủy | Kiểm soát viên đề xuất, quản trị khác duyệt | Hết thời hạn lưu trữ, không bị phong tỏa, hồ sơ giấy không đang cho mượn (mục 5b.10) |
+| Đã tiêu hủy | (bất kỳ) | Không ai | Trạng thái cuối |
 
 Mọi chuyển trạng thái khác bị từ chối với thông báo "Không thể chuyển hồ sơ từ … sang …".
 
@@ -288,6 +305,68 @@ Trong trang hồ sơ, **Tải cả hồ sơ (ZIP)** gói phiên bản hiện hà
 - **Loại tài liệu:** thêm, sửa tên/mô tả/cờ có ngày hết hạn/thứ tự hiển thị, ngừng sử dụng.
 - **Chuyển khách hàng** sang chi nhánh khác (kéo theo hồ sơ).
 
+## 5b. Chức năng nổi bật (phiên bản 0.3)
+
+### 5b.1. Danh mục giấy tờ theo loại hồ sơ
+- Quản trị khai báo **loại hồ sơ** (Mở tài khoản, Vay vốn, Bảo lãnh, Thay đổi thông tin…) và danh mục loại tài liệu bắt buộc hoặc tùy chọn của từng loại.
+- Khi tạo hồ sơ, nhân viên chọn loại hồ sơ (không đổi được sau khi hồ sơ rời trạng thái Đang bổ sung). Thẻ **Danh mục giấy tờ** cho biết từng mục: **Đã có**, **Còn thiếu**, **Hết hạn** hoặc **Bị trả lại**, kèm thanh tiến độ ở danh sách hồ sơ.
+- Kiểm soát viên chỉ xác nhận **Đã đủ** khi mọi mục bắt buộc đã có bản còn hạn và không bị trả lại; nếu không, hệ thống liệt kê giấy tờ còn thiếu (`DOSSIER_INCOMPLETE`). Hồ sơ không chọn loại giữ quy tắc cũ.
+
+### 5b.2. Kiểm soát viên rà soát từng tài liệu
+- Mỗi tài liệu có trạng thái rà soát **Chờ rà soát / Đã chấp nhận / Bị trả lại**. Kiểm soát viên chấp nhận hoặc trả lại (bắt buộc ghi lý do) ngay trong trình xem.
+- Nhân viên thấy tài liệu bị trả lại ở mục **Việc cần làm** trên trang tổng quan và lọc được ở trang tra cứu. Thêm phiên bản mới hoặc sửa thông tin đưa tài liệu về **Chờ rà soát**.
+- Hồ sơ còn tài liệu bị trả lại thì chưa xác nhận đủ được (`DOSSIER_HAS_REJECTED`).
+
+### 5b.3. Giấy tờ pháp lý dùng chung
+- Mỗi khách hàng có một **hồ sơ pháp lý dùng chung** (mã `PL-<MST>`) chứa ĐKKD, điều lệ, giấy tờ người đại diện… Hồ sơ này luôn mở, không xác nhận hay lưu trữ.
+- Hồ sơ nghiệp vụ **liên kết** tới các giấy tờ đó thay vì tải lại. Giấy tờ liên kết được tính vào danh mục, đối chiếu chéo, tải ZIP và niêm phong. Khi giấy tờ có phiên bản mới hơn lúc kiểm soát viên xác nhận, hồ sơ hiện nhắc **có bản mới**.
+- Trình xem tài liệu cho biết giấy tờ đang được dùng ở những hồ sơ nào.
+
+### 5b.4. Đối chiếu chéo nội dung giấy tờ
+Từ chữ trích xuất (PDF, OCR) của các tài liệu trong hồ sơ, hệ thống tìm điểm mâu thuẫn và xếp theo mức độ:
+
+| Quy tắc | Mức |
+|---|---|
+| Mã số thuế trên giấy tờ khác mã số thuế khách hàng | Nghiêm trọng |
+| Giấy ủy quyền đã hết hạn | Nghiêm trọng |
+| Người ủy quyền không phải người đại diện theo ĐKKD mới nhất | Cần xem |
+| Người ký hợp đồng không phải người đại diện hoặc người được ủy quyền | Cần xem |
+| Giấy tờ tùy thân không phải của người đại diện | Cần xem |
+| Chữ ký số trên PDF không phải của người đại diện | Cần xem |
+| Vốn điều lệ khác nhau giữa ĐKKD và điều lệ | Cần xem |
+| Địa chỉ trụ sở khác nhau | Lưu ý |
+
+Kết quả là gợi ý để kiểm soát viên kiểm tra, không chặn việc xác nhận.
+
+### 5b.5. Cảnh báo truy cập bất thường
+- Mỗi 5 phút hệ thống đọc nhật ký và tạo cảnh báo theo các quy tắc: xem/tải quá nhiều tài liệu trong thời gian ngắn, mở tài liệu ngoài giờ làm việc, mở hồ sơ của quá nhiều khách hàng trong ngày, xuất ZIP/Excel nhiều lần, đăng nhập sai nhiều lần. Quản trị chỉnh ngưỡng và cửa sổ thời gian của từng quy tắc.
+- Kiểm soát viên xem cảnh báo của chi nhánh mình, đánh dấu **Đã xử lý** hoặc **Bỏ qua** kèm ghi chú; không ai tự đóng cảnh báo về chính mình.
+
+### 5b.6. Đóng dấu người xem (watermark)
+- Tệp PDF, JPEG, PNG khi xem hoặc tải được in mờ chéo trang: họ tên, tên đăng nhập, chi nhánh, thời điểm và địa chỉ IP người mở. Ảnh chụp màn hình hay bản in bị lộ ra ngoài vẫn truy được nguồn.
+- PDF có chữ ký số được đóng dấu bằng bản cập nhật bổ sung nên chữ ký gốc vẫn kiểm tra được. Quản trị tắt đóng dấu cho từng loại tài liệu; kiểm soát viên mở được **bản gốc** khi cần đối chiếu (vẫn ghi nhật ký).
+
+### 5b.7. Mượn quyền xem hồ sơ chi nhánh khác
+- Nhân viên, kiểm soát viên nhập **mã hồ sơ** của chi nhánh khác, ghi lý do (ít nhất 10 ký tự) và số giờ (1–72).
+- Kiểm soát viên chi nhánh sở hữu (hoặc quản trị) duyệt hay từ chối (bắt buộc lý do), và thu hồi được bất cứ lúc nào. Quyền tự hết hạn.
+- Trong thời hạn, người được duyệt **chỉ đọc** hồ sơ và tài liệu (kể cả giấy tờ liên kết); mọi lượt xem vẫn ghi nhật ký và được đóng dấu như thường. Không xin được quyền cho hồ sơ pháp lý dùng chung.
+
+### 5b.8. Niêm phong số khi chuyển lưu trữ
+- Khi hồ sơ được chuyển **Lưu trữ**, hệ thống lập **bản kê** gồm mọi tệp (phiên bản, kích thước, SHA-256, kể cả giấy tờ liên kết) và mục nhật ký ghi việc lưu trữ, rồi tạo **biên bản niêm phong PDF** ký số bằng dấu niêm phong của hệ thống.
+- Dấu niêm phong là khóa RSA và chứng thư tự cấp, tạo ở lần dùng đầu tại `<CG_STORAGE_ROOT>/seal/seal.p12`, mật khẩu suy ra từ `CG_STORAGE_KEY`. Triển khai thật nên thay bằng chứng thư của CA nội bộ hoặc HSM.
+- **Kiểm tra niêm phong** đọc lại từng tệp và so mã băm, kiểm tra bản kê, chữ ký trên biên bản và mục nhật ký; chỉ ra tệp nào đã khác lúc niêm phong. Hồ sơ lưu trữ trước khi có chức năng này được kiểm soát viên niêm phong bổ sung.
+
+### 5b.9. Quản lý hồ sơ giấy
+- Kiểm soát viên khai báo **vị trí kho** của chi nhánh (mã, mô tả như "Kho tầng 2 – Tủ A – Ngăn 1", sức chứa tùy chọn).
+- Nhân viên xếp bản giấy của hồ sơ vào một vị trí, ghi nhận **cho mượn** (người mượn, đơn vị, mục đích, hạn trả tối đa 90 ngày) và **nhận trả** (ghi chú tình trạng). Mỗi hồ sơ chỉ có một lượt mượn đang mở.
+- Trang **Kho hồ sơ giấy** liệt kê hồ sơ đang được mượn và quá hạn; số hồ sơ quá hạn hiện ở mục Việc cần làm.
+
+### 5b.10. Thời hạn lưu trữ và tiêu hủy
+- Mỗi loại tài liệu có **thời hạn lưu trữ** tính từ ngày hồ sơ vào lưu trữ (mặc định 10 năm; hợp đồng, phụ lục, bảo lãnh 20 năm; khác 5 năm; hoặc vĩnh viễn). Đây là giá trị ví dụ, ngân hàng chỉnh theo quy định nội bộ. Hồ sơ lưu đến ngày dài nhất trong các tài liệu của nó.
+- Kiểm soát viên **phong tỏa** hồ sơ (điều tra, tranh chấp, thanh tra) kèm căn cứ; hồ sơ phong tỏa không được tiêu hủy, đề xuất đang chờ bị hủy.
+- Hồ sơ hết hạn: kiểm soát viên **đề xuất tiêu hủy**, một **quản trị viên khác** duyệt hoặc từ chối (bắt buộc lý do). Khi duyệt, hệ thống xóa vĩnh viễn tệp, ảnh thu nhỏ và nội dung chữ; giữ thông tin mô tả, nhật ký, niêm phong và **biên bản tiêu hủy PDF ký số** liệt kê từng tệp đã hủy. Hồ sơ chuyển trạng thái **Đã tiêu hủy**.
+- Trang **Thời hạn lưu trữ** liệt kê hồ sơ đến hạn, chờ duyệt, đang phong tỏa và đã tiêu hủy.
+
 ## 6. Nhật ký (audit)
 
 Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồm: thời điểm, người thực hiện, chi nhánh, hành động, đối tượng, chi tiết và địa chỉ IP.
@@ -298,7 +377,10 @@ Nhật ký chỉ được thêm, **không sửa, không xóa**. Mỗi dòng gồ
 | Khách hàng | `CUSTOMER_CREATED`, `CUSTOMER_UPDATED` |
 | Hồ sơ | `DOSSIER_CREATED`, `DOSSIER_UPDATED`, `DOSSIER_STATUS`, `DOSSIER_EXPORTED` |
 | Tài liệu | `DOCUMENT_UPLOADED`, `DOCUMENT_VERSION_ADDED`, `DOCUMENT_UPDATED`, `DOCUMENT_DELETED`, **`DOCUMENT_VIEWED`**, **`DOCUMENT_DOWNLOADED`**, `DOCUMENTS_EXPORTED` |
-| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED`, `AUDIT_VERIFIED` |
+| Quản trị | `USER_CREATED`, `USER_UPDATED`, `PASSWORD_RESET`, `BRANCH_CREATED`, `BRANCH_UPDATED`, `DOCUMENT_TYPE_CREATED`, `DOCUMENT_TYPE_UPDATED`, `DOSSIER_TYPE_CREATED`, `DOSSIER_TYPE_UPDATED`, `TWO_FACTOR_RESET`, `AUDIT_EXPORTED`, `AUDIT_VERIFIED`, `ACCESS_ALERT_RULES_UPDATED` |
+| Rà soát, liên kết | `DOCUMENT_REVIEWED`, `DOCUMENT_LINKED`, `DOCUMENT_UNLINKED` |
+| Truy cập | `ACCESS_REQUESTED`, `ACCESS_APPROVED`, `ACCESS_REJECTED`, `ACCESS_REVOKED`, `ACCESS_ALERT_RESOLVED` |
+| Lưu trữ | `DOSSIER_SEALED`, `DOSSIER_SEAL_VERIFIED`, `STORAGE_LOCATION_CREATED`, `STORAGE_LOCATION_UPDATED`, `DOSSIER_LOCATION_SET`, `DOSSIER_LENT`, `DOSSIER_RETURNED`, `DOSSIER_LEGAL_HOLD`, `DOSSIER_DISPOSAL_PROPOSED`, `DOSSIER_DISPOSAL_REJECTED`, `DOSSIER_DISPOSED` |
 
 Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "ai đã mở giấy tờ của khách hàng X". Kiểm soát viên xem nhật ký chi nhánh mình, quản trị xem toàn bộ; lọc theo người dùng, hành động, đối tượng, chi nhánh (quản trị) và khoảng thời gian (theo giờ Việt Nam); xuất Excel theo bộ lọc (tối đa 10.000 dòng).
 
@@ -325,6 +407,14 @@ Việc ghi cả thao tác **xem** và **tải xuống** cho phép trả lời "a
 | `INVALID_TWO_FACTOR_CODE` | Mã xác thực sai, hết hạn hoặc đã dùng | Mã xác thực không đúng hoặc đã hết hạn |
 | 403 | Thao tác vượt vai trò | Chỉ kiểm soát viên/quản trị viên được thực hiện |
 | 404 | Dữ liệu ngoài chi nhánh hoặc không tồn tại | Không tìm thấy |
+| `DOSSIER_INCOMPLETE` | Xác nhận đủ khi thiếu giấy tờ bắt buộc | Hồ sơ còn thiếu giấy tờ bắt buộc: … |
+| `DOSSIER_HAS_REJECTED` | Xác nhận đủ khi còn tài liệu bị trả lại | Còn N tài liệu bị trả lại chưa được sửa |
+| `LEGAL_DOSSIER` | Xác nhận/lưu trữ hồ sơ pháp lý dùng chung | Hồ sơ pháp lý của khách hàng luôn mở để cập nhật |
+| `ACCESS_ALREADY_REQUESTED`, `ACCESS_DECIDED` | Xin quyền trùng, duyệt yêu cầu đã xử lý | … |
+| `ALERT_CLOSED` | Xử lý cảnh báo đã đóng | Cảnh báo đã được xử lý |
+| `DOSSIER_ALREADY_SEALED`, `DOSSIER_NOT_ARCHIVED` | Niêm phong lại, niêm phong hồ sơ chưa lưu trữ | … |
+| `NO_LOCATION`, `LOCATION_FULL`, `DOSSIER_LENT`, `LOAN_RETURNED` | Cho mượn khi chưa xếp kho, vị trí đã đầy, đang được mượn, trả hai lần | … |
+| `RETENTION_NOT_ENDED`, `RETENTION_PERMANENT`, `LEGAL_HOLD`, `DISPOSAL_PENDING`, `DISPOSAL_DECIDED` | Đề xuất/duyệt tiêu hủy sai điều kiện | Hồ sơ phải lưu trữ đến hết ngày …, đang bị phong tỏa… |
 | `DATABASE_UNAVAILABLE` (503) | Máy chủ không kết nối được cơ sở dữ liệu | Máy chủ tạm thời không kết nối được cơ sở dữ liệu. Hãy thử lại sau ít phút. |
 
 Lỗi trả về dạng RFC 9457 (`application/problem+json`) có `code`, `detail` tiếng Việt và `field` để giao diện đánh dấu đúng ô nhập.
@@ -336,7 +426,7 @@ Khi chạy với profile `demo`: chi nhánh **B01 Hà Nội** và **B02 TP.HCM**
 ## 9. Phụ lục kỹ thuật
 
 ### Cơ sở dữ liệu
-10 bảng, tạo bởi các tệp `V1`–`V8` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên hai cột do trigger cập nhật: `documents.search_text` (mọi thứ, kể cả nội dung chữ) và `documents.search_meta` (chỉ thông tin mô tả, dùng để so gần đúng).
+20 bảng, tạo bởi các tệp `V1`–`V17` trong `apps/api/src/main/resources/db/migration`: `branches`, `users`, `sessions`, `customers`, `dossiers`, `document_types`, `documents`, `document_versions`, `audit_logs`, `saved_searches`; từ 0.3 thêm `dossier_types`, `dossier_type_requirements`, `dossier_document_links`, `access_alert_rules`, `access_alerts`, `access_grants`, `dossier_seals`, `storage_locations`, `dossier_loans`, `dossier_disposals`. Chỉ mục tìm kiếm dùng `pg_trgm` và `unaccent` trên hai cột do trigger cập nhật: `documents.search_text` (mọi thứ, kể cả nội dung chữ) và `documents.search_meta` (chỉ thông tin mô tả, dùng để so gần đúng).
 
 ### Lưu trữ tệp
 Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM bằng `CG_STORAGE_KEY` (gắn với mã phiên bản, nên chép tệp sang tên khác sẽ không mở được). Tệp lưu trước khi có khóa vẫn đọc được và được mã hóa dần khi khởi động. **Mất khóa là mất tệp**: khóa phải được sao lưu riêng.
@@ -353,6 +443,12 @@ Mỗi phiên bản là một tệp trong `CG_STORAGE_ROOT`, mã hóa AES-256-GCM
 | Khách hàng | `GET/POST /customers`, `GET/PUT /customers/{id}` |
 | Hồ sơ | `GET/POST /dossiers`, `GET/PUT /dossiers/{id}`, `POST /dossiers/{id}/status`, `GET /dossiers/{id}/export.zip` |
 | Tài liệu | `POST /dossiers/{id}/documents` (multipart), `POST /dossiers/{id}/documents/check` (đọc trước để điền sẵn), `GET /documents` (tra cứu), `GET/PUT/DELETE /documents/{id}`, `POST /documents/{id}/versions`, `GET /documents/{id}/versions/{n}/content`, `GET /documents/{id}/versions/{n}/text`, `GET /documents/{id}/versions/{n}/signatures`, `GET /documents/{id}/history`, `GET /documents/{id}/thumbnail`, `GET /documents/export.xlsx`, `GET /documents/recent`, `GET/POST /saved-searches`, `DELETE /saved-searches/{id}` |
+| Loại hồ sơ, đối chiếu | `GET/POST /dossier-types`, `PUT /dossier-types/{code}`, `GET /dossiers/{id}/checklist`, `GET /dossiers/{id}/consistency`, `POST /documents/{id}/review` |
+| Pháp lý dùng chung | `GET /customers/{id}/legal`, `GET/POST /dossiers/{id}/links`, `DELETE /dossiers/{id}/links/{documentId}`, `GET /documents/{id}/usages` |
+| Truy cập | `GET /access-alerts`, `POST /access-alerts/{id}/resolve`, `POST /access-alerts/scan`, `GET /access-alert-rules`, `PUT /access-alert-rules/{code}`, `GET/POST /access-requests`, `POST /access-requests/{id}/decide`, `POST /access-requests/{id}/revoke` |
+| Niêm phong | `GET/POST /dossiers/{id}/seal`, `POST /dossiers/{id}/seal/verify`, `GET /dossiers/{id}/seal/record.pdf` |
+| Hồ sơ giấy | `GET/POST /storage-locations`, `PUT /storage-locations/{id}`, `GET /dossiers/{id}/paper`, `PUT /dossiers/{id}/location`, `POST /dossiers/{id}/loans`, `POST /loans/{id}/return`, `GET /loans?status=open|overdue` |
+| Lưu trữ, tiêu hủy | `GET /retention?view=due|proposed|held|disposed|all`, `GET /dossiers/{id}/retention`, `PUT /dossiers/{id}/legal-hold`, `POST /dossiers/{id}/disposal`, `POST /disposals/{id}/decide`, `GET /disposals/{id}/record.pdf` |
 | Báo cáo | `GET /dashboard`, `GET /audit-logs`, `GET /audit-logs/export.xlsx`, `GET /audit-logs/verify` |
 
 Đăng nhập dùng cookie `da-session` (HttpOnly) và header `X-CSRF-Token` cho mọi thao tác ghi.
