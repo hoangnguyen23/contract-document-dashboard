@@ -77,7 +77,8 @@ public class SessionService {
                 .optional();
     }
 
-    @Transactional
+    /** A refused sign-in is still committed: rolling back would also remove its line from the audit log. */
+    @Transactional(noRollbackFor = ApiException.class)
     public Issued login(Session current, String username, String password, String code, String ip) {
         String name = username == null ? "" : username.strip().toLowerCase();
         String key = name + "|" + ip;
