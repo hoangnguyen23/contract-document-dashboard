@@ -39,6 +39,17 @@ class AuthTest extends ApiTest {
         assertThat(client.login("t.locked.out", PASSWORD).expect(429).code()).isEqualTo("RATE_LIMITED");
     }
 
+    /** The refused sign-in must leave its line in the audit log: alerts about repeated failures count these lines. */
+    @Test
+    void failedLoginsStayInTheAuditLog() {
+        String name = "t.unknown." + java.util.UUID.randomUUID().toString().substring(0, 8);
+        var client = anonymous();
+        client.login(name, "wrong-password").expect(401);
+        client.login(name, "wrong-password").expect(401);
+        assertThat(jdbc.sql("select count(*) from audit_logs where action = 'LOGIN_FAILED' and username = ?").param(name)
+                .query(Long.class).single()).isEqualTo(2);
+    }
+
     @Test
     void lockedAccountsCannotLogInAndOpenSessionsEnd() {
         jdbc.sql("""
