@@ -26,7 +26,7 @@ public final class DateRoles {
     private static final Pattern OTHER_PAPER = Pattern.compile("(?:can cu|theo|kem theo)\\b[^;]*$|\\bso\\s*:?\\s*\\S+\\W*$");
 
     private static final Pattern NOT_END = Pattern.compile("(?:truoc|cham nhat|tinh den|so lieu den|tu)(?: het)?\\W*$");
-    private static final Pattern END = Pattern.compile("het han|het hieu luc|dao han|han su dung|date of expiry|han tra no cuoi"
+    private static final Pattern END = Pattern.compile("het han|het hieu luc|dao han|han su dung|den han[^.;]{0,20}\\W*$|date of expiry|han tra no cuoi"
             + "|(?:hieu luc|gia tri|thoi han)\\b[^.;]{0,60}\\b(?:den|toi)\\b");
     private static final Pattern RANGE = Pattern.compile("^\\W*(?:den|toi)\\b.{0,24}$");
     private static final Pattern PERIOD = Pattern.compile("thoi han|hieu luc|gia tri|ky han|nhiem ky");
@@ -80,9 +80,9 @@ public final class DateRoles {
             if (SIGNED.matcher(before).find()) return 85;
             String line = withoutDay(folded.substring(folded.lastIndexOf('\n', Math.max(0, at - 1)) + 1, at)).strip();
             if (PLACE.matcher(line).matches() && !line.startsWith("can cu") && !line.startsWith("theo")) return 80;
-            if (OWN_NUMBER.matcher(line).matches()) return 70;
+            if (OWN_NUMBER.matcher(line).matches()) return 85;
             if (OTHER_PAPER.matcher(before).find()) return 5;
-            if (MADE.matcher(before).find()) return 75;
+            if (MADE.matcher(before).find()) return 65;
             if (line.isEmpty()) return 50;
             return before.endsWith(" tu") || before.endsWith(" den") ? 15 : 20;
         });

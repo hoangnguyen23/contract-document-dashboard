@@ -163,7 +163,7 @@ public final class Values {
     }
 
     private static final Pattern TITLE = Pattern.compile("^(ong\\s*/\\s*ba|ong|ba)\\b\\s*[:.]?\\s*");
-    private static final Pattern NAME_END = Pattern.compile("\\s*(?:[–(,;]| - | chuc vu| chuc danh| so dinh danh| so cccd| sinh ngay| dia chi| dai dien).*$");
+    private static final Pattern NAME_END = Pattern.compile("\\s*(?:[–—~|(,;]| - | chuc vu| chu tich| tong giam doc| pho tong giam doc| pho giam doc| giam doc| truong phong| ke toan truong| chuc danh| so dinh danh| so cccd| sinh ngay| dia chi| dai dien).*$");
 
     /** "Ông/Bà: VÕ MINH TUẤN – Chức vụ: Giám đốc" becomes "Võ Minh Tuấn". */
     private static String person(String value) {

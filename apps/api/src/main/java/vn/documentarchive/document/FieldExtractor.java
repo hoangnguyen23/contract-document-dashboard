@@ -37,7 +37,7 @@ public final class FieldExtractor {
     private static final Pattern BARE_NUMBER = Pattern.compile("(?m)^\\s*so\\s+(?=[\\w/.\\-]*\\d)(?=[\\w.]*[/\\-])([\\p{L}\\d][\\w/.\\-]{2,40})");
     /** What stands before "số" when the number is not the document's own: a form code, an account, a phone. */
     private static final Pattern OTHER_NUMBER = Pattern.compile("\\b(?:mau(?: bieu)?|bieu|(?<!uy )quyen|to|thua|trang) *\\z");
-    private static final Pattern TAX = Pattern.compile("(?:ma\\s+so\\s+thue|ma\\s+so\\s+doanh\\s+nghiep|mst|ma\\s+so\\s+dn)\\s*[:.]?\\s*(\\d[\\d .]{8,20}\\d(?:\\s*-\\s*\\d{3})?)");
+    private static final Pattern TAX = Pattern.compile("(?:ma\\s+so\\s+thue|ma\\s+so\\s+doanh\\s+nghiep|mst|ma\\s+so\\s+dn|ma\\s+so\\s+chi\\s+nhanh)\\s*[:.]?\\s*(\\d[\\d .]{8,20}\\d(?:\\s*-\\s*\\d{3})?)");
     private static final Pattern WORD_DATE = Pattern.compile("ngay\\s+(\\d{1,2})\\s+thang\\s+(\\d{1,2})\\s+nam\\s+(\\d{4})");
     private static final Pattern NUMERIC_DATE = Pattern.compile("(?<!\\d)(\\d{1,2})\\s*[/.\\-]\\s*(\\d{1,2})\\s*[/.\\-]\\s*(\\d{4})(?!\\d)");
     private static final Pattern COMPANY = Pattern.compile("(cong\\s+ty|doanh\\s+nghiep\\s+tu\\s+nhan|hop\\s+tac\\s+xa)\\s+[^\\n,;:()]{3,120}");

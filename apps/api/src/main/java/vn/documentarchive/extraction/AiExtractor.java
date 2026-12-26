@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -47,10 +48,18 @@ public class AiExtractor {
         }
     }
 
+    /** How much better labelled a date of the rules must be to replace the one the model chose. */
+    private static final int MARGIN = 15;
+
     private static final String SYSTEM = """
             Bạn là công cụ trích thông tin từ giấy tờ ngân hàng viết bằng tiếng Việt.
             Chỉ dùng thông tin có trong văn bản được gửi. Chép nguyên văn giá trị như trong văn bản, không diễn giải, \
             không tự tính, không đoán. Trường nào văn bản không ghi thì trả null. Chỉ trả về một đối tượng JSON.""";
+
+    /** "36 tháng kể từ ngày giải ngân đầu tiên", "03 năm, từ …": the length at the start of a term. */
+    private static final Pattern LENGTH = Pattern.compile("(?iu)^(\\d{1,3}\\s*(?:\\([^)]{1,30}\\)\\s*)?(?:tháng|năm|ngày))(?=\\s*(?:[,.;]|kể từ|tính từ|từ))");
+    private static final Pattern SENTENCE_END = Pattern.compile("(?<=[\\p{L}\\p{N}]{3})\\.\\s+(?=\\p{Lu})");
+    private static final Pattern POSITION = Pattern.compile("^(?:tong giam doc|pho |giam doc|chu tich|truong phong|cong ty|ngan hang)");
 
     private final OllamaClient ollama;
     private final int maxChars;
@@ -108,8 +117,9 @@ public class AiExtractor {
     /** Keeps a value of the model only when it has the right form and the text says it; otherwise notes why not. */
     private static Reading check(Field field, String raw, String text, List<Rejected> rejected) {
         if (raw == null) return null;
-        String value = Values.normalize(field.kind(), raw);
+        String value = Values.normalize(field.kind(), tidy(field.key(), raw));
         String problem = value == null ? "không đúng định dạng." : Values.formatProblem(field.kind(), value);
+        if (problem == null && field.kind() == Kind.PERSON && POSITION.matcher(DocumentController.fold(value)).find()) problem = "đây là chức danh hoặc tổ chức, không phải họ tên.";
         if (problem == null && field.key().equals("documentNumber") && !value.matches(".*\\d.*")) problem = "số hiệu phải có chữ số.";
         if (problem != null) {
             rejected.add(new Rejected(field.key(), field.label(), raw, problem.substring(0, 1).toUpperCase() + problem.substring(1)));
@@ -129,6 +139,15 @@ public class AiExtractor {
             return null;
         }
         return new Reading(value, match);
+    }
+
+    /** The model copies past the end of a value: the length of a term is enough, and other details are one sentence. */
+    private static String tidy(String key, String raw) {
+        if (key.equals("term")) {
+            var length = LENGTH.matcher(raw.strip());
+            if (length.find()) return length.group(1);
+        }
+        return key.equals("term") || key.equals("collateral") ? SENTENCE_END.split(raw.strip(), 2)[0] : raw;
     }
 
     /** "Mẫu biểu số: MB-07": the code of the printed form, not the number of this document. */
@@ -156,10 +175,12 @@ public class AiExtractor {
     /** Whether the rules' value is the better one where the two differ. */
     private static boolean rulePrevails(Field field, String ai, String rule, String text, String typeCode) {
         return switch (field.key()) {
-            case "issuedOn" -> DateRoles.issueScore(text, LocalDate.parse(rule), typeCode) > DateRoles.issueScore(text, LocalDate.parse(ai), typeCode);
-            case "expiresOn" -> DateRoles.expiryScore(text, LocalDate.parse(rule)) > DateRoles.expiryScore(text, LocalDate.parse(ai));
+            case "issuedOn" -> DateRoles.issueScore(text, LocalDate.parse(rule), typeCode) >= DateRoles.issueScore(text, LocalDate.parse(ai), typeCode) + MARGIN;
+            case "expiresOn" -> DateRoles.expiryScore(text, LocalDate.parse(rule)) >= DateRoles.expiryScore(text, LocalDate.parse(ai)) + MARGIN;
             // The rule reads the amount right after the words "vốn điều lệ"; the model may take one member's share.
             case "charterCapital" -> true;
+            // Printed under the title of the certificate, after its label, before any other company's code.
+            case "taxCode", "documentNumber" -> "DKKD".equals(typeCode);
             default -> cutShort(field, ai, rule);
         };
     }
@@ -173,7 +194,7 @@ public class AiExtractor {
     private static boolean labelled(Field field, String rule, String text, String typeCode) {
         return switch (field.key()) {
             case "issuedOn" -> DateRoles.issueScore(text, LocalDate.parse(rule), typeCode) >= DateRoles.LABELLED;
-            case "expiresOn" -> DateRoles.expiryScore(text, LocalDate.parse(rule)) > 50;
+            case "expiresOn" -> DateRoles.expiryScore(text, LocalDate.parse(rule)) > 55;
             default -> true;
         };
     }
@@ -242,8 +263,8 @@ public class AiExtractor {
         Long capital = PartyExtractor.charterCapital(text);
         if (capital != null && capital > 0) out.put("charterCapital", capital.toString());
         put(out, "address", Kind.TEXT, PartyExtractor.headOffice(text));
-        put(out, "grantor", Kind.PERSON, PartyExtractor.grantor(text));
-        put(out, "grantee", Kind.PERSON, PartyExtractor.grantee(text));
+        put(out, "grantor", Kind.PERSON, PartyExtractor.likelyGrantor(text));
+        put(out, "grantee", Kind.PERSON, PartyExtractor.likelyGrantee(text));
         return out;
     }
 
