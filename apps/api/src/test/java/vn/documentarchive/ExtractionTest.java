@@ -41,7 +41,7 @@ class ExtractionTest extends ApiTest {
         assertThat(FakeOllama.lastPrompt).contains("Hợp đồng").contains("borrower").contains(TEXT.substring(0, 40));
 
         var fields = byKey(result.path("fields"));
-        assertThat(fields.keySet()).containsExactlyInAnyOrder("documentNumber", "issuedOn", "borrower", "amount", "interestRate");
+        assertThat(fields.keySet()).containsExactlyInAnyOrder("documentNumber", "issuedOn", "borrower", "amount", "interestRate", "expiresOn");
         // Agrees with the rules: high confidence; the amount matches the words next to it.
         assertThat(fields.get("documentNumber").path("agreesWithRule").asBoolean()).isTrue();
         assertThat(fields.get("documentNumber").path("level").asString()).isEqualTo("HIGH");
@@ -51,6 +51,11 @@ class ExtractionTest extends ApiTest {
         // start/end point at the value in the text, for highlighting.
         var number = fields.get("documentNumber");
         assertThat(TEXT.substring(number.path("start").asInt(), number.path("end").asInt())).isEqualTo("77/2026/HDTD");
+
+        // The model's expiry date is made up, so the one the rules read next to its label is suggested, as theirs.
+        assertThat(fields.get("expiresOn").path("value").asString()).isEqualTo("2027-03-05");
+        assertThat(fields.get("expiresOn").path("origin").asString()).isEqualTo("RULE");
+        assertThat(fields.get("expiresOn").path("ai").isNull()).isTrue();
 
         // Made up (not in the text): dropped, and the reason is given.
         var rejected = byKey(result.path("rejected"));
@@ -143,6 +148,10 @@ class ExtractionTest extends ApiTest {
         var fields = byKey(mine.path("fields"));
         assertThat(fields.get("documentNumber").path("aiOk").asBoolean()).isTrue();
         assertThat(fields.get("documentNumber").path("ruleOk").asBoolean()).isTrue();
+        // The AI left the expiry date out; together with the rules it is there. The two are counted apart.
+        assertThat(fields.get("expiresOn").path("ai").isNull()).isTrue();
+        assertThat(fields.get("expiresOn").path("combinedOk").asBoolean()).isTrue();
+        assertThat(latest.path("combined").path("correct").asInt()).isGreaterThan(latest.path("ai").path("correct").asInt());
         // The made-up amount was blocked by the text check, so the AI counts as having missed it, not as wrong.
         assertThat(fields.get("amount").path("ai").isNull()).isTrue();
         assertThat(fields.get("amount").path("aiRejected").asString()).isEqualTo("9.999.999.999");

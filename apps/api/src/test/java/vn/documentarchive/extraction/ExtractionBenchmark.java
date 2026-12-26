@@ -17,9 +17,10 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Measures the rules and the AI on the documents in src/test/resources/extraction-benchmark, scored like the accuracy
  * page. Not part of the test suite (its name does not end in Test) because it needs Ollama with the real model:
- *   BENCH_SETS=demo,tuning,unseen BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark
- * demo: the 43 demo documents; tuning: documents that may be looked at while improving the code; unseen: documents
- * only to be measured. Do not tune on "unseen": once its errors have guided a change it no longer shows how the code
+ *   BENCH_SETS=demo,tuning,unseen,unseen2 BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark
+ * demo: the 43 demo documents; tuning: documents that may be looked at while improving the code; unseen: measured once,
+ * then used to guide the second round, so now a tuning set too; unseen2: only measured, once, at commit f833225.
+ * Once the errors of a set have guided a change it no longer shows how the code
  * does on new documents. The model's answers are kept in BENCH_OUT, so scoring again does not ask it again.
  */
 class ExtractionBenchmark {
@@ -34,7 +35,7 @@ class ExtractionBenchmark {
         Path out = Path.of(System.getenv().getOrDefault("BENCH_OUT", "target/bench"));
         Files.createDirectories(out.resolve("answers"));
         var extractor = new AiExtractor(new Remembering(out.resolve("answers")), 6000);
-        for (String set : System.getenv().getOrDefault("BENCH_SETS", "demo,tuning,unseen").split(",")) {
+        for (String set : System.getenv().getOrDefault("BENCH_SETS", "demo,tuning,unseen,unseen2").split(",")) {
             var rows = new ArrayList<Row>();
             for (Doc doc : JSON.readValue(Files.readString(Path.of("src/test/resources/extraction-benchmark", set + ".json")), new TypeReference<List<Doc>>() {}))
                 rows.addAll(measure(set, doc, extractor));

@@ -5,7 +5,7 @@ import type { AiResult, AiSuggestion } from '@/types/archive';
 
 const s = (key: string, value: string, extra: Partial<AiSuggestion> = {}): AiSuggestion => ({
   key, label: key, kind: 'TEXT', value, display: value, confidence: 80, level: 'HIGH', start: 0, end: 1, source: value,
-  rule: null, ruleDisplay: null, agreesWithRule: null, notes: [], ...extra,
+  rule: null, ruleDisplay: null, agreesWithRule: null, notes: [], origin: 'AI', ai: null, aiDisplay: null, ...extra,
 });
 const result = (...fields: AiSuggestion[]): AiResult => ({ available: true, model: 'qwen2.5:3b', millis: 3000, message: null, fields, rejected: [] });
 

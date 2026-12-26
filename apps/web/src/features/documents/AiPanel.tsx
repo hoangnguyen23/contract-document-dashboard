@@ -32,7 +32,7 @@ export function useDetailFields(typeCode: string): ExtractionField[] {
 export function ConfidenceBadge({ s }: { s: AiSuggestion }) {
   return (
     <Badge variant={levelVariant[s.level]} title={s.notes.join(' ') || undefined}>
-      AI gợi ý · {s.confidence}% ({levelLabels[s.level]})
+      {s.origin === 'RULE' ? 'Quy tắc gợi ý' : 'AI gợi ý'} · {s.confidence}% ({levelLabels[s.level]})
     </Badge>
   );
 }
@@ -80,14 +80,14 @@ export function CommonHints({ hints, onUse, onKeep, onLocate }: {
     <ul className="space-y-1.5" aria-label="Gợi ý của AI cho số hiệu và ngày">
       {entries.map(([key, h]) => h.kind === 'conflict' ? (
         <li key={key} className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/5 px-3 py-2 text-xs space-y-1.5">
-          <p className="font-medium text-amber-800 dark:text-amber-300">{COMMON_LABELS[key]}: AI đọc khác giá trị đang có, hãy chọn một.</p>
+          <p className="font-medium text-amber-800 dark:text-amber-300">{COMMON_LABELS[key]}: {h.suggestion.origin === 'RULE' ? 'gợi ý' : 'AI đọc'} khác giá trị đang có, hãy chọn một.</p>
           <div className="flex flex-wrap items-center gap-2 text-slate-700 dark:text-slate-300">
             <span>{h.current === h.suggestion.rule ? 'Quy tắc' : 'Đang nhập'}: <b>{displayValue(h.suggestion.kind, h.current ?? '')}</b></span>
             <span className="text-slate-400">·</span>
-            <button type="button" onClick={() => onLocate(h.suggestion)} className="hover:underline">AI: <b>{h.suggestion.display}</b></button>
+            <button type="button" onClick={() => onLocate(h.suggestion)} className="hover:underline">{h.suggestion.origin === 'RULE' ? 'Gợi ý' : 'AI'}: <b>{h.suggestion.display}</b></button>
             <ConfidenceBadge s={h.suggestion} />
             <span className="ml-auto flex gap-1.5">
-              <Button size="sm" variant="outline" onClick={() => onUse(key, h.suggestion.value)}>Dùng giá trị AI</Button>
+              <Button size="sm" variant="outline" onClick={() => onUse(key, h.suggestion.value)}>{h.suggestion.origin === 'RULE' ? 'Dùng gợi ý' : 'Dùng giá trị AI'}</Button>
               <Button size="sm" variant="ghost" onClick={() => onKeep(key)}>Giữ nguyên</Button>
             </span>
           </div>
@@ -98,7 +98,8 @@ export function CommonHints({ hints, onUse, onKeep, onLocate }: {
             className="inline-flex items-center gap-1 font-medium text-indigo-700 dark:text-indigo-300 hover:underline">
             <LocateFixed className="w-3.5 h-3.5" /> {COMMON_LABELS[key]}: {h.suggestion.display}
           </button>
-          {h.kind === 'agree' || h.suggestion.agreesWithRule ? <Badge variant="emerald">AI và quy tắc khớp</Badge> : <ConfidenceBadge s={h.suggestion} />}
+          {h.suggestion.origin === 'AI' && (h.kind === 'agree' || h.suggestion.agreesWithRule) ? <Badge variant="emerald">AI và quy tắc khớp</Badge> : <ConfidenceBadge s={h.suggestion} />}
+          {h.suggestion.origin === 'RULE' && h.suggestion.aiDisplay && <span className="text-amber-700 dark:text-amber-400">AI đọc khác: {h.suggestion.aiDisplay}</span>}
         </li>
       ))}
     </ul>
@@ -164,7 +165,7 @@ export function DetailsEditor({ fields, details, suggestions, rejected, onChange
                 )}
               </div>
               {state === 'ai' && s?.agreesWithRule === false && (
-                <p className="text-[11.5px] text-amber-700 dark:text-amber-400">Quy tắc cũ đọc được: {s.ruleDisplay}</p>
+                <p className="text-[11.5px] text-amber-700 dark:text-amber-400">{s.origin === 'RULE' ? `AI đọc được: ${s.aiDisplay}` : `Quy tắc cũ đọc được: ${s.ruleDisplay}`}</p>
               )}
             </div>
           );

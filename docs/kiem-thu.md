@@ -152,6 +152,26 @@ Chạy lại toàn bộ kiểm thử, đi qua mọi trang bằng trình duyệt 
 
 Kết quả đợt này: **117/117** kiểm thử API, **47/47** kiểm thử đơn vị giao diện, **31/31** kịch bản trình duyệt (chạy 2 lần liên tiếp), smoke test API, `vite build` và oxlint (0 lỗi, 41 cảnh báo về cách viết React, không ảnh hưởng chạy) đều đạt.
 
+## 12. Độ chính xác trích thông tin (26/12/2026)
+
+Chấm giống trang Độ chính xác AI: số giá trị đúng trên số giá trị trong đáp án. Tài liệu, đáp án và mã đo nằm trong `apps/api/src/test/resources/extraction-benchmark` và `ExtractionBenchmark`. Đáp án được khóa (commit) trước khi sửa mã. Mô hình không đổi: qwen2.5:3b.
+
+| Bộ tài liệu | Bản cũ, AI sau kiểm tra | Bản mới, riêng quy tắc | Bản mới, riêng AI | Bản mới, kết hợp |
+|---|---|---|---|---|
+| **28 tài liệu mới, đo đúng một lần sau khi khóa mã** (`unseen2`) | 104/123 = 84,6% | 82/123 = 66,7% | 106/123 = 86,2% | **112/123 = 91,1%** |
+| 43 tài liệu demo của lượt 17/12 (`demo`, đã dùng để chỉnh) | 144/155 = 92,9% | 118/155 = 76,1% | 146/155 = 94,2% | 152/155 = 98,1% |
+| 35 tài liệu (`unseen`), vòng 1, khi chưa dùng để chỉnh | 128/153 = 83,7% | 88/153 = 57,5% | 131/153 = 85,6% | 135/153 = 88,2% |
+| Cùng 35 tài liệu, vòng 2, đã dùng để chỉnh | như trên | | | 146/153 = 95,4% |
+
+- Số dùng để nói về tài liệu mới là **84,6% lên 91,1%**, đo ở commit `f833225`. Số 98,1% đo trên tài liệu đã dùng để chỉnh nên cao hơn thực tế.
+- Trên 28 tài liệu mới, bản kết hợp còn 7 giá trị sai và 4 giá trị bỏ trống. Trong 89 giá trị ghi độ tin cậy cao, 86 giá trị đúng.
+- Sau lần đo, kiểm thử trình duyệt F9 phát hiện bộ quy tắc mới bỏ qua ngày nằm cùng dòng với tên văn bản và số hiệu ("HỢP ĐỒNG … Số: … ngày …"); đã sửa và chấm lại cả bốn bộ, kết quả không đổi một giá trị nào.
+- Kiểm thử của đợt này: **123/123** kiểm thử API, **47/47** kiểm thử đơn vị giao diện, **31/31** kịch bản trình duyệt.
+- Giới hạn: tài liệu là hư cấu, do cùng một bên soạn tài liệu và sửa mã; 28 tài liệu là mẫu nhỏ; chưa đo trên giấy tờ thật của ngân hàng.
+- Ba giá trị sai còn lại ở bộ demo là do đáp án lưu trong dữ liệu demo không trùng với chữ của tài liệu (phụ lục lịch trả nợ, báo cáo tài chính, một ngày hết hạn không ghi trong tài liệu). Đáp án được giữ nguyên.
+
+Chạy lại (cần Ollama): `BENCH_SETS=demo,tuning,unseen,unseen2 BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark`.
+
 ## Chưa kiểm trong đợt này
 
 - Chạy cả ứng dụng bằng Docker (`compose --profile app`): đã có bước build ảnh Docker trên GitHub Actions, chưa chạy lại trên máy.

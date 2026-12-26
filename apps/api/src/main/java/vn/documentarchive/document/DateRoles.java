@@ -23,6 +23,8 @@ public final class DateRoles {
     private static final Pattern MADE = Pattern.compile("\\b(?:lap|ky|ky ket|ban hanh|phat hanh)(?: tai [^.;:]{0,40})?(?: vao)?\\W*$");
     private static final Pattern PLACE = Pattern.compile("[\\p{L} .]{2,45},\\s*");
     private static final Pattern OWN_NUMBER = Pattern.compile("so(?: hieu)?\\s*[:.]?\\s*\\S+\\W*");
+    /** The title and the number on one line at the top: "HỢP ĐỒNG TÍN DỤNG Số: 21/2026/HĐTD ngày 01/02/2026". */
+    private static final Pattern TITLE_NUMBER = Pattern.compile("(?:hop dong|giay uy quyen|bien ban|quyet dinh|to trinh|thu bao lanh)\\b[^.;:,]{0,60}\\bso\\s*[:.]?\\s*\\S+\\W*");
     private static final Pattern OTHER_PAPER = Pattern.compile("(?:can cu|theo|kem theo)\\b[^;]*$|\\bso\\s*:?\\s*\\S+\\W*$");
 
     private static final Pattern NOT_END = Pattern.compile("(?:truoc|cham nhat|tinh den|so lieu den|tu)(?: het)?\\W*$");
@@ -81,6 +83,7 @@ public final class DateRoles {
             String line = withoutDay(folded.substring(folded.lastIndexOf('\n', Math.max(0, at - 1)) + 1, at)).strip();
             if (PLACE.matcher(line).matches() && !line.startsWith("can cu") && !line.startsWith("theo")) return 80;
             if (OWN_NUMBER.matcher(line).matches()) return 85;
+            if (at < 300 && TITLE_NUMBER.matcher(line).matches()) return 45;
             if (OTHER_PAPER.matcher(before).find()) return 5;
             if (MADE.matcher(before).find()) return 65;
             if (line.isEmpty()) return 50;

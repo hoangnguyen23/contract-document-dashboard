@@ -139,7 +139,7 @@ test('F9 AI gợi ý thông tin chính: độ tin cậy, tô sáng đoạn gốc
     const field = (key: string, label: string, kind: string, value: string, display: string, found: string,
       confidence: number, extra: Record<string, unknown> = {}) => ({
       key, label, kind, value, display, confidence, level: confidence >= 80 ? 'HIGH' : confidence >= 55 ? 'MEDIUM' : 'LOW',
-      ...at(found), rule: null, ruleDisplay: null, agreesWithRule: null, notes: [], ...extra });
+      ...at(found), rule: null, ruleDisplay: null, agreesWithRule: null, notes: [], origin: 'AI', ai: value, aiDisplay: display, ...extra });
     await route.fulfill({ json: { available: true, model: 'qwen2.5:3b', millis: 2400, message: null, rejected: [
       { key: 'collateral', label: 'Tài sản bảo đảm', value: 'Nhà xưởng KCN', reason: 'Không tìm thấy trong nội dung tài liệu.' }],
     fields: [

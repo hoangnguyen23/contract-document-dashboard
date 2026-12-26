@@ -255,6 +255,11 @@ export interface AiSuggestion {
   ruleDisplay: string | null;
   agreesWithRule: boolean | null;
   notes: string[];
+  /** RULE when the model left the field empty or its value was less clearly labelled in the text. */
+  origin: 'AI' | 'RULE';
+  /** What the model itself read, when that passed the checks. */
+  ai: string | null;
+  aiDisplay: string | null;
 }
 export interface AiRejected { key: string; label: string; value: string; reason: string }
 export interface AiResult {
@@ -269,19 +274,21 @@ export interface EvaluationScore { correct: number; wrong: number; missed: numbe
 export interface EvaluationField {
   key: string; label: string; truth: string | null; rule: string | null; ai: string | null;
   ruleOk: boolean | null; aiOk: boolean | null; aiConfidence: number | null; aiRejected: string | null; aiRejectedReason: string | null;
+  /** What the screens suggest: the AI and the rules together. Missing in runs from before they were combined. */
+  combined: string | null; combinedOk: boolean | null;
 }
 export interface EvaluationDocument {
   id: string; title: string; typeCode: string; typeName: string; dossierCode: string; millis: number;
   aiAvailable: boolean; aiMessage: string | null; fields: EvaluationField[];
 }
 export interface EvaluationFieldSummary {
-  key: string; label: string; withTruth: number; hasRule: boolean; rule: EvaluationScore; ai: EvaluationScore;
+  key: string; label: string; withTruth: number; hasRule: boolean; rule: EvaluationScore; ai: EvaluationScore; combined: EvaluationScore;
   blockedWrong: number; blockedRight: number;
 }
 export interface Evaluation {
   id: string; model: string; status: 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELLED'; total: number; done: number;
   startedAt: string; finishedAt: string | null; startedByName: string | null; message: string | null;
-  fields: EvaluationFieldSummary[]; rule: EvaluationScore; ai: EvaluationScore; ruleOnRuleFields: EvaluationScore;
+  fields: EvaluationFieldSummary[]; rule: EvaluationScore; ai: EvaluationScore; combined: EvaluationScore | null; ruleOnRuleFields: EvaluationScore;
   aiOnRuleFields: EvaluationScore; averageMillis: number; blockedWrong: number; blockedRight: number;
   documents: EvaluationDocument[];
 }

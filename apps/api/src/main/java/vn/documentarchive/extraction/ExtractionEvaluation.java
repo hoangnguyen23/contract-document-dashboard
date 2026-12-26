@@ -36,9 +36,13 @@ public class ExtractionEvaluation {
     static final Set<String> RULE_FIELDS = Set.of("documentNumber", "issuedOn", "expiresOn", "taxCode", "companyName",
             "representative", "charterCapital", "address", "grantor", "grantee");
 
-    /** One field of one document: the saved value, what each side found, and whether that was right. */
+    /**
+     * One field of one document: the saved value, what the rules, the AI alone and the two combined found, and whether
+     * that was right. combined is what the screens suggest; it is null in runs from before the two were combined.
+     */
     public record FieldResult(String key, String label, String truth, String rule, String ai, Boolean ruleOk, Boolean aiOk,
-                              Integer aiConfidence, String aiRejected, String aiRejectedReason) {}
+                              Integer aiConfidence, String aiRejected, String aiRejectedReason,
+                              String combined, Boolean combinedOk) {}
     public record DocumentResult(UUID id, String title, String typeCode, String typeName, String dossierCode, long millis,
                                  boolean aiAvailable, String aiMessage, List<FieldResult> fields) {}
     /** correct + wrong + missed = documents with a saved value; extra = a value found where none was saved. */
@@ -50,10 +54,10 @@ public class ExtractionEvaluation {
         }
     }
     /** blockedWrong: made-up or wrong values the text check removed; blockedRight: right values it removed too. */
-    public record FieldSummary(String key, String label, int withTruth, boolean hasRule, Score rule, Score ai,
+    public record FieldSummary(String key, String label, int withTruth, boolean hasRule, Score rule, Score ai, Score combined,
                                int blockedWrong, int blockedRight) {}
     public record Evaluation(UUID id, String model, String status, int total, int done, Instant startedAt, Instant finishedAt,
-                             String startedByName, String message, List<FieldSummary> fields, Score rule, Score ai,
+                             String startedByName, String message, List<FieldSummary> fields, Score rule, Score ai, Score combined,
                              Score ruleOnRuleFields, Score aiOnRuleFields, long averageMillis, int blockedWrong, int blockedRight,
                              List<DocumentResult> documents) {}
     public record Latest(Evaluation evaluation) {}
@@ -153,11 +157,12 @@ public class ExtractionEvaluation {
             String rule = RULE_FIELDS.contains(field.key()) ? rules.get(field.key()) : null;
             var s = suggested.get(field.key());
             var r = rejected.get(field.key());
-            String aiValue = s == null ? null : s.value();
+            String aiValue = s == null ? null : s.ai(), combined = s == null ? null : s.value();
             fields.add(new FieldResult(field.key(), field.label(), truth, rule, aiValue,
                     RULE_FIELDS.contains(field.key()) && truth != null && rule != null ? Values.same(field.kind(), rule, truth) : null,
                     truth != null && aiValue != null ? Values.same(field.kind(), aiValue, truth) : null,
-                    s == null ? null : s.confidence(), r == null ? null : r.value(), r == null ? null : r.reason()));
+                    s == null ? null : s.confidence(), r == null ? null : r.value(), r == null ? null : r.reason(),
+                    combined, truth != null && combined != null ? Values.same(field.kind(), combined, truth) : null));
         }
         return new DocumentResult(doc.id(), doc.title(), doc.typeCode(), doc.typeName(), doc.dossierCode(), ai.millis(),
                 ai.available(), ai.message(), fields);
@@ -178,7 +183,7 @@ public class ExtractionEvaluation {
     private Evaluation summarize(UUID id, String model, String status, int total, int done, Instant started, Instant finished,
                                  String by, String message, List<DocumentResult> docs) {
         var byKey = new LinkedHashMap<String, FieldSummary>();
-        Score rule = new Score(0, 0, 0, 0), ai = rule, ruleOnRules = rule, aiOnRules = rule;
+        Score rule = new Score(0, 0, 0, 0), ai = rule, combined = rule, ruleOnRules = rule, aiOnRules = rule;
         int blockedWrong = 0, blockedRight = 0;
         long millis = 0;
         int measured = 0;
@@ -193,9 +198,10 @@ public class ExtractionEvaluation {
                 boolean wrongBlocked = f.aiRejected() != null && (f.truth() == null || !sameRaw(kind, f.aiRejected(), f.truth()));
                 boolean rightBlocked = f.aiRejected() != null && !wrongBlocked;
                 var old = byKey.getOrDefault(f.key(), new FieldSummary(f.key(), f.label(), 0, hasRule, new Score(0, 0, 0, 0),
-                        new Score(0, 0, 0, 0), 0, 0));
+                        new Score(0, 0, 0, 0), new Score(0, 0, 0, 0), 0, 0));
                 byKey.put(f.key(), new FieldSummary(f.key(), f.label(), old.withTruth() + (f.truth() == null ? 0 : 1), hasRule,
                         hasRule ? old.rule().add(f.truth(), f.rule(), f.ruleOk()) : old.rule(), old.ai().add(f.truth(), f.ai(), f.aiOk()),
+                        old.combined().add(f.truth(), f.combined(), f.combinedOk()),
                         old.blockedWrong() + (wrongBlocked ? 1 : 0), old.blockedRight() + (rightBlocked ? 1 : 0)));
                 if (hasRule) {
                     rule = rule.add(f.truth(), f.rule(), f.ruleOk());
@@ -206,12 +212,18 @@ public class ExtractionEvaluation {
                     rule = rule.add(f.truth(), null, null);
                 }
                 ai = ai.add(f.truth(), f.ai(), f.aiOk());
+                combined = combined.add(f.truth(), f.combined(), f.combinedOk());
                 if (wrongBlocked) blockedWrong++;
                 if (rightBlocked) blockedRight++;
             }
         }
-        return new Evaluation(id, model, status, total, done, started, finished, by, message, List.copyOf(byKey.values()), rule, ai,
+        return new Evaluation(id, model, status, total, done, started, finished, by, message, List.copyOf(byKey.values()), rule, ai, hasCombined(docs) ? combined : null,
                 ruleOnRules, aiOnRules, measured == 0 ? 0 : millis / measured, blockedWrong, blockedRight, docs);
+    }
+
+    /** False for a run stored before the AI and the rules were combined: its documents have no such value at all. */
+    private static boolean hasCombined(List<DocumentResult> docs) {
+        return docs.isEmpty() || docs.stream().flatMap(d -> d.fields().stream()).anyMatch(f -> f.combined() != null);
     }
 
     private static FieldCatalog.Kind kindOf(String typeCode, String key) {
