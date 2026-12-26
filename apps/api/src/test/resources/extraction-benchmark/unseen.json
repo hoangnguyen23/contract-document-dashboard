@@ -1,0 +1,528 @@
+[
+ {
+  "id": "hd01",
+  "source": "PDF",
+  "title": "Hợp đồng cho vay từng lần",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "NGÂN HÀNG TMCP PHƯƠNG NAM\r\nVIỆT\r\nCHI NHÁNH BÌNH DƯƠNG\r\nSố: 0318/HĐCV/NHPN-CNBD\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT\r\nNAM\r\nĐộc lập – Tự do – Hạnh phúc\r\nHỢP ĐỒNG CHO VAY TỪNG LẦN\r\nCăn cứ Thông tư số 39/2016/TT-NHNN ngày 30/12/2016 của Ngân hàng Nhà nước Việt\r\nNam;\r\nCăn cứ Giấy đề nghị vay vốn ngày 02/03/2026 của khách hàng;\r\nHôm nay, ngày 18/03/2026, tại trụ sở Ngân hàng TMCP Phương Nam Việt – Chi nhánh\r\nBình Dương, các bên gồm:\r\n1. BÊN CHO VAY: Ngân hàng TMCP Phương Nam Việt – Chi nhánh Bình Dương, do bà\r\nTrịnh Ngọc Hà, Giám đốc chi nhánh, làm đại diện theo Văn bản ủy quyền số 114/UQ-\r\nHĐQT ngày 05/01/2026.\r\n2. BÊN VAY: Công ty TNHH Sản xuất Bao bì Tân Lộc Phát, MST 3702884150, địa chỉ:\r\nLô C2 đường N4, KCN Sóng Thần 3, TP. Hồ Chí Minh, do ông Lại Văn Khương, Giám\r\nđốc, làm đại diện.\r\nĐiều 1. Số tiền, mục đích và thời hạn vay\r\n1.1. Số tiền vay: 4.500.000.000 VND (Bốn tỷ năm trăm triệu đồng).\r\n1.2. Mục đích: mua máy bế tự động và máy dán hộp theo Hợp đồng mua bán số 22/MB-\r\n2026, tổng giá trị 6.200.000.000 VND, vốn tự có 1.700.000.000 VND.\r\n1.3. Thời hạn vay: 36 tháng kể từ ngày giải ngân đầu tiên. Khoản vay được giải ngân một\r\nlần, chậm nhất ngày 30/04/2026.\r\nĐiều 2. Lãi suất\r\n2.1. Lãi suất cho vay: 8,4%/năm, cố định trong 12 tháng đầu; sau đó bằng lãi suất tiết\r\nkiệm 13 tháng cộng 3%/năm.\r\n2.2. Lãi suất quá hạn: 150% lãi suất trong hạn. Phí trả nợ trước hạn 1,5% số tiền trả trước.\r\nĐiều 3. Tài sản bảo đảm\r\nKhoản vay được bảo đảm bằng 02 xe ô tô tải Hino biển số 61C-338.21 và 61C-338.47\r\ntheo Hợp đồng thế chấp số 0318/HĐTC ký cùng ngày.\r\nĐiều 4. Hiệu lực: Hợp đồng có hiệu lực từ ngày ký đến khi các bên thực hiện xong nghĩa\r\nvụ.\r\nĐẠI DIỆN BÊN VAY ĐẠI DIỆN BÊN CHO VAY\r\nLại Văn Khương Trịnh Ngọc Hà",
+  "truth": {
+   "documentNumber": "0318/HĐCV/NHPN-CNBD",
+   "issuedOn": "2026-03-18",
+   "expiresOn": null,
+   "borrower": "Công ty TNHH Sản xuất Bao bì Tân Lộc Phát",
+   "amount": "4500000000",
+   "interestRate": "8,4%/năm",
+   "term": "36 tháng",
+   "collateral": "02 xe ô tô tải Hino biển số 61C-338.21 và 61C-338.47"
+  }
+ },
+ {
+  "id": "hd03",
+  "source": "scan (OCR)",
+  "title": "Hợp đồng thế chấp quyền sử dụng đất",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nHỢP ĐỒNG THẾ CHẤP QUYỀN SỬ DỤNG ĐẤT VÀ TÀI SẢN GẮN LIÊN VỚI\nĐẤT\nSố: 56/2025/HĐTC-QSDĐ\nHôm nay, ngày 12 tháng 11 năm 2025, tại Văn phòng công chứng Năm Căn, chúng tôi gồm có:\nBên thế chấp: Công ty TNHH Thủy sản Bình Minh Cà Mau, mã số doanh nghiệp 2001345678 do\nPhòng Đăng ký kinh doanh tỉnh Cà Mau cấp lần đầu ngày 14/02/2017.\nNgười đại diện: ông Dương Hoài Phong, chức vụ Giám đốc.\nBên nhận thế chấp: Ngân hàng TMCP Đất Mũi - Phòng giao dịch Tân Thành, đại diện: ông Lâm\nChí Hiếu.\nĐiều 1. Tài sản thế chấp\nQuyền sử dụng 4.215 m2 đất và nhà xưởng tại thửa số 118, tờ bản đồ số 24, phường Tân Thành,\ntỉnh Cà Mau, theo Giấy chứng nhận số CS 07714 cấp ngày 21/08/2019. Giá trị định giá:\n25.700.000.000 đồng.\nĐiều 2. Nghĩa vụ được bảo đảm\nBảo đảm cho khoản vay có số tiền gốc 18.000.000.000 đồng (Mười tám tỷ đồng) theo Hợp đồng\ntín dụng số 55/2025/HĐTD.\nĐiều 3. Thời hạn thế chấp: đến khi Bên thế chấp trả hết nợ và các bên làm thủ tục xóa đăng ký\nthế chấp.\nBỀN THẾ CHẤP BỀN NHẬN THẾ CHẤP\nDương Hoài Phong Lâm Chí Hiếu",
+  "truth": {
+   "documentNumber": "56/2025/HĐTC-QSDĐ",
+   "issuedOn": "2025-11-12",
+   "expiresOn": null,
+   "borrower": "Công ty TNHH Thủy sản Bình Minh Cà Mau",
+   "amount": "18000000000",
+   "collateral": "Quyền sử dụng 4.215 m2 đất và nhà xưởng tại thửa số 118, tờ bản đồ số 24, phường Tân Thành, tỉnh Cà Mau"
+  }
+ },
+ {
+  "id": "hd05",
+  "source": "PDF",
+  "title": "Hợp đồng tín dụng trung hạn",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "NGÂN HÀNG NÔNG THÔN MỚI\r\nCN LÂM ĐỒNG\r\nMẫu số: 04A/HĐTD\r\nĐơn Dương, ngày 29 tháng 05 năm 2026\r\nHỢP ĐỒNG TÍN DỤNG\r\nSố: 2614-LAV-202601155\r\n(Dùng cho khách hàng pháp nhân vay trung, dài hạn)\r\nI. NGÂN HÀNG CHO VAY (Bên A): Ngân hàng Nông Thôn Mới – Chi nhánh Lâm\r\nĐồng. Người đại diện: Ông K'Brêu Hoàng, chức vụ: Phó Giám đốc.\r\nII. KHÁCH HÀNG VAY (Bên B): Hợp tác xã Nông nghiệp Công nghệ cao Đơn Dương.\r\nGiấy chứng nhận đăng ký hợp tác xã số 420707000112, đăng ký lần đầu ngày 09/09/2018.\r\nNgười đại diện: Bà Nguyễn Thị Thu Sương, chức vụ: Chủ tịch HĐQT kiêm Giám đốc.\r\nĐiều 1. Nội dung cho vay\r\na) Tổng số tiền cho vay (bằng số): 12.500.000.000 đ\r\n(Bằng chữ: Mười hai tỷ năm trăm triệu đồng)\r\nb) Mục đích sử dụng tiền vay: đầu tư nhà kính, hệ thống tưới nhỏ giọt trồng rau thủy canh.\r\nc) Thời hạn cho vay: 60 tháng, tính từ ngày tiếp theo của ngày giải ngân đầu tiên. Thời\r\ngian ân hạn: 12 tháng. Hạn trả nợ cuối cùng: ngày 29/05/2031.\r\nd) Lãi suất cho vay tại thời điểm ký: 7,5%/năm; điều chỉnh 6 tháng/lần. Lãi chậm trả:\r\n10%/năm.\r\nĐiều 2. Kế hoạch trả nợ gốc: kỳ 1 ngày 29/11/2027: 1.500.000.000 đ; các kỳ tiếp theo 6\r\ntháng/lần, mỗi kỳ 1.571.428.000 đ.\r\nĐiều 3. Bảo đảm tiền vay: thế chấp hệ thống nhà kính 2,4 ha và quyền sử dụng đất nông\r\nnghiệp tại xã Đơn Dương.\r\nĐẠI DIỆN BÊN B\r\nNguyễn Thị Thu Sương\r\nĐẠI DIỆN BÊN A\r\nK'Brêu Hoàng",
+  "truth": {
+   "documentNumber": "2614-LAV-202601155",
+   "issuedOn": "2026-05-29",
+   "expiresOn": "2031-05-29",
+   "borrower": "Hợp tác xã Nông nghiệp Công nghệ cao Đơn Dương",
+   "amount": "12500000000",
+   "interestRate": "7,5%/năm",
+   "term": "60 tháng",
+   "collateral": "hệ thống nhà kính 2,4 ha và quyền sử dụng đất nông nghiệp tại xã Đơn Dương"
+  }
+ },
+ {
+  "id": "hd06",
+  "source": "photo (OCR)",
+  "title": "Hợp đồng dịch vụ chi lương",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "NGÂN HÀNG TMCP ĐẠI TÍN CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nHỢP ĐÒNG DỊCH VỤ CHI TRẢ LƯƠNG QUA TÀI KHOẢN\nSố: 112/CL-ĐT/2026\nHôm nay, ngày 24 tháng 02 năm 2028, chúng tôi gồm:\nBên cung cấp dịch vụ: Ngân hàng TMCP Đại Tín = Chỉ nhánh Huế.\nBên sử dụng dịch vụ: Công ty Cổ phần May Phú Hòa An, mã số thuế 3301655842, đại diện bởi bà Tôn\nNữ Mỹ Linh - Giám đốc nhân sự (Giấy ủy quyền số 03/UQ ngày 10/01/2028).\nĐiều 1. Ngân hàng chuyển lương cho khoảng 640 người lao động vào ngày 05 hằng tháng theo danh\nsách do Công ty gửi trước 02 ngày làm việc.\nĐiều 2. Phí dịch vụ: 2.200 đồng/giao dịch, đã gồm thuế OTGT.\nĐiều 3. Hợp đồng có giá trị từ ngày 24/02/2026 đến ngày 23/02/2027. Hết thời hạn này, hai bên ký phụ\nlục gia hạn nếu có nhu cầu.\nBÊN SỬ DỤNG DỊCH VỤ BÊN CUNG CÁP DỊCH VỤ\nTôn Nữ Mỹ Linh Cao Bá Hưng",
+  "truth": {
+   "documentNumber": "112/CL-ĐT/2026",
+   "issuedOn": "2026-02-24",
+   "expiresOn": "2027-02-23",
+   "borrower": "Công ty Cổ phần May Phú Hòa An"
+  }
+ },
+ {
+  "id": "hd08",
+  "source": "scan (OCR)",
+  "title": "Hợp đồng cho vay hợp vốn",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "HỢP ĐỎNG CHO VAY HỢP VỐN\n\nSố 01/2026/HV-ĐMT, ký ngày 10 tháng 4 năm 2026 tại Khánh Hòa\nGIỮA: CÔNG TY CÓ PHẦN ĐIỆN MẶT TRỜI NINH SƠN (Bên vay)\nVÀ: NGÂN HÀNG TMCP SÔNG TIỀN (Ngân hàng đầu mồi) cùng NGÂN HÀNG TMCP ĐẠI TÍN (Thành viên\nhợp vốn)\nĐiều 1. Tổng số tiền cho vay hợp vốn là 320.000.000.000 đồng (Ba trăm hai mươi tỷ đồng), trong đó Ngân hàng\nTMCP Sông Tiền cho vay 200.000.000.000 đồng, Ngân hàng TMCP Đại Tín cho vay 120.000.000.000 đồng.\nĐiều 2. Khoản vay dùng đề đầu tư Dự án điện mặt trời Ninh Sơn 2 công suất 25 MWp, tổng mức đầu tư\n457.000.000.000 đồng.\nĐiều 3. Thời hạn cho vay là 12 năm, thời gian ân hạn 18 tháng. Hợp đồng này hết hiệu lực vào ngày 10/04/2038.\nĐiều 4. Lãi suất năm đầu tiên là 9.2%/năm. Từ năm thứ hai, lãi suất bằng lãi suất tham chiều cộng 3.5%/năm.\nĐiều 5. Phí thu xếp hợp vón 0,8% tổng số tiền cho vay, trả một lằn trước ngày 30/04/2026.\nĐiều 6. Bên vay thế chấp toàn bộ tài sản hình thành từ vốn vay và quyền đòi nợ phát sinh từ Hợp đồng mua bán\nđiện.\n\nBÊN VAY NGÂN HÀNG ĐẦU MỖI\nChế Quang Lâm Mai Thúy Nga",
+  "truth": {
+   "documentNumber": "01/2026/HV-ĐMT",
+   "issuedOn": "2026-04-10",
+   "expiresOn": "2038-04-10",
+   "borrower": "Công ty Cổ phần Điện mặt trời Ninh Sơn",
+   "amount": "320000000000",
+   "interestRate": "9,2%/năm",
+   "term": "12 năm",
+   "collateral": "toàn bộ tài sản hình thành từ vốn vay và quyền đòi nợ phát sinh từ Hợp đồng mua bán điện"
+  }
+ },
+ {
+  "id": "hd09",
+  "source": "PDF",
+  "title": "Khế ước nhận nợ",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "NGÂN HÀNG TMCP PHƯƠNG NAM\r\nVIỆT\r\nPGD THỦ ĐỨC\r\nTP. Hồ Chí Minh, ngày 22/06/2026\r\nKHẾ ƯỚC NHẬN NỢ\r\nSố: KUNN 05 - 0226/HM\r\n(Kèm theo Hợp đồng cấp hạn mức tín dụng số 0226/HM ngày 11/02/2026)\r\nKhách hàng: Công ty TNHH Thép Hưng Nghiệp – MST: 0313902771\r\nHạn mức được cấp: 15.000.000.000 đồng. Dư nợ trước khi nhận nợ lần này:\r\n8.100.000.000 đồng.\r\n1. Số tiền nhận nợ lần này: 3.250.000.000 đồng\r\nViết bằng chữ: Ba tỷ hai trăm năm mươi triệu đồng.\r\n2. Thời hạn vay: 6 tháng. Ngày đến hạn trả nợ gốc: 22/12/2026.\r\n3. Lãi suất vay: 7,8%/năm. Lãi trả vào ngày 20 hằng tháng.\r\n4. Phương thức nhận tiền: chuyển khoản cho Công ty CP Thép Nam Kim Long theo hóa\r\nđơn số 0001893 ngày 18/06/2026.\r\nKHÁCH HÀNG\r\nNgô Đình Trọng\r\nNGÂN HÀNG\r\nLưu Hải Yến",
+  "truth": {
+   "documentNumber": "KUNN 05 - 0226/HM",
+   "issuedOn": "2026-06-22",
+   "expiresOn": "2026-12-22",
+   "borrower": "Công ty TNHH Thép Hưng Nghiệp",
+   "amount": "3250000000",
+   "interestRate": "7,8%/năm",
+   "term": "6 tháng"
+  }
+ },
+ {
+  "id": "hd10",
+  "source": "photo (OCR)",
+  "title": "Hợp đồng cầm cố sổ tiết kiệm",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "Ngân hàng TMCP Sông Tiền\nChỉ nhánh Mỹ Tho\nHỢP ĐÒNG CÀM CÓ THẺ TIẾT KIỆM\nSố: 219/HĐCC — Ngày: 14/09/2026\n\nBên cầm có: Công ty TNHH Nội thất Gỗ Việt Hòa\nNgười đại diện: Ông Tạ Minh Triết - Giám đốc\nBên nhận cầm cố: Ngân hàng TMCP Sông Tiền — Chỉ nhánh Mỹ Tho\nĐiều 1. Tài sản cầm có: Thẻ tiết kiệm số AC 5521907 mệnh giá 1.500.000.000 đồng, phát hành ngày\n02/06/2026.\nĐiều 2. Tài sản trên bảo đảm cho khoản vay 1.200.000.000 đồng (Một tỷ hai trăm triệu đồng) của Bên\ncầm cố.\nĐiều 3. Bên nhận cầm có giữ bản gốc thẻ tiết kiệm đến khi khoản vay được tắt toán.\n\nBỀN CẢM CÓ BÊN NHẬN CẮM CÓ\n\nTạ Minh Triết Hứa Kim Ngân",
+  "truth": {
+   "documentNumber": "219/HĐCC",
+   "issuedOn": "2026-09-14",
+   "expiresOn": null,
+   "borrower": "Công ty TNHH Nội thất Gỗ Việt Hòa",
+   "amount": "1200000000",
+   "collateral": "Thẻ tiết kiệm số AC 5521907 mệnh giá 1.500.000.000 đồng"
+  }
+ },
+ {
+  "id": "hd12",
+  "source": "PDF",
+  "title": "Hợp đồng mua bán xe ô tô",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "CÔNG TY CỔ PHẦN Ô TÔ ĐÔNG XUÂN\r\nShowroom: 402 Trường Chinh, Hà Nội\r\nHỢP ĐỒNG MUA BÁN XE Ô TÔ\r\nSố: 1509/2026/HĐMB-ĐX\r\nHôm nay, ngày 15 tháng 9 năm 2026, hai bên gồm:\r\nBên A (Bên bán): Công ty Cổ phần Ô tô Đông Xuân – đại diện: Ông Kiều Văn Sơn\r\nBên B (Bên mua): Công ty TNHH Du lịch Biển Xanh – đại diện: Bà Phùng Bích Ngọc –\r\nGiám đốc\r\nĐiều 1. Bên B mua của Bên A 04 xe khách 29 chỗ, đơn giá 1.440.000.000 đồng/xe.\r\nĐiều 2. Tổng giá trị hợp đồng: 5.760.000.000 đồng (Năm tỷ bảy trăm sáu mươi triệu đồng),\r\nđã bao gồm VAT 10%.\r\nĐiều 3. Thanh toán: đợt 1 đặt cọc 576.000.000 đồng ngay sau khi ký; đợt 2 thanh toán\r\n5.184.000.000 đồng bằng vốn vay ngân hàng trước khi nhận xe.\r\nĐiều 4. Giao xe: chậm nhất ngày 20/10/2026.\r\nBÊN BÁN\r\nKiều Văn Sơn\r\nBÊN MUA\r\nPhùng Bích Ngọc",
+  "truth": {
+   "documentNumber": "1509/2026/HĐMB-ĐX",
+   "issuedOn": "2026-09-15",
+   "expiresOn": null,
+   "amount": "5760000000"
+  }
+ },
+ {
+  "id": "dk01",
+  "source": "PDF",
+  "title": "Giấy CNĐKDN Hải Yến",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "SỞ KẾ HOẠCH VÀ ĐẦU TƯ\r\nTHÀNH PHỐ HỒ CHÍ MINH\r\nPHÒNG ĐĂNG KÝ KINH DOANH\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT\r\nNAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nGIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\r\nCÔNG TY TRÁCH NHIỆM HỮU HẠN MỘT THÀNH VIÊN\r\nMã số doanh nghiệp: 0316228940\r\nĐăng ký lần đầu: ngày 14 tháng 04 năm 2020\r\n1. Tên công ty\r\nTên công ty viết bằng tiếng Việt: CÔNG TY TNHH MỘT THÀNH VIÊN THƯƠNG\r\nMẠI DỊCH VỤ HẢI YẾN\r\nTên công ty viết bằng tiếng nước ngoài: HAI YEN TRADING SERVICES ONE\r\nMEMBER COMPANY LIMITED\r\nTên công ty viết tắt:\r\n2. Địa chỉ trụ sở chính\r\n47/3 đường Tân Thới Nhất 8, Phường Đông Hưng Thuận, Thành phố Hồ Chí Minh, Việt\r\nNam\r\nĐiện thoại: 028 3719 4402 Fax:\r\nEmail: haiyen.tmdv@example.vn Website:\r\n3. Vốn điều lệ: 1.900.000.000 đồng\r\nBằng chữ: Một tỷ chín trăm triệu đồng\r\n4. Thông tin về chủ sở hữu\r\nHọ và tên: TRẦN THỊ HẢI YẾN Giới tính: Nữ\r\nSinh ngày: 11/08/1985 Dân tộc: Kinh Quốc tịch: Việt Nam\r\nLoại giấy tờ pháp lý của cá nhân: Thẻ căn cước công dân\r\nSố giấy tờ pháp lý của cá nhân: 079185004417\r\nNgày cấp: 25/03/2019 Nơi cấp: Cục Cảnh sát ĐKQL cư trú và DLQG về dân cư\r\n5. Người đại diện theo pháp luật của công ty\r\n* Họ và tên: TRẦN THỊ HẢI YẾN Giới tính: Nữ\r\nChức danh: Giám đốc\r\nSinh ngày: 11/08/1985 Dân tộc: Kinh Quốc tịch: Việt Nam\r\nTRƯỞNG PHÒNG\r\nPhạm Quốc Thịnh",
+  "truth": {
+   "documentNumber": "0316228940",
+   "issuedOn": "2020-04-14",
+   "expiresOn": null,
+   "taxCode": "0316228940",
+   "companyName": "CÔNG TY TNHH MỘT THÀNH VIÊN THƯƠNG MẠI DỊCH VỤ HẢI YẾN",
+   "representative": "Trần Thị Hải Yến",
+   "charterCapital": "1900000000",
+   "address": "47/3 đường Tân Thới Nhất 8, Phường Đông Hưng Thuận, Thành phố Hồ Chí Minh, Việt Nam"
+  }
+ },
+ {
+  "id": "dk02",
+  "source": "scan (OCR)",
+  "title": "Giấy CNĐKDN Trường Sơn",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "SỞ KÉ HOẠCH VÀ ĐẦU TƯ TĨNH NGHẸEAN... CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nPHONG ĐĂNG KY KINH DOANH Độc lập - Tự do - Hạnh phúc\nGIÁY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\nCÔNG TY CÓ PHẦN\nMã số doanh nghiệp: 2901878054\nĐăng ký lần đầu: ngày 19 tháng 10 năm 2016\nĐăng ký thay đồi lần thứ: 5, ngày 07 tháng 08 năm 2024\n1. Tên công ty\nTên công ty viết bằng tiếng Việt: CÔNG TY CỎ PHÀN KHOÁNG SÂN VÀ XÂY LẮP TRƯỜNG SƠN\nTên công ty viết bằng tiếng nước ngoài: TRUONG SON MINERAL AND CONSTRUCTION JOINT\nSTOCK COMPANY\nTên công ty viết tắt TRUONG SON MICO\n2. Địa chỉ trụ sở chính\nXóm 5, Xã Nghi Lộc, Tỉnh Nghệ An, Việt Nam\nĐiện thoại: 0238 3615 777\n3. Vốn điều lệ\nVốn điều lệ: 68.000.000.000 đồng.\nBằng chữ: Sáu mươi tám tỷ đồng\nMệnh giá cổ phần: 10.000 đồng\nTổng số cổ phần: 6.800.000\n4. Người đại diện theo pháp luật của công ty\n* Họ và tên: CAO TIỀN DŨNG Giới tính: Nam\nChức danh: Chủ tịch Hội đồng quản trị\nSinh ngày: 30/12/1971 Dân tộc: Kinh Quốc tịch: Việt Nam\nLoại giấy tờ pháp lý của cá nhân: Thẻ căn cước công dân\nSố giầy tờ pháp lý của cá nhân: 040071012268\nNgày cấp: 10/07/2021 Nơi cấp: Cục Cảnh sát quản lý hành chính về trật tự xã hội\nĐịa chỉ thường trú: Số 14, đường Lê Viết Thuật, Phường Trường Vinh, Tỉnh Nghệ An\nTRƯỞNG PHÒNG\nHồ Sỹ Bình",
+  "truth": {
+   "documentNumber": "2901876054",
+   "issuedOn": "2024-06-07",
+   "expiresOn": null,
+   "taxCode": "2901876054",
+   "companyName": "CÔNG TY CỔ PHẦN KHOÁNG SẢN VÀ XÂY LẮP TRƯỜNG SƠN",
+   "representative": "Cao Tiến Dũng",
+   "charterCapital": "68000000000",
+   "address": "Xóm 5, Xã Nghi Lộc, Tỉnh Nghệ An, Việt Nam"
+  }
+ },
+ {
+  "id": "dk03",
+  "source": "photo (OCR)",
+  "title": "Giấy CNĐKDN Hai Thành Viên",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "“SỞ TÀI CHÍNH CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\n| THANH PHÔ CAN THƠ Độc lập - Tự do - Hạnh phúc\nPHÒNG ĐĂNG KÝ KINH DOANH\nGIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\nCÔNG TY TRÁCH NHIỆM HỮU HẠN HAI THÀNH VIÊN TRỞ LÊN\nMã số doanh nghiệp: 1801544327\nĐăng ký lần đầu: ngày 03 tháng 12 năm 2017\nĐăng ký thay đổi lần thứ: 2, ngày 26 tháng 08 năm 2025\n1. Tên công ty: CÔNG TY TNHH NÔNG SẢN SẠCH MEKONG FARM\n2. Địa chỉ trụ sở chính: 126 đường Võ Văn Kiệt, Phường Bình Thủy, Thành phố Cần Thơ\n3, Vốn điều lệ: 7.500.000.000 đồng (Bảy tỷ năm trăm triệu đồng)\n4. Danh sách thành viên góp vốn\n5. Người đại diện theo pháp luật của công ty\nHọ và tên: LÝ HOÀNG NAM Giới tính: Nam\nChức danh: Giám đốc\nSinh ngày: 06/05/1983 Quốc tịch: Việt Nam\nTRƯỞNG PHÒNG\nNguyễn Hữu Tài",
+  "truth": {
+   "documentNumber": "1801544327",
+   "issuedOn": "2025-08-26",
+   "expiresOn": null,
+   "taxCode": "1801544327",
+   "companyName": "CÔNG TY TNHH NÔNG SẢN SẠCH MEKONG FARM",
+   "representative": "Lý Hoàng Nam",
+   "charterCapital": "7500000000",
+   "address": "126 đường Võ Văn Kiệt, Phường Bình Thủy, Thành phố Cần Thơ"
+  }
+ },
+ {
+  "id": "dk04",
+  "source": "PDF",
+  "title": "Giấy CNĐK chi nhánh",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "SỞ KẾ HOẠCH VÀ ĐẦU TƯ\r\nTHÀNH PHỐ ĐÀ NẴNG\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nGIẤY CHỨNG NHẬN ĐĂNG KÝ HOẠT ĐỘNG CHI NHÁNH\r\nMã số chi nhánh: 0105518822-003\r\nĐăng ký lần đầu, ngày 20 tháng 02 năm 2023\r\n1. Tên chi nhánh\r\nTên chi nhánh viết bằng tiếng Việt: CHI NHÁNH ĐÀ NẴNG - CÔNG TY CỔ PHẦN CÔNG\r\nNGHỆ TINH VÂN SỐ\r\n2. Địa chỉ: Tầng 6, tòa nhà Indochina, 74 Bạch Đằng, Phường Hải Châu, Thành phố Đà Nẵng\r\n3. Thông tin về người đứng đầu\r\nHọ và tên: ĐỖ QUỲNH TRANG Giới tính: Nữ\r\nSinh ngày: 17/01/1990 Dân tộc: Kinh Quốc tịch: Việt Nam\r\nSố CCCD: 048190003351, ngày cấp 12/05/2021\r\n4. Hoạt động theo ủy quyền của doanh nghiệp\r\nTên doanh nghiệp: CÔNG TY CỔ PHẦN CÔNG NGHỆ TINH VÂN SỐ\r\nMã số doanh nghiệp: 0105518822\r\nĐịa chỉ trụ sở chính: Số 9 Duy Tân, Phường Cầu Giấy, Thành phố Hà Nội\r\nTRƯỞNG PHÒNG\r\nLê Thị Minh Châu",
+  "truth": {
+   "documentNumber": "0105518822-003",
+   "issuedOn": "2023-02-20",
+   "expiresOn": null,
+   "taxCode": "0105518822-003",
+   "companyName": "CHI NHÁNH ĐÀ NẴNG - CÔNG TY CỔ PHẦN CÔNG NGHỆ TINH VÂN SỐ",
+   "representative": "Đỗ Quỳnh Trang",
+   "address": "Tầng 6, tòa nhà Indochina, 74 Bạch Đằng, Phường Hải Châu, Thành phố Đà Nẵng"
+  }
+ },
+ {
+  "id": "dk05",
+  "source": "PDF",
+  "title": "Giấy CNĐKDN Doanh nghiệp tư nhân",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nGIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\r\nDOANH NGHIỆP TƯ NHÂN\r\nMã số doanh nghiệp: 5400233981\r\nĐăng ký lần đầu: ngày 08 tháng 03 năm 2006\r\nĐăng ký thay đổi lần thứ: 3, ngày 31 tháng 10 năm 2022\r\n1. Tên doanh nghiệp\r\nDOANH NGHIỆP TƯ NHÂN VÀNG BẠC KIM THÀNH\r\n2. Trụ sở chính\r\nTổ 6, Phường Hòa Bình, Tỉnh Phú Thọ, Việt Nam\r\n3. Vốn đầu tư: 3.000.000.000 đồng\r\nBằng chữ: Ba tỷ đồng chẵn\r\n4. Chủ doanh nghiệp\r\nHọ và tên: BẠCH KIM THÀNH Giới tính: Nam\r\nSinh ngày: 22/02/1964 Dân tộc: Mường Quốc tịch: Việt Nam\r\nSố giấy tờ pháp lý của cá nhân: 017064000129\r\nNgày cấp: 18/08/2021 Nơi cấp: Cục Cảnh sát QLHC về TTXH\r\nĐịa chỉ liên lạc: Số 21 đường Cù Chính Lan, Phường Hòa Bình, Tỉnh Phú Thọ\r\nTRƯỞNG PHÒNG\r\nĐinh Công Sứ",
+  "truth": {
+   "documentNumber": "5400233981",
+   "issuedOn": "2022-10-31",
+   "expiresOn": null,
+   "taxCode": "5400233981",
+   "companyName": "DOANH NGHIỆP TƯ NHÂN VÀNG BẠC KIM THÀNH",
+   "representative": "Bạch Kim Thành",
+   "charterCapital": "3000000000",
+   "address": "Tổ 6, Phường Hòa Bình, Tỉnh Phú Thọ, Việt Nam"
+  }
+ },
+ {
+  "id": "dk06",
+  "source": "scan (OCR)",
+  "title": "Xác nhận thay đổi nội dung ĐKDN",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "SỞ TÀI CHÍNH TĨNH HƯNG YÊN CỌNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nPHONG ĐĂNG KÝ KINH DOANH Độc lập - Tự do - Hạnh phúc\nGIÁY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\nCÔNG TY CÓ PHÀN\nMã số doanh nghiệp: 0901122374\nĐăng ký lần đầu: ngày 27 tháng 09 năm 2021\nĐăng ký thay đổi lần thứ: 4, ngày 05 tháng 05 năm 2026\nTên công ty viết bằng tiếng Việt CÔNG TY CỎ PHÀN NHỰA KỸ THUẬT ĐẠI THÀNH\nĐịa chỉ trụ sở chính: Lô B7, Khu công nghiệp Thăng Long II, Tỉnh Hưng Yên\nVốn điều lệ: 120.000.000.000 đồng\nBằng chữ: Một trăm hai mươi tỷ đồng\nDanh sách cỗ đông sáng lập\nNgười đại diện theo pháp luật của công ty: 1\nHọ, chữ đệm và tên: VƯƠNG ĐÌNH KHẢI Giới tính: Nam\nChức danh: Tổng Giám đốc\nSố định danh cá nhân: 033078005590\nPHÓ TRƯỞNG PHÒNG\nĐào Xuân Lộc",
+  "truth": {
+   "documentNumber": "0901122374",
+   "issuedOn": "2026-05-05",
+   "expiresOn": null,
+   "taxCode": "0901122374",
+   "companyName": "CÔNG TY CỔ PHẦN NHỰA KỸ THUẬT ĐẠI THÀNH",
+   "representative": "Vương Đình Khải",
+   "charterCapital": "120000000000",
+   "address": "Lô B7, Khu công nghiệp Thăng Long II, Tỉnh Hưng Yên"
+  }
+ },
+ {
+  "id": "uq01",
+  "source": "PDF",
+  "title": "Giấy ủy quyền nhận hồ sơ",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CÔNG TY TNHH SX BAO BÌ TÂN LỘC\r\nPHÁT\r\nSố: 18/UQ-TLP\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập – Tự do – Hạnh phúc\r\nBình Dương, ngày 02 tháng 6 năm 2026\r\nGIẤY ỦY QUYỀN\r\nTôi tên là: Lại Văn Khương, chức vụ: Giám đốc Công ty TNHH Sản xuất Bao bì\r\nTân Lộc Phát.\r\nCCCD số 074079002216 cấp ngày 09/04/2021.\r\nNay ủy quyền cho bà: Mạc Thị Hồng Nhung, chức vụ: Nhân viên kế toán.\r\nCCCD số 074195008830 cấp ngày 27/09/2022.\r\nĐược thay mặt tôi thực hiện các việc sau tại Ngân hàng TMCP Phương Nam Việt:\r\n- nộp hồ sơ vay vốn;\r\n- nhận thông báo kết quả thẩm định;\r\n- nhận lại bản gốc giấy tờ xe.\r\nGiấy ủy quyền này có giá trị từ ngày ký đến 30/06/2026.\r\nNGƯỜI ĐƯỢC ỦY QUYỀN\r\nMạc Thị Hồng Nhung\r\nNGƯỜI ỦY QUYỀN\r\nLại Văn Khương",
+  "truth": {
+   "documentNumber": "18/UQ-TLP",
+   "issuedOn": "2026-06-02",
+   "expiresOn": "2026-06-30",
+   "grantor": "Lại Văn Khương",
+   "grantee": "Mạc Thị Hồng Nhung",
+   "scope": "nộp hồ sơ vay vốn; nhận thông báo kết quả thẩm định; nhận lại bản gốc giấy tờ xe"
+  }
+ },
+ {
+  "id": "uq02",
+  "source": "scan (OCR)",
+  "title": "Giấy ủy quyền cá nhân có công chứng",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nGIÁY UỶ QUYỀN\nHôm nay, ngày 11 tháng 02 năm 2026, tại Văn phòng công chứng Hồng Gai, Quảng Ninh.\nI BÊN UỶ QUYỀN (Bên A)\nHọ và tên: Phùng Bích Ngọc Sinh ngày: 03/09/1980\nSố CCCD: 022180004405 Cấp ngày: 15/05/2021\nNơi cư trú: Tổ 4, khu 2, phường Hồng Gai, tỉnh Quảng Ninh\nII. BỀN ĐƯỢC UỶ QUYỀN (Bên B)\nHọ và tên: Phùng Gia Bảo Sinh ngày: 21/12/1998\nSố CCCD: 022098007713 Cấp ngày: 08/08/2022\nNơi cư trú: Tổ 4, khu 2, phường Hồng Gai, tỉnh Quảng Ninh\nII. NỘI DỤNG UỶ QUYỀN\nBên B được thay Bên A rút tiền, chuyên tiền và nhận sao kê từ tài khoản số 3310 7788 2020 mở tại Ngân hàng\nTMCP Hông Hà, môi ngày không quá 200.000.000 đồng.\nIV. THỜI HẠN UY QUYỀN: 01 năm, đến hết ngày 11/02/2027.\nV. THÙ LAO: không có thù lao.\nBÊNA BÊN B\nPhùng Bích Ngọc Phùng Gia Bảo",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2026-02-11",
+   "expiresOn": "2027-02-11",
+   "grantor": "Phùng Bích Ngọc",
+   "grantee": "Phùng Gia Bảo"
+  }
+ },
+ {
+  "id": "uq03",
+  "source": "PDF",
+  "title": "Văn bản ủy quyền của Tổng Giám đốc ngân hàng",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "NGÂN HÀNG TMCP SÔNG TIỀN\r\nSố: 0877/2025/UQ-TGĐ\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT\r\nNAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nTiền Giang, ngày 19 tháng 12 năm 2025\r\nVĂN BẢN ỦY QUYỀN\r\nVề việc ký kết hợp đồng cấp tín dụng và hợp đồng tiền gửi\r\nCăn cứ Điều lệ Ngân hàng TMCP Sông Tiền ban hành ngày 28/04/2024;\r\nTỔNG GIÁM ĐỐC NGÂN HÀNG TMCP SÔNG TIỀN\r\nĐiều 1. Ông Từ Đức Thắng, Tổng Giám đốc, ủy quyền cho Bà Mai Thúy Nga, Phó Tổng\r\nGiám đốc phụ trách khách hàng doanh nghiệp, ký các hợp đồng cho vay có giá trị đến\r\n500.000.000.000 đồng và hợp đồng tiền gửi không giới hạn giá trị.\r\nĐiều 2. Bà Mai Thúy Nga không được ủy quyền lại, trừ khi có chấp thuận bằng văn bản.\r\nĐiều 3. Văn bản này thay thế Văn bản ủy quyền số 0512/2024/UQ-TGĐ ngày 02/07/2024\r\nvà có hiệu lực từ ngày 01/01/2026 đến ngày 31/12/2026.\r\nNơi nhận:\r\n- Như Điều 1;\r\n- Lưu: VT, PC.\r\nTỔNG GIÁM ĐỐC\r\nTừ Đức Thắng",
+  "truth": {
+   "documentNumber": "0877/2025/UQ-TGĐ",
+   "issuedOn": "2025-12-19",
+   "expiresOn": "2026-12-31",
+   "grantor": "Từ Đức Thắng",
+   "grantee": "Mai Thúy Nga"
+  }
+ },
+ {
+  "id": "uq04",
+  "source": "photo (OCR)",
+  "title": "Giấy ủy quyền ký hợp đồng",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CÔNG TY CP ĐIỆN MẶT TRỜI NINH SƠN\nSố: 05/2026/GUQ\nGIẦY ỦY QUYỀN\nNgười ủy quyền: Ông CHÉ QUANG LÂM ~ Chủ tịch HĐQT\nNgười được ủy quyền: Ông NGỤY THÀNH CÔNG ~ Phó Tổng Giám đốc\nNội dung ủy quyền: Đàm phán, ký kết các văn bản liên quan đến khoản vay hợp vốn của Dự án điện\nmặt trời Ninh Sơn 2.\nThời hạn: cho đến khi hoàn thành công việc nêu trên hoặc có văn bản thay thế.\nKhánh Hòa, ngày 30/03/2026\nNGƯỜI ĐƯỢC ỦY QUYỄN NGƯỜI ỦY QUYỄN\nNgụy Thành Công Chế Quang Lâm",
+  "truth": {
+   "documentNumber": "05/2026/GUQ",
+   "issuedOn": "2026-03-30",
+   "expiresOn": null,
+   "grantor": "Chế Quang Lâm",
+   "grantee": "Ngụy Thành Công"
+  }
+ },
+ {
+  "id": "uq06",
+  "source": "PDF",
+  "title": "Quyết định ủy quyền kế toán trưởng",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CÔNG TY CP THỰC PHẨM VẠN\r\nXUÂN\r\nSố: 77/QĐ-VX\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nHà Nội, ngày 05 tháng 10 năm 2026\r\nQUYẾT ĐỊNH\r\nVề việc ủy quyền giao dịch với ngân hàng\r\nTỔNG GIÁM ĐỐC CÔNG TY CỔ PHẦN THỰC PHẨM VẠN XUÂN\r\nCăn cứ Điều lệ Công ty sửa đổi ngày 16/05/2025; Căn cứ Hợp đồng bao thanh toán số\r\nBTT/2026/018 ngày 01/10/2026;\r\nQUYẾT ĐỊNH:\r\nĐiều 1. Ủy quyền cho Bà Tiêu Ngọc Ánh – Kế toán trưởng – ký giấy đề nghị ứng trước, xác\r\nnhận công nợ và đối chiếu số dư với Ngân hàng TMCP Hồng Hà.\r\nĐiều 2. Quyết định có hiệu lực kể từ ngày ký cho đến khi có quyết định khác thay thế.\r\nNơi nhận:\r\n- Như Điều 1;\r\n- Lưu: VT.\r\nTỔNG GIÁM ĐỐC\r\nĐinh Quang Huy",
+  "truth": {
+   "documentNumber": "77/QĐ-VX",
+   "issuedOn": "2026-10-05",
+   "expiresOn": null,
+   "grantor": "Đinh Quang Huy",
+   "grantee": "Tiêu Ngọc Ánh"
+  }
+ },
+ {
+  "id": "bl02",
+  "source": "scan (OCR)",
+  "title": "Bảo lãnh thanh toán",
+  "typeCode": "BAO_LANH",
+  "typeName": "Thư bảo lãnh",
+  "text": "NGÂN HÀNG TMCP ĐẠI TÍN\nCAM KÉT BẢO LÃNH THANH TOÁN\nSố 3305/BLTT-ĐT ngày 08/01/2026\nKính gửi: CÔNG TY TNHH XI MĂNG PHÚC SƠN MỚI\n(Địa chỉ: phường Nhị Chiều, thành phó Hải Phòng)\nTheo đề nghị của Công ty TNHH Vật liệu Xây dựng Hoàng Mai (Bên được bảo lãnh), Ngân hàng\nTMOP Đại Tín bảo lãnh nghĩa vụ thanh toán tiền mua xi măng theo Hợp đồng đại lý số 14/2026/HĐĐL\nngày 02/01/2026.\nGiá trị bảo lãnh tối đa: 9.000.000.000 VND\nBằng chữ: Chín tỷ đồng\nGiá trị bảo lãnh tự động giảm theo số tiền Ngân hàng đã trả thay.\nThời hạn hiệu lực của bảo lãnh: từ ngày 08/01/2026 đến 16 giờ 30 ngày 07/01/2027.\nYêu cầu trả thay phải gửi đến địa chỉ 88 Nguyễn Văn Linh, Đà Nẵng trong thời hạn hiệu lực.\nGIÁM ĐÓC CHỊ NHÁNH\nPhan Quốc Đạt",
+  "truth": {
+   "documentNumber": "3305/BLTT-ĐT",
+   "issuedOn": "2026-01-08",
+   "expiresOn": "2027-01-07",
+   "amount": "9000000000",
+   "beneficiary": "CÔNG TY TNHH XI MĂNG PHÚC SƠN MỚI"
+  }
+ },
+ {
+  "id": "bl04",
+  "source": "photo (OCR)",
+  "title": "Bảo lãnh bảo hành",
+  "typeCode": "BAO_LANH",
+  "typeName": "Thư bảo lãnh",
+  "text": "Ngân hàng TMCP Sông Tiền\nNgày 02 tháng 11 năm 2026\nTHƯ BẢO LÃNH BẢO HÀNH\nSố: BH-0098/ST\nNgười nhận bảo lãnh: Bệnh viện Đa khoa Khu vực Cái Bè\nBên được bảo lãnh: Công ty TNHH Thiết bị Y tế Ánh Dương\nHợp đồng gốc: Hợp đồng cung cấp máy siêu âm số 31/2026/HĐCC, giá trị 8.300.000.000 đồng\nSố tiền bảo lãnh: 415.000.000 đồng (5% giá trị hợp đồng)\nBằng chữ: Bồn trăm mười lăm triệu đồng\nNgày hết hiệu lực: 01/11/2028\nNgân hàng cam kết thanh toán trong 05 ngày làm việc sau khi nhận yêu cầu bằng văn bản của Người nhận bảo\nlãnh.\nTUQ. TÔNG GIÁM ĐÓC\nHứa Kim Ngân",
+  "truth": {
+   "documentNumber": "BH-0098/ST",
+   "issuedOn": "2026-11-02",
+   "expiresOn": "2028-11-01",
+   "amount": "415000000",
+   "beneficiary": "Bệnh viện Đa khoa Khu vực Cái Bè"
+  }
+ },
+ {
+  "id": "nd01",
+  "source": "photo (OCR)",
+  "title": "Căn cước mặt trước",
+  "typeCode": "GIAY_TO_NDD",
+  "typeName": "Giấy tờ người đại diện",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nSOCIALIST REPUBLIC OF VIET NAM\nCĂN CƯỚC CÔNG DÂN\nCitizen Identity Card\nSố / No.: 079185004417\nHọ và tên / Full name: TRẦN THỊ HẢI YÊN\nNgày sinh / Dafe of birth: 11/08/1985\nGiới tính / Sex: Nữ Quốc tịch / Nationality: Việt Nam\nQuê quán / Place of origin: Hóc Môn, Thành phố Hồ Chí Minh\nNơi thường trú / Place of residence: 47/3 Tân Thới Nhất 8, Thành phố Hồ Chí Minh\nCó giá trị đến / Date of expiry: 11/08/2045",
+  "truth": {
+   "documentNumber": "079185004417",
+   "issuedOn": null,
+   "expiresOn": "2045-08-11"
+  }
+ },
+ {
+  "id": "nd02",
+  "source": "scan (OCR)",
+  "title": "Thẻ căn cước hai mặt",
+  "typeCode": "GIAY_TO_NDD",
+  "typeName": "Giấy tờ người đại diện",
+  "text": "BỘ CÔNG AN\nCĂN CƯỚC\nIDENTITY CARD\n\nSố định danh cá nhân / Personal identification number: 040071012268\nHọ, chữ đệm và tên khai sinh / Full name: CAO TIỀN DŨNG\nNgày, tháng, năm sinh / Date of birth: 30/12/1971\nGiới tính / Sex: Nam Quốc tịch / Nationality: Việt Nam\nNơi cư trú / Place of residence: Số 14 Lê Viết Thuật, phường Trường Vinh, Nghệ An\nNơi đăng ký khai sinh / Place of birth: Nghi Lộc, Nghệ An\nNgày, tháng, năm cấp / Date of issue: 14/01/2025\nNgày, tháng, năm hết hạn / Date of expiry: 30/12/2031",
+  "truth": {
+   "documentNumber": "040071012268",
+   "issuedOn": "2025-01-14",
+   "expiresOn": "2031-12-30"
+  }
+ },
+ {
+  "id": "nd03",
+  "source": "scan (OCR)",
+  "title": "Hộ chiếu",
+  "typeCode": "GIAY_TO_NDD",
+  "typeName": "Giấy tờ người đại diện",
+  "text": "VIỆT NAM\n\nHỘ CHIẾU / PASSPORT\nLoại / Type: P Mã số / Code: VNM\nSố hộ chiếu / Passport No: K0412985\nHọ và tên / Full name: MAI THÚY NGA\nQuốc tịch / Nationality: VIỆT NAM / VIETNAMESE\nNgày sinh / Date of birth: 09/12/1979\nGiới tính / Sex: Nữ / F Nơi sinh / Place of birth: TIỀN GIANG\nNgày cấp / Date of issue: 22/05/2024\nCó giá trị đến / Date of expiry: 22/05/2034\nNơi cấp / Place of issue: Cục Quản lý xuất nhập cảnh",
+  "truth": {
+   "documentNumber": "K0412985",
+   "issuedOn": "2024-05-22",
+   "expiresOn": "2034-05-22"
+  }
+ },
+ {
+  "id": "pl01",
+  "source": "PDF",
+  "title": "Phụ lục gia hạn hợp đồng",
+  "typeCode": "PHU_LUC",
+  "typeName": "Phụ lục hợp đồng",
+  "text": "NGÂN HÀNG TMCP ĐẠI TÍN – CHI NHÁNH HUẾ\r\nPHỤ LỤC HỢP ĐỒNG\r\nSố: PL02-112/CL-ĐT/2026\r\nKèm theo Hợp đồng dịch vụ chi trả lương số 112/CL-ĐT/2026 ngày 24/02/2026\r\nHôm nay, ngày 10 tháng 02 năm 2027, hai bên thống nhất:\r\nĐiều 1. Gia hạn thời hạn Hợp đồng thêm 12 tháng. Ngày hết hiệu lực được sửa từ\r\n23/02/2027 thành 23/02/2028.\r\nĐiều 2. Phí dịch vụ giảm từ 2.200 đồng xuống 1.650 đồng/giao dịch kể từ ngày\r\n01/03/2027.\r\nĐiều 3. Các điều khoản khác của Hợp đồng giữ nguyên.\r\nCÔNG TY CP MAY PHÚ HÒA AN\r\nTôn Nữ Mỹ Linh\r\nNGÂN HÀNG\r\nCao Bá Hưng",
+  "truth": {
+   "documentNumber": "PL02-112/CL-ĐT/2026",
+   "issuedOn": "2027-02-10",
+   "expiresOn": "2028-02-23"
+  }
+ },
+ {
+  "id": "pl02",
+  "source": "scan (OCR)",
+  "title": "Phụ lục lịch trả nợ",
+  "typeCode": "PHU_LUC",
+  "typeName": "Phụ lục hợp đồng",
+  "text": "PHỤ LỤC 01: LỊCH TRẢ NỢ GÓC VÀ LÃI\nSố: 0318/PL01 — Hợp đồng cho vay từng lằn số 0318/HĐCV/NHPN-CNBD\nBên vay: Công ty TNHH Sản xuất Bao bì Tân Lộc Phát. Ngày giải ngân: 22/04/2026.\nKỳ 1- 22/07/2026 Gốc 375.000.000 Lãi 94.245.000\nKỳ 2-— 22/10/2026 Góc 375.000.000 Lãi 87.330.000\nKỳ 3— 22/01/2027 Gốc 375.000.000 Lãi 79.391.000\nKỳ 4 — 22/04/2027 Góc 375.000.000 Lãi 69.904.000\nCác kỳ sau trả theo thông báo của Ngân hàng, kỳ cuối vào ngày 22/04/2029.\nBình Dương, ngày 22 tháng 4 năm 2026\nBỀN VAY BỀN CHO VAY\nLại Văn Khương Trịnh Ngọc Hà",
+  "truth": {
+   "documentNumber": "0318/PL01",
+   "issuedOn": "2026-04-22",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "pl03",
+  "source": "PDF",
+  "title": "Phụ lục điều chỉnh lãi suất",
+  "typeCode": "PHU_LUC",
+  "typeName": "Phụ lục hợp đồng",
+  "text": "NGÂN HÀNG NÔNG THÔN MỚI\r\nSố: 03/PLHĐ-2614\r\nLâm Đồng, ngày 30 tháng 11 năm 2026\r\nPHỤ LỤC SỬA ĐỔI, BỔ SUNG HỢP ĐỒNG TÍN DỤNG\r\nCăn cứ Hợp đồng tín dụng số 2614-LAV-202601155 ngày 29/05/2026;\r\n1. Điều chỉnh lãi suất cho vay từ 7,5%/năm xuống 7,1%/năm, áp dụng từ ngày\r\n01/12/2026.\r\n2. Kỳ điều chỉnh lãi suất tiếp theo: ngày 01/06/2027.\r\n3. Phụ lục có hiệu lực từ ngày ký và là một phần của Hợp đồng tín dụng.\r\nKHÁCH HÀNG\r\nNguyễn Thị Thu Sương\r\nNGÂN HÀNG\r\nK'Brêu Hoàng",
+  "truth": {
+   "documentNumber": "03/PLHĐ-2614",
+   "issuedOn": "2026-11-30",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "bb01",
+  "source": "PDF",
+  "title": "Biên bản họp Hội đồng thành viên",
+  "typeCode": "BIEN_BAN",
+  "typeName": "Biên bản",
+  "text": "CÔNG TY TNHH SẢN XUẤT BAO BÌ\r\nTÂN LỘC PHÁT\r\nSố: 04/2026/BB-HĐTV\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nBIÊN BẢN HỌP HỘI ĐỒNG THÀNH VIÊN\r\nThời gian: 14 giờ 00 ngày 27/02/2026. Địa điểm: phòng họp nhà máy.\r\nThành phần: ông Lại Văn Khương (55% vốn), ông Lại Văn Khánh (45% vốn). Thư ký: bà\r\nMạc Thị Hồng Nhung.\r\nNội dung: Hội đồng thành viên thống nhất vay Ngân hàng TMCP Phương Nam Việt số tiền\r\ntối đa 4.500.000.000 đồng, thời hạn 36 tháng, để mua máy bế và máy dán hộp.\r\nGiao ông Lại Văn Khương ký hồ sơ vay trước ngày 31/03/2026.\r\nBiểu quyết: 100% tán thành. Biên bản kết thúc lúc 15 giờ 10 cùng ngày.\r\nTHƯ KÝ\r\nMạc Thị Hồng Nhung\r\nCHỦ TỊCH HĐTV\r\nLại Văn Khương",
+  "truth": {
+   "documentNumber": "04/2026/BB-HĐTV",
+   "issuedOn": "2026-02-27",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "bb02",
+  "source": "photo (OCR)",
+  "title": "Biên bản bàn giao tài sản",
+  "typeCode": "BIEN_BAN",
+  "typeName": "Biên bản",
+  "text": "BIÊN BẢN GIAO NHẬN TÀI SẲN CẢM CÓ\nLập ngày 16 tháng 9 năm 2026 tại Ngân hàng TMCP Sông Tiền - Chi nhánh Mỹ Tho\nCăn cứ Hợp đồng cầm cố số 219/HĐCC ngày 14/09/2026\nBên giao: Ông Tạ Minh Triết - Công ty TNHH Nội thất Gỗ Việt Hòa\nBên nhận: Bà Hứa Kim Ngân - Trưởng phòng kho quỹ\nTài sản giao nhận: 01 thẻ tiết kiệm bản gốc số AC 5521907, mệnh giá 1.500.000.000 đồng\nTình trạng: nguyên vẹn, không tẩy xóa.\nBÊN GIAO BÊN NHẬN\nTạ Minh Triết Hứa Kim Ngân",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2026-09-16",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "bb03",
+  "source": "scan (OCR)",
+  "title": "Biên bản đối chiếu công nợ",
+  "typeCode": "BIEN_BAN",
+  "typeName": "Biên bản",
+  "text": "BIÊN BẢN ĐÓI CHIẾU SÓ DƯ NỢ VAY\nSố 12-ĐÐC/2026\nSố liệu đền ngày 30/06/2026\n\nHôm nay, ngày 03/07/2026, Ngân hàng TMCP Phương Nam Việt và Công ty TNHH Thép Hưng\nNghiệp cùng xác nhận:\nBiên bản lập thành 02 bản. Quá ngày 15/07/2026 không có ý kiến khác thì số liệu trên được coi là\nđúng.\n\nKHÁCH HÀNG NGÂN HÀNG\n\nNgô Đình Trọng Lưu Hải Yến",
+  "truth": {
+   "documentNumber": "12-ĐC/2026",
+   "issuedOn": "2026-07-03",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "tc01",
+  "source": "PDF",
+  "title": "Báo cáo tài chính 2025 có kiểm toán",
+  "typeCode": "BAO_CAO_TAI_CHINH",
+  "typeName": "Báo cáo tài chính",
+  "text": "CÔNG TY TNHH KIỂM TOÁN AN\r\nVIỆT NAM\r\nSố: 0226/2026/BCKT-AVN\r\nHà Nội, ngày 20 tháng 03 năm 2026\r\nBÁO CÁO KIỂM TOÁN ĐỘC LẬP\r\nKính gửi: Hội đồng quản trị Công ty Cổ phần Thực phẩm Vạn Xuân\r\nChúng tôi đã kiểm toán báo cáo tài chính kèm theo, được lập ngày 05/03/2026, gồm\r\nBảng cân đối kế toán tại ngày 31/12/2025, Báo cáo kết quả hoạt động kinh doanh\r\ncho năm tài chính kết thúc cùng ngày.\r\nTheo ý kiến của chúng tôi, báo cáo tài chính đã phản ánh trung thực và hợp lý tình\r\nhình tài chính của Công ty tại ngày 31/12/2025.\r\nTổng tài sản 186.420.000.000 162.905.000.000\r\nNợ phải trả 97.310.000.000 88.114.000.000\r\nLợi nhuận sau thuế 11.862.000.000 9.047.000.000\r\nSố liệu năm 2024 do công ty kiểm toán khác kiểm toán, báo cáo đề ngày\r\n28/03/2025.\r\nKiểm toán viên\r\nGiáp Văn Lưu\r\nPhó Tổng Giám đốc\r\nTriệu Mỹ Duyên",
+  "truth": {
+   "documentNumber": "0226/2026/BCKT-AVN",
+   "issuedOn": "2026-03-20",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "pa01",
+  "source": "scan (OCR)",
+  "title": "Phương án vay vốn mua xe",
+  "typeCode": "PHUONG_AN_KD",
+  "typeName": "Phương án kinh doanh / sử dụng vốn",
+  "text": "CÔNG TY TNHH DU LỊCH BIỂN XANH\nPHƯƠNG ÁN SỬ DỤNG VỐN VAY VÀ TRẢ NỢ\n1. Nhu cầu vốn: mua 04 xe khách 29 chỗ, tổng 5.760.000.000 đồng; vốn tự có 1.728.000.000\nđồng; đề nghị vay 4.032.000.000 đồng.\n2. Doanh thu dự kiến từ 01/11/2026 đến 31/10/2027: 9.600.000.000 đồng.\n3. Nguồn trả nợ: doanh thu chạy tour và cho thuê xe hợp đồng. Dự kiến trả hết nợ trong 48\ntháng.\n4. Rủi ro: giá nhiên liệu tăng, mùa thấp điểm từ tháng 11 đến tháng 3.\nHạ Long, ngày 08 tháng 09 năm 2026\nGIÁM ĐỐC\nPhùng Bích Ngọc",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2026-09-08",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "kh01",
+  "source": "PDF",
+  "title": "Thông báo phê duyệt tín dụng",
+  "typeCode": "KHAC",
+  "typeName": "Tài liệu khác",
+  "text": "NGÂN HÀNG TMCP PHƯƠNG NAM\r\nVIỆT\r\nSố: 1147/TB-PNV\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nTP. Hồ Chí Minh, ngày 12 tháng 3 năm 2026\r\nTHÔNG BÁO PHÊ DUYỆT CẤP TÍN DỤNG\r\nKính gửi: Công ty TNHH Sản xuất Bao bì Tân Lộc Phát\r\nCăn cứ Giấy đề nghị vay vốn ngày 02/03/2026, Ngân hàng đồng ý cho Quý công ty vay\r\n4.500.000.000 đồng, thời hạn 36 tháng, lãi suất 8,4%/năm.\r\nQuý công ty hoàn tất hồ sơ và ký hợp đồng tín dụng. Thông báo này có giá trị đến ngày\r\n10/06/2026.\r\nGIÁM ĐỐC KHỐI KHDN\r\nDoãn Hồng Quân",
+  "truth": {
+   "documentNumber": "1147/TB-PNV",
+   "issuedOn": "2026-03-12",
+   "expiresOn": "2026-06-10"
+  }
+ },
+ {
+  "id": "kh03",
+  "source": "PDF",
+  "title": "Chứng thư thẩm định giá",
+  "typeCode": "KHAC",
+  "typeName": "Tài liệu khác",
+  "text": "CÔNG TY CP THẨM ĐỊNH GIÁ SAO\r\nVIỆT\r\nSố: 1108/CT-TĐG-SV\r\nCà Mau, ngày 30 tháng 10 năm 2025\r\nCHỨNG THƯ THẨM ĐỊNH GIÁ\r\nKính gửi: Ngân hàng TMCP Đất Mũi – Phòng giao dịch Tân Thành\r\nCăn cứ Hợp đồng thẩm định giá số 512/HĐ ngày 13/10/2025; khảo sát hiện trạng\r\nngày 17/10/2025.\r\nTài sản thẩm định: quyền sử dụng 4.215 m2 đất và nhà xưởng của Công ty TNHH\r\nThủy sản Bình Minh Cà Mau.\r\nThời điểm thẩm định giá: tháng 10/2025.\r\nKết quả: 25.700.000.000 đồng (Hai mươi lăm tỷ bảy trăm triệu đồng).\r\nChứng thư có hiệu lực 06 tháng kể từ ngày phát hành, hết hạn ngày 30/04/2026.\r\nThẩm định viên\r\nSử Văn Hoạch\r\nGIÁM ĐỐC\r\nLâm Thị Tố Như",
+  "truth": {
+   "documentNumber": "1108/CT-TĐG-SV",
+   "issuedOn": "2025-10-30",
+   "expiresOn": "2026-04-30"
+  }
+ },
+ {
+  "id": "kh04",
+  "source": "photo (OCR)",
+  "title": "Quyết định bổ nhiệm giám đốc",
+  "typeCode": "KHAC",
+  "typeName": "Tài liệu khác",
+  "text": "CÔNG TY TNHH THÉP HƯNG NGHIỆP\nSố: 02/QĐ-HĐTV ~ TP. Hồ Chí Minh, ngày 05 tháng 01 năm 2026\nQUYẾT ĐỊNH BỔ NHIỆM GIÁM ĐỐC\n\nCăn cứ Biên bản họp Hội đồng thành viên ngày 29/12/2025;\n\nĐiều 1. Bổ nhiệm ông Ngô Đình Trọng, sinh ngày 19/07/1982, giữ chức Giám đốc Công ty.\n\nĐiều 2. Nhiệm kỳ 05 năm, từ ngày 10/01/2026 đến ngày 09/01/2031.\n\nĐiều 3. Ông Ngô Đình Trọng và các phòng ban chịu trách nhiệm thi hành quyết định này.\nCHỦ TỊCH HĐTV\nTưởng Phi Long",
+  "truth": {
+   "documentNumber": "02/QĐ-HĐTV",
+   "issuedOn": "2026-01-05",
+   "expiresOn": "2031-01-09"
+  }
+ }
+]

@@ -1,0 +1,176 @@
+[
+ {
+  "id": "hd02",
+  "source": "PDF",
+  "title": "Hợp đồng hạn mức thấu chi",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "HỢP ĐỒNG CẤP HẠN MỨC THẤU CHI TÀI KHOẢN\r\nMã hợp đồng: TC-2026-00417\r\nLập tại Đà Nẵng ngày 06 tháng 7 năm 2026\r\nBÊN A (NGÂN HÀNG): NGÂN HÀNG TMCP ĐẠI TÍN – CHI NHÁNH HẢI CHÂU\r\nĐịa chỉ 88 Nguyễn Văn Linh, phường Hải Châu, Đà Nẵng\r\nĐại diện Ông Phan Quốc Đạt – Phó Giám đốc chi nhánh\r\nBÊN B (KHÁCH HÀNG): CÔNG TY CỔ PHẦN DƯỢC PHẨM MINH KHANG\r\nMã số thuế 0401977236\r\nĐại diện Bà Huỳnh Thị Diễm My – Tổng Giám đốc\r\nSố tài khoản 1090 0045 8821 tại Bên A\r\nĐiều 1. Hạn mức\r\nBên A đồng ý cho Bên B chi vượt số dư có trên tài khoản thanh toán với hạn mức tối\r\nđa 2.000.000.000 đồng (hai tỷ đồng chẵn). Mỗi lần thấu chi không quá 500.000.000\r\nđồng.\r\nĐiều 2. Thời hạn hiệu lực của hạn mức: 12 tháng, bắt đầu từ 06/07/2026 và kết thúc\r\nvào 05/07/2027.\r\nĐiều 3. Lãi suất thấu chi: 9,1%/năm tính trên số tiền và số ngày thấu chi thực tế. Phí\r\nduy trì hạn mức 0,2%/năm trên hạn mức chưa sử dụng.\r\nĐiều 4. Hình thức bảo đảm: cho vay không có tài sản bảo đảm.\r\nĐiều 5. Bên B phải đưa số dư thấu chi về 0 ít nhất một lần trong mỗi 90 ngày.\r\nĐẠI DIỆN BÊN A\r\nPhan Quốc Đạt\r\nĐẠI DIỆN BÊN B\r\nHuỳnh Thị Diễm My",
+  "truth": {
+   "documentNumber": "TC-2026-00417",
+   "issuedOn": "2026-07-06",
+   "expiresOn": "2027-07-05",
+   "borrower": "Công ty Cổ phần Dược phẩm Minh Khang",
+   "amount": "2000000000",
+   "interestRate": "9,1%/năm",
+   "term": "12 tháng"
+  }
+ },
+ {
+  "id": "hd04",
+  "source": "PDF",
+  "title": "Hợp đồng thuê kho",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập – Tự do – Hạnh phúc\r\nHỢP ĐỒNG THUÊ KHO BÃI\r\nSố 07/HĐTK/VT-AP\r\nHợp đồng này được lập ngày 15/01/2026 giữa:\r\nBÊN CHO THUÊ: Công ty Cổ phần Vận tải Vĩnh Tường, trụ sở tại 215 quốc lộ 5, phường\r\nHồng Bàng, Hải Phòng. Đại diện: ông Vũ Duy Thái, Tổng Giám đốc.\r\nBÊN THUÊ: Công ty TNHH An Phú Logistics, trụ sở tại 19 Lê Hồng Phong, phường Ngô\r\nQuyền, Hải Phòng. Đại diện: bà Bùi Khánh Ly, Giám đốc.\r\n1. Đối tượng thuê: kho số 3, diện tích 1.200 m2, bàn giao ngày 01/02/2026.\r\n2. Thời hạn thuê: 03 năm, từ 01/02/2026 đến hết 31/01/2029.\r\n3. Giá thuê: 85.000.000 đồng/tháng (tám mươi lăm triệu đồng), chưa gồm thuế GTGT. Từ\r\nnăm thứ hai giá thuê tăng 5% mỗi năm.\r\n4. Tiền đặt cọc: 255.000.000 đồng, trả trong 05 ngày kể từ ngày ký.\r\n5. Bên thuê chậm thanh toán chịu lãi 0,05%/ngày trên số tiền chậm trả.\r\n6. Hợp đồng lập thành 04 bản, mỗi bên giữ 02 bản.\r\nBÊN CHO THUÊ\r\nVũ Duy Thái\r\nBÊN THUÊ\r\nBùi Khánh Ly",
+  "truth": {
+   "documentNumber": "07/HĐTK/VT-AP",
+   "issuedOn": "2026-01-15",
+   "expiresOn": "2029-01-31",
+   "term": "03 năm"
+  }
+ },
+ {
+  "id": "hd07",
+  "source": "PDF",
+  "title": "Hợp đồng tiền gửi có kỳ hạn",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "HỢP ĐỒNG TIỀN GỬI CÓ KỲ HẠN\r\nSố tham chiếu: TG.0091.26\r\nNgày hợp đồng 03/08/2026\r\nBên nhận tiền gửi Ngân hàng TMCP Sông Tiền – Hội sở\r\nBên gửi tiền Công ty Cổ phần Bảo hiểm Hoàn Mỹ\r\nMã số thuế bên gửi 0315560987\r\nSố tiền gửi VND 50.000.000.000\r\nBằng chữ Năm mươi tỷ đồng\r\nKỳ hạn 06 tháng\r\nNgày gửi tiền 03/08/2026\r\nNgày đáo hạn 03/02/2027\r\nLãi suất 5,35%/năm, trả lãi cuối kỳ\r\nLãi suất rút trước hạn 0,1%/năm\r\nTài khoản nhận gốc và lãi 0071 2255 9900\r\n1. Bên gửi tiền được cầm cố khoản tiền gửi này để vay vốn tại Bên nhận tiền gửi.\r\n2. Trường hợp ngày đáo hạn là ngày nghỉ, việc chi trả thực hiện vào ngày làm\r\nviệc kế tiếp.\r\n3. Hợp đồng áp dụng Thông tư số 49/2018/TT-NHNN ngày 31/12/2018.\r\nBÊN GỬI TIỀN\r\nĐoàn Thế Vinh\r\nBÊN NHẬN TIỀN GỬI\r\nMai Thúy Nga",
+  "truth": {
+   "documentNumber": "TG.0091.26",
+   "issuedOn": "2026-08-03",
+   "expiresOn": "2027-02-03",
+   "borrower": "Công ty Cổ phần Bảo hiểm Hoàn Mỹ",
+   "amount": "50000000000",
+   "interestRate": "5,35%/năm",
+   "term": "06 tháng"
+  }
+ },
+ {
+  "id": "hd11",
+  "source": "PDF",
+  "title": "Hợp đồng bao thanh toán",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "HỢP ĐỒNG BAO THANH TOÁN NỘI ĐỊA\r\nSố: BTT/2026/018 Hà Nội, ngày 01 tháng 10 năm 2026\r\nĐơn vị bao thanh toán: NGÂN HÀNG TMCP HỒNG HÀ (sau đây gọi là \"Ngân\r\nhàng\"), số 5 Lý Thái Tổ, Hà Nội\r\nBên bán hàng: CÔNG TY CỔ PHẦN THỰC PHẨM VẠN XUÂN (sau đây gọi là\r\n\"Khách hàng\"), MST 0107733519\r\nBên mua hàng: Công ty TNHH Siêu thị Bách Gia\r\nĐiều 1. Ngân hàng cấp cho Khách hàng hạn mức bao thanh toán 25.000.000.000\r\nđồng, bằng chữ: hai mươi lăm tỷ đồng. Tỷ lệ ứng trước tối đa 80% giá trị khoản\r\nphải thu.\r\nĐiều 2. Lãi suất ứng trước 0,72%/tháng. Phí bao thanh toán 0,3% giá trị hóa\r\nđơn.\r\nĐiều 3. Hạn mức này có hiệu lực từ ngày ký hợp đồng đến ngày 30 tháng 9 năm\r\n2027.\r\nĐiều 4. Khoản phải thu được bao thanh toán có thời hạn thanh toán còn lại\r\nkhông quá 120 ngày.\r\nKHÁCH HÀNG\r\nĐinh Quang Huy\r\nNGÂN HÀNG\r\nQuách Thùy Dung",
+  "truth": {
+   "documentNumber": "BTT/2026/018",
+   "issuedOn": "2026-10-01",
+   "expiresOn": "2027-09-30",
+   "borrower": "Công ty Cổ phần Thực phẩm Vạn Xuân",
+   "amount": "25000000000",
+   "interestRate": "0,72%/tháng"
+  }
+ },
+ {
+  "id": "uq05",
+  "source": "PDF",
+  "title": "Hợp đồng ủy quyền quản lý tài khoản",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nHỢP ĐỒNG ỦY QUYỀN\r\nSố 402/2026/HĐUQ\r\nCác bên ký kết ngày 21/07/2026:\r\nBên ủy quyền Bà Lục Thị Kim Chi, sinh năm 1959, CCCD 008159000342\r\nĐịa chỉ Số 7 ngõ 12 phố Trần Phú, phường Minh Xuân, tỉnh Tuyên\r\nQuang\r\nBên nhận ủy\r\nquyền\r\nÔng Âu Dương Tuấn Kiệt, sinh năm 1986, CCCD\r\n008086002917\r\nĐịa chỉ Số 7 ngõ 12 phố Trần Phú, phường Minh Xuân, tỉnh Tuyên\r\nQuang\r\nĐiều 1. Bên nhận ủy quyền quản lý tài khoản tiết kiệm số 8812 0099 1234, làm\r\nthủ tục tất toán, gửi lại hoặc chuyển kỳ hạn thay Bên ủy quyền.\r\nĐiều 2. Thời hạn ủy quyền là 24 tháng kể từ ngày ký, tức là đến ngày\r\n21/07/2028.\r\nĐiều 3. Thù lao: 3.000.000 đồng/tháng.\r\nBÊN ỦY QUYỀN\r\nLục Thị Kim Chi\r\nBÊN NHẬN ỦY QUYỀN\r\nÂu Dương Tuấn Kiệt",
+  "truth": {
+   "documentNumber": "402/2026/HĐUQ",
+   "issuedOn": "2026-07-21",
+   "expiresOn": "2028-07-21",
+   "grantor": "Lục Thị Kim Chi",
+   "grantee": "Âu Dương Tuấn Kiệt"
+  }
+ },
+ {
+  "id": "bl01",
+  "source": "PDF",
+  "title": "Bảo lãnh dự thầu",
+  "typeCode": "BAO_LANH",
+  "typeName": "Thư bảo lãnh",
+  "text": "NGÂN HÀNG TMCP HỒNG HÀ\r\nCHI NHÁNH HÀ ĐÔNG\r\nHà Nội, ngày 11 tháng 8 năm 2026\r\nBẢO LÃNH DỰ THẦU\r\nSố: BLDT-26/0451\r\nBên thụ hưởng: Ban Quản lý dự án đầu tư xây dựng khu vực Phú Xuyên\r\nNgày phát hành bảo lãnh: 11/08/2026\r\nBên bảo lãnh: Ngân hàng TMCP Hồng Hà – Chi nhánh Hà Đông, 121 Quang Trung, Hà\r\nNội\r\nChúng tôi được thông báo rằng Công ty Cổ phần Xây dựng Trung Kiên (Bên yêu cầu bảo\r\nlãnh) sẽ tham dự thầu gói thầu số 04 \"Cải tạo Trường THCS Phú Minh\" theo Thư mời\r\nthầu/E-TBMT số IB2600231187.\r\nChúng tôi cam kết trả cho Bên thụ hưởng một khoản tiền là 680.000.000 đồng (Sáu trăm\r\ntám mươi triệu đồng) khi nhận được văn bản thông báo nhà thầu vi phạm.\r\nBảo lãnh này có hiệu lực trong 120 ngày, kể từ ngày 11/08/2026 đến hết ngày 09/12/2026.\r\nĐẠI DIỆN BÊN BẢO LÃNH\r\nKhúc Thừa Dụ An",
+  "truth": {
+   "documentNumber": "BLDT-26/0451",
+   "issuedOn": "2026-08-11",
+   "expiresOn": "2026-12-09",
+   "amount": "680000000",
+   "beneficiary": "Ban Quản lý dự án đầu tư xây dựng khu vực Phú Xuyên"
+  }
+ },
+ {
+  "id": "bl03",
+  "source": "PDF",
+  "title": "Bảo lãnh hoàn trả tiền tạm ứng",
+  "typeCode": "BAO_LANH",
+  "typeName": "Thư bảo lãnh",
+  "text": "NGÂN HÀNG TMCP PHƯƠNG NAM\r\nVIỆT\r\nSố: 20/2026/BLTU-PNV\r\nTP. Hồ Chí Minh, ngày 18/5/2026\r\nTHƯ BẢO LÃNH HOÀN TRẢ TIỀN TẠM ỨNG\r\nKính gửi: Tổng công ty Cảng Miền Trung (sau đây gọi là Chủ đầu tư)\r\nCăn cứ Hợp đồng xây lắp số 09/HĐXL-2026 ngày 04/05/2026, trị giá\r\n72.000.000.000 đồng, giữa Chủ đầu tư và Công ty Cổ phần Công trình Biển Nam\r\nHải (Nhà thầu);\r\nTheo hợp đồng, Nhà thầu được tạm ứng 20% giá trị hợp đồng, tương đương\r\n14.400.000.000 đồng.\r\nChúng tôi, Ngân hàng TMCP Phương Nam Việt, theo yêu cầu của Nhà thầu, đồng\r\ný vô điều kiện, không hủy ngang trả cho Chủ đầu tư khi có yêu cầu số tiền không\r\nvượt quá 14.400.000.000 đồng (mười bốn tỷ bốn trăm triệu đồng).\r\nBảo lãnh có hiệu lực từ ngày Nhà thầu nhận được tiền tạm ứng cho đến ngày\r\n31/03/2027 hoặc khi Chủ đầu tư thu hồi hết tiền tạm ứng, tùy ngày nào đến\r\ntrước.\r\nPHÓ TỔNG GIÁM ĐỐC\r\nDoãn Hồng Quân",
+  "truth": {
+   "documentNumber": "20/2026/BLTU-PNV",
+   "issuedOn": "2026-05-18",
+   "expiresOn": "2027-03-31",
+   "amount": "14400000000",
+   "beneficiary": "Tổng công ty Cảng Miền Trung"
+  }
+ },
+ {
+  "id": "nd04",
+  "source": "PDF",
+  "title": "Bản sao căn cước có chứng thực",
+  "typeCode": "GIAY_TO_NDD",
+  "typeName": "Giấy tờ người đại diện",
+  "text": "CĂN CƯỚC CÔNG DÂN\r\nSố 033078005590\r\nHọ và tên VƯƠNG ĐÌNH KHẢI\r\nNgày sinh 16/03/1978\r\nGiới tính Nam\r\nNơi thường trú Thôn Đoài, xã Yên Mỹ, tỉnh Hưng Yên\r\nCó giá trị đến 16/03/2038\r\nĐặc điểm nhân dạng Sẹo chấm cách 1 cm dưới đuôi mắt trái\r\nNgày, tháng, năm 29/06/2021\r\nCơ quan cấp Cục trưởng Cục Cảnh sát quản lý hành chính về trật tự xã hội\r\nCHỨNG THỰC BẢN SAO ĐÚNG VỚI BẢN CHÍNH\r\nSố chứng thực 2217 quyển số 02/2026-SCT/BS\r\nNgày 04 tháng 05 năm 2026\r\nCHỦ TỊCH ỦY BAN NHÂN DÂN XÃ\r\nĐặng Văn Bé",
+  "truth": {
+   "documentNumber": "033078005590",
+   "issuedOn": "2021-06-29",
+   "expiresOn": "2038-03-16"
+  }
+ },
+ {
+  "id": "dn01",
+  "source": "PDF",
+  "title": "Giấy đề nghị phát hành bảo lãnh",
+  "typeCode": "DE_NGHI_DICH_VU",
+  "typeName": "Đề nghị sử dụng dịch vụ",
+  "text": "CÔNG TY CP XÂY DỰNG TRUNG\r\nKIÊN\r\nSố: 88/CV-TK\r\nHà Nội, ngày 05 tháng 08 năm 2026\r\nGIẤY ĐỀ NGHỊ PHÁT HÀNH BẢO LÃNH\r\nKính gửi: Ngân hàng TMCP Hồng Hà – Chi nhánh Hà Đông\r\nCông ty Cổ phần Xây dựng Trung Kiên, MST 0104466120, đề nghị Ngân hàng\r\nphát hành bảo lãnh dự thầu:\r\nBên nhận bảo lãnh\r\nBan Quản lý dự án đầu tư xây dựng khu vực Phú\r\nXuyên\r\nSố tiền 680.000.000 đồng\r\nThời gian hiệu lực đề\r\nnghị 120 ngày kể từ ngày đóng thầu 11/08/2026\r\nHình thức bảo đảm Ký quỹ 10%\r\nChúng tôi cam kết hoàn trả số tiền Ngân hàng đã trả thay.\r\nGIÁM ĐỐC\r\nThân Trọng Nghĩa",
+  "truth": {
+   "documentNumber": "88/CV-TK",
+   "issuedOn": "2026-08-05",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "dn02",
+  "source": "scan (OCR)",
+  "title": "Đăng ký thay đổi mẫu chữ ký",
+  "typeCode": "DE_NGHI_DICH_VU",
+  "typeName": "Đề nghị sử dụng dịch vụ",
+  "text": "NGÂN HÀNG TMCP HỎNG HÀ\nPHIẾU ĐĂNG KÝ THAY ĐÔI MẪU DÁU, MẪU CHỮ KÝ\nMẫu biểu số: MB-07/KHDN\nTên khách hàng: Công ty Cổ phần Thực phẩm Vạn Xuân\nSố tài khoản: 1200 5566 7788\nNgười ký thay đồi: Bà Tiêu Ngọc Ánh — Kế toán trưởng, CCCD 001188009245 cấp ngày 02/03/2022\nMẫu mới có hiệu lực sử dụng từ ngày 15/10/2026. Mẫu cũ đăng ký ngày 20/06/2023 hết hiệu lực từ thời điểm\nnay.\nHà Nội, ngày 12 tháng 10 năm 2026\nCHỦ TÀI KHOẢN GIAO DỊCH VIÊN\nDinh Quang Huy Nông Thị Thơm",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2026-10-12",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "dl01",
+  "source": "PDF",
+  "title": "Điều lệ công ty TNHH MTV",
+  "typeCode": "DIEU_LE",
+  "typeName": "Điều lệ công ty",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nĐIỀU LỆ\r\nCÔNG TY TNHH MỘT THÀNH VIÊN THƯƠNG MẠI DỊCH VỤ HẢI YẾN\r\nCăn cứ Luật Doanh nghiệp số 68/2014/QH13 được Quốc hội thông qua ngày 26/11/2014;\r\nĐiều 1. Chủ sở hữu công ty: bà Trần Thị Hải Yến, sinh ngày 11/08/1985, CCCD\r\n079185004417 cấp ngày 25/03/2019.\r\nĐiều 2. Vốn điều lệ: 1.900.000.000 đồng, góp đủ trong 90 ngày kể từ ngày được cấp Giấy\r\nchứng nhận đăng ký doanh nghiệp.\r\nĐiều 3. Năm tài chính bắt đầu ngày 01/01 và kết thúc ngày 31/12.\r\nĐiều 4. Điều lệ này được chủ sở hữu thông qua và có hiệu lực kể từ ngày công ty được\r\ncấp Giấy chứng nhận đăng ký doanh nghiệp.\r\nTP. Hồ Chí Minh, ngày 08 tháng 04 năm 2020\r\nCHỦ SỞ HỮU\r\nTrần Thị Hải Yến",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2020-04-08",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "kh02",
+  "source": "scan (OCR)",
+  "title": "Giấy chứng nhận bảo hiểm xe",
+  "typeCode": "KHAC",
+  "typeName": "Tài liệu khác",
+  "text": "TÔNG CÔNG TY BẢO HIỂM HOÀN MỸ\nGIẦY CHỨNG NHẬN BẢO HIỂM VẬT CHẤT XE Ô TÔ\nSố: GCN-0099812/26\nCông ty TNHH Sản xuất Bao bì Tân Lộc Phát\nNgười thụ hưởng Ngân hàng TMCP Phương Nam Việt - Chi nhánh Bình Dương\nThời hạn bảo hiểm Từ 10 giờ 00 ngày 22/04/2026 đến 10 giờ 00 ngày 22/04/2027\nPhí bảo hiểm 17.250.000 đồng, nộp trước ngày 30/04/2026\nCấp tại TP. Hồ Chí Minh, ngày 20/04/2026\nNGƯỜI CÁP ĐƠN\nÔng Ích Khiêm Hòa",
+  "truth": {
+   "documentNumber": "GCN-0099812/26",
+   "issuedOn": "2026-04-20",
+   "expiresOn": "2027-04-22"
+  }
+ }
+]
