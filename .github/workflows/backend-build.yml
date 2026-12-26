@@ -103,13 +103,22 @@ jobs:
           nohup java -jar target/document-archive-api-*.jar > ../../api.log 2>&1 &
           for i in $(seq 1 60); do grep -q 'Started DocumentArchiveApplication' ../../api.log && exit 0; sleep 2; done
           cat ../../api.log; exit 1
+      - name: Load the demo data
+        # The browser tests open the dossiers of the demo, as they do after scripts/reset-demo-data.ps1 on a laptop.
+        # The seed script signs PDFs with the API's own libraries and asks Maven for them offline, so fetch the plugin first.
+        env:
+          E2E_CHANNEL: chrome
+        run: |
+          (cd apps/api && ./mvnw -B -q dependency:build-classpath -Dmdep.outputFile=/dev/null)
+          cd apps/web
+          npm ci
+          node scripts/demo-data/seed.mjs "$RUNNER_TEMP/demo-files"
       - name: API smoke test
         working-directory: apps/web
         run: node scripts/smoke-test.mjs
       - name: Start web app
         working-directory: apps/web
         run: |
-          npm ci
           nohup npx vite > ../../web.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173/ > /dev/null && exit 0; sleep 1; done
           cat ../../web.log; exit 1

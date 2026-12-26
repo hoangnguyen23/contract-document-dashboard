@@ -405,7 +405,7 @@ const fileName = (title, kind) => `${title.normalize('NFC').replace(/[\\/:*?"<>|
 const blob = (bytes, kind) => new Blob([bytes], { type: kind === 'pdf' ? 'application/pdf' : 'image/jpeg' });
 
 async function main() {
-  browser = await chromium.launch(process.platform === 'win32' ? { channel: 'msedge' } : {});
+  browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : undefined) });
   if (PREVIEW) return preview();
   const users = {};
   for (const u of ['demo.staff', 'demo.supervisor', 'demo.staff2', 'demo.supervisor2']) users[u] = await signIn(u);
