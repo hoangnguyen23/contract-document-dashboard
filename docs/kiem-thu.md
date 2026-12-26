@@ -166,7 +166,7 @@ Chấm giống trang Độ chính xác AI: số giá trị đúng trên số gi�
 - Số dùng để nói về tài liệu mới là **84,6% lên 91,1%**, đo ở commit `f833225`. Số 98,1% đo trên tài liệu đã dùng để chỉnh nên cao hơn thực tế.
 - Trên 28 tài liệu mới, bản kết hợp còn 7 giá trị sai và 4 giá trị bỏ trống. Trong 89 giá trị ghi độ tin cậy cao, 86 giá trị đúng.
 - Sau lần đo, kiểm thử trình duyệt F9 phát hiện bộ quy tắc mới bỏ qua ngày nằm cùng dòng với tên văn bản và số hiệu ("HỢP ĐỒNG … Số: … ngày …"); đã sửa và chấm lại cả bốn bộ, kết quả không đổi một giá trị nào.
-- Kiểm thử của đợt này: **123/123** kiểm thử API, **47/47** kiểm thử đơn vị giao diện, **31/31** kịch bản trình duyệt.
+- Kiểm thử của đợt này: **123/123** kiểm thử API, **47/47** kiểm thử đơn vị giao diện, **31/31** kịch bản trình duyệt. Sau khi gộp thêm bản sửa nhật ký đăng nhập (lần đăng nhập sai nay được ghi lại): **124/124** kiểm thử API, hai bộ còn lại không đổi.
 - Giới hạn: tài liệu là hư cấu, do cùng một bên soạn tài liệu và sửa mã; 28 tài liệu là mẫu nhỏ; chưa đo trên giấy tờ thật của ngân hàng.
 - Ba giá trị sai còn lại ở bộ demo là do đáp án lưu trong dữ liệu demo không trùng với chữ của tài liệu (phụ lục lịch trả nợ, báo cáo tài chính, một ngày hết hạn không ghi trong tài liệu). Đáp án được giữ nguyên.
 

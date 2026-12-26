@@ -82,7 +82,7 @@ Danh sách kịch bản đã kiểm và kết quả: [docs/kiem-thu.md](docs/kie
 Tự động (cũng chạy trên GitHub Actions ở mỗi lần push):
 
 ```powershell
-cd apps/api; .\mvnw verify          # 117 kiểm thử API, PostgreSQL thật qua Testcontainers (cần Docker; dừng API demo trước vì Windows khóa tệp jar)
+cd apps/api; .\mvnw verify          # 124 kiểm thử API, PostgreSQL thật qua Testcontainers (cần Docker; dừng API demo trước vì Windows khóa tệp jar)
 cd apps/web; npm test              # 47 kiểm thử đơn vị giao diện
 cd apps/web; npm run test:e2e      # 31 kịch bản trên trình duyệt, cần demo đang chạy và CG_DEMO_PASSWORD; tạo thêm dữ liệu kiểm thử, chạy lại reset-demo-data.ps1 sau đó
 ```
