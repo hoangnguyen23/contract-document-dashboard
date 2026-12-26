@@ -24,8 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class ExtractionBenchmark {
     record Doc(String id, String source, String title, String typeCode, String typeName, String text, Map<String, String> truth) {}
-    record Row(String set, String id, String source, String typeCode, String key, String truth, String rule, String ai, Integer confidence,
-               String rejected, boolean ruleOk, boolean aiOk, long millis) {}
+    record Row(String set, String id, String source, String typeCode, String key, String truth, String rule, String ai, String combined, Integer confidence,
+               String rejected, boolean ruleOk, boolean aiOk, boolean combinedOk, long millis) {}
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -43,7 +43,7 @@ class ExtractionBenchmark {
     }
 
     private static List<Row> measure(String set, Doc doc, AiExtractor extractor) {
-        var rules = AiExtractor.rules(doc.text());
+        var rules = AiExtractor.rules(doc.text(), doc.typeCode());
         var ai = extractor.extract(doc.text(), doc.typeCode(), doc.typeName());
         if (!ai.available()) throw new IllegalStateException(ai.message());
         var suggested = new LinkedHashMap<String, AiExtractor.Suggestion>();
@@ -56,9 +56,10 @@ class ExtractionBenchmark {
             String truth = Values.normalize(field.kind(), doc.truth().get(field.key()));
             String rule = ExtractionEvaluation.RULE_FIELDS.contains(field.key()) ? rules.get(field.key()) : null;
             var s = suggested.get(field.key());
-            out.add(new Row(set, doc.id(), doc.source(), doc.typeCode(), field.key(), truth, rule, s == null ? null : s.value(),
+            out.add(new Row(set, doc.id(), doc.source(), doc.typeCode(), field.key(), truth, rule, s == null ? null : s.ai(), s == null ? null : s.value(),
                     s == null ? null : s.confidence(), rejected.get(field.key()),
                     truth != null && rule != null && Values.same(field.kind(), rule, truth),
+                    truth != null && s != null && Values.same(field.kind(), s.ai(), truth),
                     truth != null && s != null && Values.same(field.kind(), s.value(), truth), ai.millis()));
         }
         return out;

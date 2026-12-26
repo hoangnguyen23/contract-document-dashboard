@@ -75,6 +75,46 @@ public final class Grounding {
         return first;
     }
 
+    /**
+     * The passage of the text that a long value was copied from with a word or two left out or changed ("phường Thới
+     * Đông" for "phường Thới An Đông"), or null. At least five words, four fifths of them in the text in the same
+     * order and close together. The caller must use the text's own words, never the model's.
+     */
+    public static Match nearly(String value, String text) {
+        var wanted = new ArrayList<String>();
+        for (String t : DocumentController.fold(value).split("[^\\p{L}\\p{N}]+")) if (!t.isEmpty()) wanted.add(t);
+        int n = wanted.size(), slack = Math.max(1, n / 5);
+        if (n < 5) return null;
+        var words = new ArrayList<String>();
+        var starts = new ArrayList<Integer>();
+        var ends = new ArrayList<Integer>();
+        Matcher m = Pattern.compile("[\\p{L}\\p{N}]+").matcher(DocumentController.fold(text));
+        while (m.find()) {
+            words.add(m.group());
+            starts.add(m.start());
+            ends.add(m.end());
+        }
+        int best = 0, from = -1, to = -1;
+        for (int i = 0; i < words.size(); i++) {
+            if (!wanted.subList(0, Math.min(n, slack + 1)).contains(words.get(i))) continue;
+            int next = wanted.indexOf(words.get(i)) + 1, found = 1, last = i;
+            for (int j = i + 1; j < words.size() && j <= last + slack + 1 && next < n; j++) {
+                int at = wanted.subList(next, Math.min(n, next + slack + 1)).indexOf(words.get(j));
+                if (at < 0) continue;
+                next += at + 1;
+                found++;
+                last = j;
+            }
+            if (found > best) {
+                best = found;
+                from = i;
+                to = last;
+            }
+        }
+        if (best * 5 < n * 4 || (to - from + 1 - best) > slack) return null;
+        return new Match(starts.get(from), ends.get(to), false, null, "AI chép không sát chữ, giá trị được lấy lại từ văn bản.");
+    }
+
     private static Match date(String value, String text) {
         LocalDate date = LocalDate.parse(value);
         for (var d : FieldExtractor.datesIn(text)) if (d.date().equals(date)) return new Match(d.start(), d.end(), true, null, null);

@@ -31,14 +31,16 @@ public final class FieldExtractor {
         return dates(DocumentController.fold(text)).stream().map(d -> new DateAt(d.start(), d.end(), d.date())).toList();
     }
 
-    private static final Pattern NUMBER = Pattern.compile("(?<![\\p{L}\\d])so(?:\\s+hieu)?\\s*[:.]\\s*([\\p{L}\\d][\\w/.\\-]{1,40})");
+    /** "Số: 12/2026/HĐTD", "Số hiệu: …", "Mã hợp đồng: …", "Số tham chiếu: …". */
+    private static final Pattern NUMBER = Pattern.compile("(?<![\\p{L}\\d])(?:so(?:\\s+(?:hieu|tham chieu|van ban|hop dong|quyet dinh|chung thu))?|ma\\s+(?:hop dong|van ban|tham chieu))\\s*[:.]\\s*([\\p{L}\\d][\\w/.\\-]{1,40})");
+    /** "Số 07/HĐTK/VT-AP" without a colon, only at the start of a line: elsewhere it is a law or another paper. */
+    private static final Pattern BARE_NUMBER = Pattern.compile("(?m)^\\s*so\\s+(?=[\\w/.\\-]*\\d)(?=[\\w.]*[/\\-])([\\p{L}\\d][\\w/.\\-]{2,40})");
+    /** What stands before "số" when the number is not the document's own: a form code, an account, a phone. */
+    private static final Pattern OTHER_NUMBER = Pattern.compile("\\b(?:mau(?: bieu)?|bieu|(?<!uy )quyen|to|thua|trang) *\\z");
     private static final Pattern TAX = Pattern.compile("(?:ma\\s+so\\s+thue|ma\\s+so\\s+doanh\\s+nghiep|mst|ma\\s+so\\s+dn)\\s*[:.]?\\s*(\\d[\\d .]{8,20}\\d(?:\\s*-\\s*\\d{3})?)");
     private static final Pattern WORD_DATE = Pattern.compile("ngay\\s+(\\d{1,2})\\s+thang\\s+(\\d{1,2})\\s+nam\\s+(\\d{4})");
     private static final Pattern NUMERIC_DATE = Pattern.compile("(?<!\\d)(\\d{1,2})\\s*[/.\\-]\\s*(\\d{1,2})\\s*[/.\\-]\\s*(\\d{4})(?!\\d)");
     private static final Pattern COMPANY = Pattern.compile("(cong\\s+ty|doanh\\s+nghiep\\s+tu\\s+nhan|hop\\s+tac\\s+xa)\\s+[^\\n,;:()]{3,120}");
-    private static final List<String> EXPIRY_WORDS = List.of("het han", "hieu luc den", "co gia tri den", "gia tri den",
-            "den ngay", "thoi han den", "han su dung", "hieu luc toi");
-    private static final List<String> ISSUE_WORDS = List.of("ngay cap", "cap ngay", "ky ngay", "ban hanh", "lap ngay", "cap lan dau");
     private static final List<String> COMPANY_LABELS = List.of("ten doanh nghiep", "ten cong ty", "ten to chuc", "ten khach hang");
     /** Words after a company name that belong to the next field when line breaks were lost. */
     private static final Pattern COMPANY_END = Pattern.compile("\\s+(ma so|mst|dia chi|tru so|dien thoai|dai dien|so dkkd|giay chung nhan|ten viet tat|ten giao dich)\\b.*");
@@ -46,25 +48,31 @@ public final class FieldExtractor {
     private FieldExtractor() {}
 
     public static Fields extract(String text) {
+        return extract(text, null);
+    }
+
+    /** The same, knowing what kind of paper it is: an issue date reads differently on an identity card. */
+    public static Fields extract(String text, String typeCode) {
         if (text == null || text.isBlank()) return new Fields(null, null, null, null, null);
         String folded = DocumentController.fold(text);
-        List<Found> dates = dates(folded);
-        LocalDate expires = null, issued = null;
-        for (Found d : dates) if (expires == null && before(folded, d.start(), EXPIRY_WORDS)) expires = d.date();
-        for (Found d : dates) if (issued == null && before(folded, d.start(), ISSUE_WORDS) && !d.date().equals(expires)) issued = d.date();
-        // Without a label, the first date in the text is usually the signing date in the header ("Hà Nội, ngày …").
-        for (Found d : dates) if (issued == null && !d.date().equals(expires) && !before(folded, d.start(), EXPIRY_WORDS)) issued = d.date();
-        if (issued != null && expires != null && expires.isBefore(issued)) expires = null;
+        LocalDate issued = DateRoles.issued(text, typeCode), expires = DateRoles.expires(text, issued);
         return new Fields(number(text, folded), issued, expires, taxCode(folded), company(text, folded));
     }
 
     private static String number(String text, String folded) {
         Matcher m = NUMBER.matcher(folded);
         while (m.find()) {
+            if (isOtherNumber(folded, m.start())) continue;
             String value = text.substring(m.start(1), m.end(1)).replaceAll("[.\\-/]+$", "");
             if (value.matches(".*\\d.*") && !value.matches("\\d{1,2}") && value.length() >= 3) return value;
         }
-        return null;
+        Matcher bare = BARE_NUMBER.matcher(folded);
+        return bare.find() ? text.substring(bare.start(1), bare.end(1)).replaceAll("[.\\-/]+$", "") : null;
+    }
+
+    /** Whether the "số" at this place belongs to something else than the document ("Mẫu biểu số: …"). */
+    public static boolean isOtherNumber(String folded, int start) {
+        return OTHER_NUMBER.matcher(folded.substring(Math.max(0, start - 16), start)).find();
     }
 
     /** Every labelled tax code in the text ("Mã số thuế: …", "mã số doanh nghiệp …"), main part and unit suffix. */

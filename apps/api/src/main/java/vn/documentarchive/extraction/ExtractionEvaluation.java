@@ -133,7 +133,7 @@ public class ExtractionEvaluation {
     }
 
     DocumentResult evaluate(Doc doc) {
-        Map<String, String> rules = AiExtractor.rules(doc.text());
+        Map<String, String> rules = AiExtractor.rules(doc.text(), doc.typeCode());
         var ai = extractor.extract(doc.text(), doc.typeCode(), doc.typeName());
         var suggested = new HashMap<String, AiExtractor.Suggestion>();
         ai.fields().forEach(s -> suggested.put(s.key(), s));

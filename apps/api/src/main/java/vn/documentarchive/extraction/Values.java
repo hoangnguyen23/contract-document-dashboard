@@ -37,7 +37,7 @@ public final class Values {
         return switch (kind) {
             case TEXT -> trimPunctuation(value);
             case PERSON -> person(value);
-            case CODE -> trimPunctuation(value.replaceFirst("(?i)^s[ốo]\\s*(hi[ệe]u)?\\s*[:.]\\s*", ""));
+            case CODE -> trimPunctuation(value.replaceFirst("(?iu)^s[ốo]\\s*(hi[ệe]u)?(\\s*[:.]\\s*|\\s+(?=\\S*\\d))", ""));
             case DATE -> {
                 LocalDate date = date(value);
                 yield date == null ? null : date.toString();
