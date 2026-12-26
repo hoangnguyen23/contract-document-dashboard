@@ -1,0 +1,421 @@
+[
+ {
+  "id": "c01",
+  "source": "PDF",
+  "title": "Hợp đồng cho vay vốn lưu động",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "NGÂN HÀNG TMCP TRƯỜNG\r\nGIANG\r\nChi nhánh Thanh Hóa\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT\r\nNAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nHỢP ĐỒNG CẤP TÍN DỤNG HẠN MỨC\r\nSố: HM-7741/2026\r\nHôm nay, ngày 02/04/2026, tại Thanh Hóa, các bên dưới đây thỏa thuận:\r\nNGÂN HÀNG: Ngân hàng TMCP Trường Giang – Chi nhánh Thanh Hóa, đại diện là ông\r\nHà Trọng Tuyển.\r\nKHÁCH HÀNG: Công ty Cổ phần Giấy Lam Sơn, giấy chứng nhận ĐKDN số\r\n2801199034 cấp lần đầu ngày 17/06/2010, đại diện là ông Lò Văn Pánh.\r\n1. Hạn mức cấp tín dụng: 30.000.000.000 đồng (ba mươi tỷ đồng), trong đó hạn mức cho\r\nvay 24.000.000.000 đồng, hạn mức mở L/C 6.000.000.000 đồng.\r\n2. Thời hạn của hạn mức: 12 tháng. Hạn mức hết hiệu lực ngày 01/04/2027.\r\n3. Lãi suất cho vay ngắn hạn áp dụng tại ngày ký: 6,9%/năm. Lãi suất quá hạn:\r\n10,35%/năm.\r\n4. Biện pháp bảo đảm: lô hàng tồn kho giấy cuộn luân chuyển tại kho Bỉm Sơn.\r\nKHÁCH HÀNG\r\nLò Văn Pánh\r\nNGÂN HÀNG\r\nHà Trọng Tuyển",
+  "truth": {
+   "documentNumber": "HM-7741/2026",
+   "issuedOn": "2026-04-02",
+   "expiresOn": "2027-04-01",
+   "borrower": "Công ty Cổ phần Giấy Lam Sơn",
+   "amount": "30000000000",
+   "interestRate": "6,9%/năm",
+   "term": "12 tháng",
+   "collateral": "lô hàng tồn kho giấy cuộn luân chuyển tại kho Bỉm Sơn"
+  }
+ },
+ {
+  "id": "c02",
+  "source": "scan (OCR)",
+  "title": "Hợp đồng vay mua máy móc",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "NGÂN HÀNG TMGP TRƯỜNG GIANG\nHỢP ĐỒNG TÍN DỤNG TRUNG HẠN\nSố 640/HĐTD-TG\n\nBên cho vay: Ngân hàng TMCP Trường Giang — Chi nhánh Vĩnh Phúc\nBên vay: Công ty TNHH Cơ khí Chính xác Tam Đảo\nĐiều 1. Bên cho vay cho Bên vay vay số tiền 7.800.000.000 đồng, tương đương 65% giá trị máy là\n12.000.000.000 đồng.\nBằng chữ: Bảy tỷ tám trăm triệu đồng.\nĐiều 2. Thời hạn vay 48 tháng kể từ ngày nhận nợ, ngày đáo hạn 19/08/2030.\nĐiều 3. Lãi suất 8,75%/năm trong năm đầu, các năm sau thả nổi.\nĐiều 4. Tài sản thế chấp là máy phay CNC 5 trục DMG Mori hình thành từ vồn vay.\nVĩnh Phúc, ngày 19 tháng 8 năm 2026\n\nBÊN VAY BÊN CHO VAY\n\nKhông Minh Tuệ Nghiêm Xuân Bách",
+  "truth": {
+   "documentNumber": "640/HĐTD-TG",
+   "issuedOn": "2026-08-19",
+   "expiresOn": "2030-08-19",
+   "borrower": "Công ty TNHH Cơ khí Chính xác Tam Đảo",
+   "amount": "7800000000",
+   "interestRate": "8,75%/năm",
+   "term": "48 tháng",
+   "collateral": "máy phay CNC 5 trục DMG Mori hình thành từ vốn vay"
+  }
+ },
+ {
+  "id": "c03",
+  "source": "photo (OCR)",
+  "title": "Hợp đồng dịch vụ két an toàn",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "NGÂN HÀNG TMCP TRƯỜNG GIANG\nHỢP ĐỒNG CHO THUÊ KÉT AN TOÀN\nSố hợp đồng: KAT-0063\nTiền ký quỹ chìa khóa 2.000.000 đồng\nNgày ký hợp đồng: 11/05/2026\nBỀN THUÊ NGÂN HÀNG\nTống Thị Ngọc Lan Vi Văn Thịnh",
+  "truth": {
+   "documentNumber": "KAT-0063",
+   "issuedOn": "2026-05-11",
+   "expiresOn": "2027-05-10",
+   "borrower": "Công ty TNHH Trang sức Ngọc Lan",
+   "amount": "12000000",
+   "term": "12 tháng"
+  }
+ },
+ {
+  "id": "c04",
+  "source": "PDF",
+  "title": "Hợp đồng thế chấp hàng hóa",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "HỢP ĐỒNG THẾ CHẤP HÀNG HÓA LUÂN CHUYỂN\r\nSố: 7741/2026/HĐTC-HH, lập ngày 03/04/2026\r\nBên thế chấp: Công ty Cổ phần Giấy Lam Sơn\r\nBên nhận thế chấp: Ngân hàng TMCP Trường Giang – Chi nhánh Thanh Hóa\r\nCăn cứ Hợp đồng cấp tín dụng hạn mức số HM-7741/2026 ngày 02/04/2026.\r\nĐiều 1. Tài sản thế chấp: 3.200 tấn giấy cuộn kraft tại kho Bỉm Sơn, trị giá 41.600.000.000\r\nđồng theo Biên bản định giá ngày 30/03/2026.\r\nĐiều 2. Tài sản bảo đảm cho dư nợ vay tối đa 24.000.000.000 đồng của Bên thế chấp.\r\nĐiều 3. Bên thế chấp duy trì giá trị hàng trong kho không thấp hơn 34.000.000.000 đồng và\r\nbáo cáo tồn kho vào ngày 05 hằng tháng.\r\nĐiều 4. Hợp đồng chấm dứt khi nghĩa vụ được bảo đảm đã hoàn thành.\r\nBÊN THẾ CHẤP\r\nLò Văn Pánh\r\nBÊN NHẬN THẾ CHẤP\r\nHà Trọng Tuyển",
+  "truth": {
+   "documentNumber": "7741/2026/HĐTC-HH",
+   "issuedOn": "2026-04-03",
+   "expiresOn": null,
+   "borrower": "Công ty Cổ phần Giấy Lam Sơn",
+   "amount": "24000000000",
+   "collateral": "3.200 tấn giấy cuộn kraft tại kho Bỉm Sơn"
+  }
+ },
+ {
+  "id": "c05",
+  "source": "PDF",
+  "title": "Hợp đồng cho thuê tài chính",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "CÔNG TY CHO THUÊ TÀI CHÍNH\r\nTRƯỜNG GIANG\r\nSố: 26.115/CTTC\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT\r\nNAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nHà Nội, ngày 09 tháng 6 năm 2026\r\nHỢP ĐỒNG CHO THUÊ TÀI CHÍNH\r\nBên cho thuê: Công ty Cho thuê tài chính Trường Giang, MST 0100998877\r\nBên thuê: Công ty Cổ phần In Sao Mai, MST 0106655443\r\nĐiều 1. Tài sản thuê: 01 máy in offset 4 màu Heidelberg, sản xuất năm 2023.\r\nĐiều 2. Tổng số tiền cho thuê: 5.100.000.000 đồng (Năm tỷ một trăm triệu đồng). Tiền trả\r\ntrước: 900.000.000 đồng.\r\nĐiều 3. Thời hạn cho thuê: 36 tháng, từ ngày 09/06/2026 đến ngày 08/06/2029.\r\nĐiều 4. Lãi suất cho thuê: 9,4%/năm, tính trên dư nợ gốc giảm dần.\r\nĐiều 5. Hết thời hạn thuê, Bên thuê được mua lại tài sản với giá 1.000.000 đồng.\r\nBÊN THUÊ\r\nSầm Đức Long\r\nBÊN CHO THUÊ\r\nÔng Thế Mẫn",
+  "truth": {
+   "documentNumber": "26.115/CTTC",
+   "issuedOn": "2026-06-09",
+   "expiresOn": "2029-06-08",
+   "borrower": "Công ty Cổ phần In Sao Mai",
+   "amount": "5100000000",
+   "interestRate": "9,4%/năm",
+   "term": "36 tháng"
+  }
+ },
+ {
+  "id": "c06",
+  "source": "scan (OCR)",
+  "title": "Hợp đồng mua bán nguyên liệu",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nHỢP ĐÒNG NGUYÊN TẮC CUNG CÁP BỘT GIÁY\nSố: 0605/HĐNT-LS.VT\nHôm nay, ngày 06 tháng 05 năm 2026, tại văn phòng Công ty Cổ phần Giấy Lam Sơn:\nBên mua: Công ty Cổ phần Giấy Lam Sơn\nBên bán: Công ty TNHH Lâm sản Việt Trì\nĐiều 1. Bên bán cung cấp bột giầy theo từng đơn hàng, sản lượng dự kiến 500 tắn/tháng.\nĐiều 2. Giá bán theo thông báo hằng tháng. Bên mua trả tiền trong 45 ngày kể từ ngày nhận hóa đơn.\nĐiều 3. Hợp đồng có hiệu lực kể từ ngày ký đến hết ngày 31/12/2028.\nBÊN MUA BÊN BÁN\nLò Văn Pánh Đèo Thị Hạnh",
+  "truth": {
+   "documentNumber": "0605/HĐNT-LS.VT",
+   "issuedOn": "2026-05-06",
+   "expiresOn": "2026-12-31"
+  }
+ },
+ {
+  "id": "c07",
+  "source": "PDF",
+  "title": "Hợp đồng ngoại tệ kỳ hạn",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "XÁC NHẬN GIAO DỊCH NGOẠI TỆ KỲ HẠN\r\nMã tham chiếu: FWD260713-02\r\nNgày giao dịch 13/07/2026\r\nKhách hàng Công ty Cổ phần Cà phê Ban Mê\r\nNgân hàng Ngân hàng TMCP Trường Giang\r\nKhách hàng bán USD 500.000\r\nTỷ giá kỳ hạn 26.480\r\nKỳ hạn 92 ngày\r\nNgày đáo hạn 13/10/2026\r\nKhách hàng cam kết giao đủ ngoại tệ vào ngày đáo hạn. Khoản ký quỹ 3% được\r\nhoàn trả sau khi giao dịch hoàn tất.\r\nKHÁCH HÀNG\r\nY Thịnh Niê\r\nNGÂN HÀNG\r\nHà Trọng Tuyển",
+  "truth": {
+   "documentNumber": "FWD260713-02",
+   "issuedOn": "2026-07-13",
+   "expiresOn": "2026-10-13",
+   "borrower": "Công ty Cổ phần Cà phê Ban Mê",
+   "term": "92 ngày"
+  }
+ },
+ {
+  "id": "c08",
+  "source": "photo (OCR)",
+  "title": "Thỏa thuận ba bên",
+  "typeCode": "HOP_DONG",
+  "typeName": "Hợp đồng",
+  "text": "THỎA THUẬN BA BÊN\n\nSố: 03/TTBB/2026\nVĩnh Phúc, ngày 20 tháng 8 năm 2026\nBên A: Ngân hàng TMCP Trường Giang - Chỉ nhánh Vĩnh Phúc\nBên B (khách hàng vay): Công ty TNHH Cơ khí Chính xác Tam Đảo\nBên C (bên bán máy): Công ty Cô phần Thiết bị Đông Đô\nBa bên thống nhất: Bên A chuyền tiền giải ngân vào tài khoản của Bên C sau khi nhận đủ hóa đơn; Bên C giao\nbản gốc tờ khai hải quan của máy cho Bên A trước ngày 30/09/2026.\nThỏa thuận chấm dứt khi các bên đã làm xong nghĩa vụ của mình.\n\nBÊNB BÊN A\nKhông Minh Tuệ Nghiêm Xuân Bách",
+  "truth": {
+   "documentNumber": "03/TTBB/2026",
+   "issuedOn": "2026-08-20",
+   "expiresOn": null,
+   "borrower": "Công ty TNHH Cơ khí Chính xác Tam Đảo"
+  }
+ },
+ {
+  "id": "c09",
+  "source": "PDF",
+  "title": "Giấy CNĐKDN Giấy Lam Sơn",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "SỞ TÀI CHÍNH TỈNH THANH HÓA\r\nPHÒNG ĐĂNG KÝ KINH DOANH\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT\r\nNAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nGIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\r\nCÔNG TY CỔ PHẦN\r\nMã số doanh nghiệp: 2801199034\r\nĐăng ký lần đầu: ngày 17 tháng 06 năm 2010\r\nĐăng ký thay đổi lần thứ: 11, ngày 09 tháng 12 năm 2025\r\n1. Tên công ty\r\nTên công ty viết bằng tiếng Việt: CÔNG TY CỔ PHẦN GIẤY LAM SƠN\r\nTên công ty viết bằng tiếng nước ngoài: LAM SON PAPER JOINT STOCK COMPANY\r\n2. Địa chỉ trụ sở chính\r\nKhu B, Khu công nghiệp Bỉm Sơn, Phường Bỉm Sơn, Tỉnh Thanh Hóa, Việt Nam\r\nĐiện thoại: 0237 3824 511\r\n3. Vốn điều lệ\r\nVốn điều lệ: 96.000.000.000 đồng\r\nBằng chữ: Chín mươi sáu tỷ đồng\r\nMệnh giá cổ phần: 10.000 đồng\r\n4. Người đại diện theo pháp luật của công ty\r\n* Họ, chữ đệm và tên: LÒ VĂN PÁNH Giới tính: Nam\r\nChức danh: Giám đốc\r\nSinh ngày: 02/09/1968 Dân tộc: Thái Quốc tịch: Việt Nam\r\nSố định danh cá nhân: 038068001944\r\nTRƯỞNG PHÒNG\r\nMai Xuân Quý",
+  "truth": {
+   "documentNumber": "2801199034",
+   "issuedOn": "2025-12-09",
+   "expiresOn": null,
+   "taxCode": "2801199034",
+   "companyName": "CÔNG TY CỔ PHẦN GIẤY LAM SƠN",
+   "representative": "Lò Văn Pánh",
+   "charterCapital": "96000000000",
+   "address": "Khu B, Khu công nghiệp Bỉm Sơn, Phường Bỉm Sơn, Tỉnh Thanh Hóa, Việt Nam"
+  }
+ },
+ {
+  "id": "c10",
+  "source": "scan (OCR)",
+  "title": "Giấy CNĐKDN Tam Đảo",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "SỞ KÉ HOẠCH VÀ ĐẦU TƯ CỌNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nTỈNH VĨNH PHÚC Độc lập - Tự do - Hạnh phúc\nPHÒNG ĐĂNG KỸ KINH DOANH\nGIÁY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\nCÔNG TY TRÁCH NHIỆM HỮU HẠN MỘT THÀNH VIÊN\nMã số doanh nghiệp: 2500577193\nĐăng ký lần đầu: ngày 21 tháng 03 năm 2019\nTên công ty: CÔNG TY TNHH CƠ KHÍ CHÍNH XÁC TAM ĐẢO\nĐịa chỉ trụ sở chính: Số 55 đường Mê Linh, Phường Vĩnh Yên, Tỉnh Phú Thọ\nVốn điều lệ: 9.000.000.000 đồng (Chín tỷ đồng)\nChủ sở hữu: KHÔNG MINH TUỆ, sinh ngày 14/11/1981, CCCD số 028081004470 cấp ngày\n07/05/2021\nNgười đại diện theo pháp luật\nHọ và tên: KHÔNG MINH TUỆ Giới tính: Nam\nChức danh: Chủ tịch kiêm Giám đóc\nTRƯỞNG PHÒNG\nPhan Thế Huy",
+  "truth": {
+   "documentNumber": "2500577193",
+   "issuedOn": "2019-03-21",
+   "expiresOn": null,
+   "taxCode": "2500577193",
+   "companyName": "CÔNG TY TNHH CƠ KHÍ CHÍNH XÁC TAM ĐẢO",
+   "representative": "Khổng Minh Tuệ",
+   "charterCapital": "9000000000",
+   "address": "Số 55 đường Mê Linh, Phường Vĩnh Yên, Tỉnh Phú Thọ"
+  }
+ },
+ {
+  "id": "c11",
+  "source": "photo (OCR)",
+  "title": "Giấy chứng nhận đăng ký hộ kinh doanh",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "ỦY BAN NHÂN DÂN QUẬN HOÀN KIẾM CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nPHÒNG TẠI CHĨNH - KE HOẠCH Độc lập - Tự do - Hạnh phúc\nGIẤY CHỨNG NHẬN ĐĂNG KÝ HỘ KINH DOANH\nMã số: 8066332211\nĐăng ký lần đầu, ngày 18 tháng 07 năm 2024\n1. Tên hộ kinh doanh: HỘ KINH DOANH NGỌC LAN JEWELRY\n2. Địa chỉ trụ sở: 31 phố Hàng Bồ, Phường Hoàn Kiếm, Thành phố Hà Nội\n3. Ngành, nghề kinh doanh: bán lẻ đồ trang sức\n4. Vốn kinh doanh: 800.000.000 đồng\n5. Chủ hộ kinh doanh\nHọ và tên: TỐNG THỊ NGỌC LAN Giới tính: Nữ\nSinh ngày: 25/10/1988 Dân tộc: Kinh Quốc tịch: Việt Nam\nTRƯỞNG PHÒNG\nHoàng Thu Giang",
+  "truth": {
+   "documentNumber": "8066332211",
+   "issuedOn": "2024-07-18",
+   "expiresOn": null,
+   "taxCode": "8066332211",
+   "companyName": "HỘ KINH DOANH NGỌC LAN JEWELRY",
+   "representative": "Tống Thị Ngọc Lan",
+   "charterCapital": "800000000",
+   "address": "31 phố Hàng Bồ, Phường Hoàn Kiếm, Thành phố Hà Nội"
+  }
+ },
+ {
+  "id": "c12",
+  "source": "PDF",
+  "title": "Giấy CNĐKDN Cà phê Ban Mê",
+  "typeCode": "DKKD",
+  "typeName": "Giấy chứng nhận đăng ký doanh nghiệp",
+  "text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nGIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\r\nCÔNG TY CỔ PHẦN\r\nMã số doanh\r\nnghiệp 6001448820\r\nĐăng ký lần đầu ngày 30 tháng 05 năm 2015\r\nĐăng ký thay đổi\r\nlần thứ 6\r\nngày 27 tháng 01 năm 2026\r\nTên công ty CÔNG TY CỔ PHẦN CÀ PHÊ BAN MÊ\r\nTrụ sở chính\r\n268 đường Nguyễn Tất Thành, Phường Buôn Ma Thuột, Tỉnh Đắk\r\nLắk\r\nVốn điều lệ 45.500.000.000 đồng\r\nCổ đông sáng lập H'Ly Êban: 15.000.000.000 đồng; Y Thịnh Niê: 20.500.000.000 đồng;\r\nCông ty TNHH Đại Ngàn: 10.000.000.000 đồng\r\nNgười đại diện\r\ntheo pháp luật\r\nY Thịnh Niê – Tổng Giám đốc\r\nTRƯỞNG PHÒNG\r\nĐặng Gia Duẩn",
+  "truth": {
+   "documentNumber": "6001448820",
+   "issuedOn": "2026-01-27",
+   "expiresOn": null,
+   "taxCode": "6001448820",
+   "companyName": "CÔNG TY CỔ PHẦN CÀ PHÊ BAN MÊ",
+   "representative": "Y Thịnh Niê",
+   "charterCapital": "45500000000",
+   "address": "268 đường Nguyễn Tất Thành, Phường Buôn Ma Thuột, Tỉnh Đắk Lắk"
+  }
+ },
+ {
+  "id": "c13",
+  "source": "PDF",
+  "title": "Giấy ủy quyền ký hồ sơ L/C",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CÔNG TY CỔ PHẦN GIẤY LAM SƠN\r\nSố: 31/2026/UQ-GLS\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT\r\nNAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nThanh Hóa, ngày 15 tháng 4 năm 2026\r\nGIẤY ỦY QUYỀN\r\nNgười ủy quyền: Ông Lò Văn Pánh\r\nChức vụ: Giám đốc\r\nNgười được ủy quyền: Bà Cầm Thị Xuân\r\nChức vụ: Trưởng phòng Xuất nhập khẩu\r\nPhạm vi: ký đơn đề nghị mở L/C, nhận chứng từ và làm việc với Ngân hàng TMCP\r\nTrường Giang.\r\nHiệu lực: từ ngày ký đến ngày 15/04/2027.\r\nNGƯỜI ĐƯỢC ỦY QUYỀN\r\nCầm Thị Xuân\r\nNGƯỜI ỦY QUYỀN\r\nLò Văn Pánh",
+  "truth": {
+   "documentNumber": "31/2026/UQ-GLS",
+   "issuedOn": "2026-04-15",
+   "expiresOn": "2027-04-15",
+   "grantor": "Lò Văn Pánh",
+   "grantee": "Cầm Thị Xuân"
+  }
+ },
+ {
+  "id": "c14",
+  "source": "scan (OCR)",
+  "title": "Giấy ủy quyền nhận lương hưu",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CỌNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nGIÁY ỦY QUYỀN\n\nTôi là Lương Văn Đầu, sinh ngày 12/01/1949, số căn cước 030049000815, trú tại thôn 3, xã Tứ Kỳ,\nthành phô Hải Phòng.\nTôi ủy quyền cho con gái là Lương Thị Thơm, sinh ngày 08/06/1977, số căn cước 030177004289,\ncùng địa chỉ trên.\nCon tôi được thay tôi rút tiền từ tài khoản số 0341 000 777 888 tại Ngân hàng TMGP Trường Giang.\nGiấy này dùng đến hết ngày 31/12/2028.\nTứ Kỳ, ngày 03 tháng 09 năm 2026\n\nNgười được ủy quyền Người ủy quyền\n\nLương Thị Thơm Lương Văn Đầu",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2026-09-03",
+   "expiresOn": "2026-12-31",
+   "grantor": "Lương Văn Đẩu",
+   "grantee": "Lương Thị Thơm"
+  }
+ },
+ {
+  "id": "c15",
+  "source": "PDF",
+  "title": "Quyết định ủy quyền giám đốc chi nhánh",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "NGÂN HÀNG TMCP TRƯỜNG GIANG\r\nSố: 215/QĐ-TGĐ\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nHà Nội, ngày 02 tháng 01 năm 2026\r\nQUYẾT ĐỊNH\r\nVề việc ủy quyền ký hợp đồng cho Giám đốc chi nhánh\r\nTỔNG GIÁM ĐỐC NGÂN HÀNG TMCP TRƯỜNG GIANG\r\nCăn cứ Nghị quyết số 88/NQ-HĐQT ngày 24/12/2025 của Hội đồng quản trị;\r\nĐiều 1. Ủy quyền cho ông Hà Trọng Tuyển, Giám đốc Chi nhánh Thanh Hóa, ký\r\nhợp đồng cấp tín dụng đến 50.000.000.000 đồng.\r\nĐiều 2. Thời gian ủy quyền: từ 02/01/2026 đến 31/12/2026.\r\nĐiều 3. Ông Hà Trọng Tuyển chịu trách nhiệm trước Tổng Giám đốc về việc thực\r\nhiện ủy quyền.\r\nNơi nhận:\r\n- Như Điều 3;\r\n- Lưu VT.\r\nTỔNG GIÁM ĐỐC\r\nMa Thế Quyền",
+  "truth": {
+   "documentNumber": "215/QĐ-TGĐ",
+   "issuedOn": "2026-01-02",
+   "expiresOn": "2026-12-31",
+   "grantor": "Ma Thế Quyền",
+   "grantee": "Hà Trọng Tuyển"
+  }
+ },
+ {
+  "id": "c16",
+  "source": "photo (OCR)",
+  "title": "Giấy ủy quyền rút tiền",
+  "typeCode": "UY_QUYEN",
+  "typeName": "Giấy ủy quyền",
+  "text": "CÔNG TY TNHH CƠ KHÍ CHÍNH XÁC TAM ĐẢO\nSố: 09/GUQ-TĐ\nGIÁẦY ỦY QUYÊN\nBÊN ỦY QUYÊỄN: Ông Khổng Minh Tuệ, Giám đốc Công ty\nBÊN NHẬN ỦY QUYỀN: Ông Bảng Quốc Việt, thủ quỹ, CCCD 026090003318\nViệc ủy quyền: rút séc, nộp tiền và nhận chứng từ tại quầy giao dịch.\nGiá trị ủy quyền đến ngày 25/09/2026.\nVĩnh Yên, ngày 25/08/2026\nBÊN NHẬN ỦY QUYỀN BÊN ỦY QUYỀN\nBảng Quốc Việt Khổng Minh Tuệ",
+  "truth": {
+   "documentNumber": "09/GUQ-TĐ",
+   "issuedOn": "2026-08-25",
+   "expiresOn": "2026-09-25",
+   "grantor": "Khổng Minh Tuệ",
+   "grantee": "Bàng Quốc Việt"
+  }
+ },
+ {
+  "id": "c17",
+  "source": "PDF",
+  "title": "Thư bảo lãnh thực hiện hợp đồng",
+  "typeCode": "BAO_LANH",
+  "typeName": "Thư bảo lãnh",
+  "text": "NGÂN HÀNG TMCP TRƯỜNG\r\nGIANG\r\nCHI NHÁNH THANH HÓA\r\nThanh Hóa, ngày 27/07/2026\r\nTHƯ BẢO LÃNH THỰC HIỆN HỢP ĐỒNG\r\nSố: TGB/BL/2026/0790\r\nKính gửi: Sở Nông nghiệp và Môi trường tỉnh Thanh Hóa\r\nXét đề nghị ngày 20/07/2026 của Công ty TNHH Thủy lợi Sông Chu (Nhà thầu), người\r\ntrúng gói thầu kè chống sạt lở trị giá 47.000.000.000 đồng;\r\nChúng tôi bảo lãnh cho Nhà thầu số tiền 2.350.000.000 đồng, bằng chữ: Hai tỷ ba trăm\r\nnăm mươi triệu đồng.\r\nThư bảo lãnh có hiệu lực kể từ ngày ký và hết hiệu lực vào ngày 30/06/2027.\r\nGIÁM ĐỐC CHI NHÁNH\r\nHà Trọng Tuyển",
+  "truth": {
+   "documentNumber": "TGB/BL/2026/0790",
+   "issuedOn": "2026-07-27",
+   "expiresOn": "2027-06-30",
+   "amount": "2350000000",
+   "beneficiary": "Sở Nông nghiệp và Môi trường tỉnh Thanh Hóa"
+  }
+ },
+ {
+  "id": "c18",
+  "source": "scan (OCR)",
+  "title": "Bảo lãnh thanh toán thuế",
+  "typeCode": "BAO_LANH",
+  "typeName": "Thư bảo lãnh",
+  "text": "THƯ BẢO LÃNH NỘP THUÊ\nSố: BLT-118/2026 — Ngày phát hành: 19/10/2026\nNếu người nộp thuế không nộp đủ, Ngân hàng nộp thay cả tiền thuế và tiền chậm nộp.\nPHÓ TỎNG GIÁM ĐÓC\nMa Thế Quyền",
+  "truth": {
+   "documentNumber": "BLT-118/2026",
+   "issuedOn": "2026-10-19",
+   "expiresOn": "2027-01-17",
+   "amount": "1475000000",
+   "beneficiary": "Chi cục Hải quan khu vực III"
+  }
+ },
+ {
+  "id": "c19",
+  "source": "photo (OCR)",
+  "title": "Căn cước công dân",
+  "typeCode": "GIAY_TO_NDD",
+  "typeName": "Giấy tờ người đại diện",
+  "text": "CĂN CƯỚC CÔNG DÂN\nSố: 026081004470\nHọ và tên: KHỔNG MINH TUỆ\nNgày sinh: 14/11/1981 Giới tính: Nam Quốc tịch: Việt Nam\nQuê quán: Lập Thạch, Vĩnh Phúc\nNơi thường trú: Số 55 đường Mê Linh, Vĩnh Yên\nCó giá trị đến: 14/11/2041\nNgày cấp: 07/05/2021\nNơi cấp: Cục Cảnh sát quản lý hành chính về trật tự xã hội",
+  "truth": {
+   "documentNumber": "026081004470",
+   "issuedOn": "2021-05-07",
+   "expiresOn": "2041-11-14"
+  }
+ },
+ {
+  "id": "c20",
+  "source": "PDF",
+  "title": "Bản sao căn cước chứng thực",
+  "typeCode": "GIAY_TO_NDD",
+  "typeName": "Giấy tờ người đại diện",
+  "text": "BẢN SAO\r\nTHẺ CĂN CƯỚC\r\nSố định danh cá nhân 038068001944\r\nHọ, chữ đệm và tên khai sinh LÒ VĂN PÁNH\r\nNgày sinh 02/09/1968\r\nNơi cư trú Bản Lát, xã Mường Lát, tỉnh Thanh Hóa\r\nNgày cấp 02/10/2024\r\nNgày hết hạn Không thời hạn\r\nChứng thực bản sao đúng với bản chính. Số chứng thực: 905. Ngày 12/01/2026.\r\nPHÓ CHỦ TỊCH UBND XÃ\r\nHơ Thị Mỷ",
+  "truth": {
+   "documentNumber": "038068001944",
+   "issuedOn": "2024-10-02",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "c21",
+  "source": "scan (OCR)",
+  "title": "Phụ lục tăng hạn mức",
+  "typeCode": "PHU_LUC",
+  "typeName": "Phụ lục hợp đồng",
+  "text": "NGÂN HÀNG TMCP TRƯỜNG GIANG - CHI NHÁNH THANH HÓA\nPHỤ LỤC HỢP ĐÔNG CÁP TÍN DỤNG\nSố: HM-7741/2026/PL01\nCăn cứ Hợp đồng cấp tín dụng hạn mức số HM-7741/2026 ngày 02/04/2026;\nThanh Hóa, ngày 28 tháng 9 năm 2026, hai bên đồng ý:\nĐiều 1. Tăng hạn mức cấp tín dụng từ 30.000.000.000 đồng lên 38.000.000.000 đồng.\nĐiều 2. Phụ lục có hiệu lực từ ngày ký đến ngày 01/04/2027, cùng thời hạn với Hợp đồng.\nKHÁCH HÀNG NGÂN HÀNG\nLò Văn Pánh Hà Trọng Tuyển",
+  "truth": {
+   "documentNumber": "HM-7741/2026/PL01",
+   "issuedOn": "2026-09-28",
+   "expiresOn": "2027-04-01"
+  }
+ },
+ {
+  "id": "c22",
+  "source": "PDF",
+  "title": "Biên bản họp Hội đồng quản trị",
+  "typeCode": "BIEN_BAN",
+  "typeName": "Biên bản",
+  "text": "CÔNG TY CỔ PHẦN GIẤY LAM SƠN\r\nSố: 06/BB-HĐQT\r\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r\nĐộc lập - Tự do - Hạnh phúc\r\nThanh Hóa, ngày 25 tháng 3 năm 2026\r\nBIÊN BẢN HỌP HỘI ĐỒNG QUẢN TRỊ\r\nCuộc họp bắt đầu lúc 8 giờ 30, có 5/5 thành viên tham dự theo thư mời ngày\r\n18/03/2026.\r\nHội đồng quản trị thông qua việc vay vốn lưu động năm 2026 tại Ngân hàng TMCP\r\nTrường Giang với hạn mức 30.000.000.000 đồng.\r\nÔng Lò Văn Pánh được giao ký các hợp đồng liên quan. Kết quả biểu quyết: 5 phiếu\r\nthuận.\r\nTHƯ KÝ\r\nCầm Thị Xuân\r\nCHỦ TỌA\r\nLò Văn Pánh",
+  "truth": {
+   "documentNumber": "06/BB-HĐQT",
+   "issuedOn": "2026-03-25",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "c23",
+  "source": "scan (OCR)",
+  "title": "Biên bản kiểm tra sử dụng vốn vay",
+  "typeCode": "BIEN_BAN",
+  "typeName": "Biên bản",
+  "text": "NGÂN HÀNG TMCP TRƯỜNG GIANG\nBIÊN BẢN KIỂM TRA SAU CHO VAY\nNgày kiểm tra: 17/11/2026\nKhách hàng: Công ty TNHH Cơ khí Chính xác Tam Đảo\nHợp đồng tín dụng: 640/HĐTD-TG ngày 19/08/2026\nDư nợ tại ngày kiểm tra: 7.475.000.000 đồng\nKết quả: máy đã lắp đặt và chạy từ ngày 05/10/2026, vốn vay dùng đúng mục đích.\nLần kiểm tra tiếp theo: trước ngày 17/05/2027.\nKHÁCH HÀNG CÁN BỘ KIỂM TRA\nKhổng Minh Tuệ Sùng A Lềnh",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2026-11-17",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "c24",
+  "source": "photo (OCR)",
+  "title": "Giấy đề nghị giải ngân",
+  "typeCode": "DE_NGHI_DICH_VU",
+  "typeName": "Đề nghị sử dụng dịch vụ",
+  "text": "CÔNG TY TNHH CƠ KHÍ CHÍNH XÁC TAM ĐẢO\nGIẦY ĐỀ NGHỊ GIẢI NGÂN\nSố: 14/ĐNGN\nKính gửi: Ngân hàng TMCP Trường Giang — Chi nhánh Vĩnh Phúc\nTheo Hợp đồng tín dụng số 640/HĐTD-TG ngày 19/08/2026, chúng tôi đề nghị giải ngân 7.800.000.000 đồng.\nNgười nhận tiền: Công ty Cổ phần Thiết bị Đông Đô.\nNgày đề nghị giải ngân: 28/08/2026.\nVĩnh Yên, ngày 24 tháng 08 năm 2026\nKẾ TOÁN GIÁM ĐÓC\nBảng Quốc Việt Khổng Minh Tuệ",
+  "truth": {
+   "documentNumber": "14/ĐNGN",
+   "issuedOn": "2026-08-24",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "c25",
+  "source": "PDF",
+  "title": "Công văn thông báo nợ đến hạn",
+  "typeCode": "KHAC",
+  "typeName": "Tài liệu khác",
+  "text": "NGÂN HÀNG TMCP TRƯỜNG\r\nGIANG\r\nSố: 2208/CV-TG\r\nHà Nội, ngày 04 tháng 11 năm 2026\r\nTHÔNG BÁO NỢ ĐẾN HẠN\r\nKính gửi: Công ty Cổ phần In Sao Mai\r\nNgân hàng thông báo khoản nợ gốc 425.000.000 đồng và lãi 38.250.000 đồng của Quý\r\ncông ty sẽ phải trả vào ngày 20/11/2026.\r\nĐề nghị Quý công ty nộp đủ tiền vào tài khoản trước 15 giờ 00 ngày nói trên.\r\nTRƯỞNG PHÒNG QUẢN LÝ NỢ\r\nSùng A Lềnh",
+  "truth": {
+   "documentNumber": "2208/CV-TG",
+   "issuedOn": "2026-11-04",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "c26",
+  "source": "scan (OCR)",
+  "title": "Giấy chứng nhận đăng ký xe ô tô",
+  "typeCode": "KHAC",
+  "typeName": "Tài liệu khác",
+  "text": "CÔNG AN TỈNH THANH HÓA - PHÒNG CẢNH SÁT GIAO THÔNG\nCHỨNG NHẠN ĐĂNG KÝ XE Ô TÔ\nSố: 0457712\nTên chủ xe: Công ty Cổ phần Giấy Lam Sơn\nĐịa chỉ: Phường Bỉm Sơn, Thanh Hóa\nNhãn hiệu: THACO S loại: OLLIN 700 Năm sản xuất: 2022\nBiển số đăng ký: 38H-041.55\nĐăng ký lằn đầu ngày: 15/12/2022",
+  "truth": {
+   "documentNumber": "0457712",
+   "issuedOn": "2022-12-15",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "c27",
+  "source": "PDF",
+  "title": "Báo cáo tài chính quý",
+  "typeCode": "BAO_CAO_TAI_CHINH",
+  "typeName": "Báo cáo tài chính",
+  "text": "CÔNG TY CỔ PHẦN IN SAO MAI\r\nMẫu số B02a-DN\r\nBÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH\r\nQuý III năm 2026, kỳ kế toán từ 01/07/2026 đến 30/09/2026\r\nDoanh thu thuần 18.240.000.000 15.905.000.000\r\nGiá vốn 14.880.000.000 13.120.000.000\r\nLợi nhuận sau thuế 1.126.000.000 842.000.000\r\nHà Nội, ngày 25 tháng 10 năm 2026\r\nKẾ TOÁN TRƯỞNG\r\nVừ Thị Dở\r\nGIÁM ĐỐC\r\nSầm Đức Long",
+  "truth": {
+   "documentNumber": null,
+   "issuedOn": "2026-10-25",
+   "expiresOn": null
+  }
+ },
+ {
+  "id": "c28",
+  "source": "scan (OCR)",
+  "title": "Hợp đồng bảo hiểm cháy nổ",
+  "typeCode": "KHAC",
+  "typeName": "Tài liệu khác",
+  "text": "TÔNG CÔNG TY BẢO HIỂM HOÀN MỸ\nGIẦY CHỨNG NHẬN BẢO HIẾM CHÁY, NÓ BẮT BUỘC\nSố: BHCN/26/00318\nBên mua bảo hiểm: Công ty Cổ phần Giấy Lam Sơn\nTài sản được bảo hiểm: nhà kho và hàng hóa tại Bim Sơn, số tiền bảo hiểm 60.000.000.000 đồng\nThời hạn bảo hiểm: từ 00 giờ ngày 01/04/2026 đến 24 giờ ngày 31/03/2027\nPhí bảo hiểm: 72.000.000 đồng\nNgày cấp: 01/04/2026\nĐẠI DIỆN BẢO HIẾM\nÔng Ích Khiêm Hòa",
+  "truth": {
+   "documentNumber": "BHCN/26/00318",
+   "issuedOn": "2026-04-01",
+   "expiresOn": "2027-03-31"
+  }
+ }
+]
