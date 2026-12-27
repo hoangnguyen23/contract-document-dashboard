@@ -261,6 +261,8 @@ test('S12 giao diện tối được nhớ, phím tắt / mở tra cứu', async
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
+  // The theme is there before the app is: wait for the app, or the key goes unheard on a slow server.
+  await expect(toggle).toBeVisible();
   await page.locator('body').click({ position: { x: 5, y: 300 } });
   await page.keyboard.press('/');
   await expect(page).toHaveURL(/search/);

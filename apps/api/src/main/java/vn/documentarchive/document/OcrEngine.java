@@ -67,14 +67,18 @@ public class OcrEngine {
         return text.toString().strip();
     }
 
-    /** Text read from one page image, and how sure Tesseract was of its words on average (0–100). */
-    public record PageReading(String text, double confidence, int words) {}
+    /** How sure Tesseract was of the words on a page image, on average (0–100). */
+    public record PageReading(double confidence, int words) {}
 
-    /** Reads one page image: the words with their confidence (to tell which way up the page is), or the full text. */
-    synchronized PageReading readPage(BufferedImage image, boolean fullText) throws TesseractException {
+    /** The full text of one page image. */
+    synchronized String readText(BufferedImage image) throws TesseractException {
         init();
-        // Full text first: reading the words afterwards leaves Tesseract set up for word boxes only.
-        String text = fullText ? tesseract.doOCR(image).strip() : null;
+        return tesseract.doOCR(image).strip();
+    }
+
+    /** Reads the words of one page image with their confidence, to tell which way up the page is. */
+    synchronized PageReading readWords(BufferedImage image) throws TesseractException {
+        init();
         var words = tesseract.getWords(image, 3);
         double sum = 0;
         int counted = 0;
@@ -86,7 +90,7 @@ public class OcrEngine {
             counted += Math.min(t.length(), 8);
         }
         double confidence = counted == 0 ? 0 : sum / counted;
-        return new PageReading(text, confidence, words.size());
+        return new PageReading(confidence, words.size());
     }
 
     private void init() {

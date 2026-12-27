@@ -188,6 +188,8 @@ test('F5 lưu bộ lọc tra cứu, chạy lại, xuất Excel', async ({ page }
   await page.getByRole('button', { name: 'Lưu bộ lọc này' }).click();
   await page.getByLabel('Tên bộ lọc').fill(`Bộ lọc ${RUN}`);
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  // Leaving the page at once would cut off the request that saves it.
+  await expect(page.getByRole('button', { name: `Bộ lọc ${RUN}`, exact: true })).toBeVisible();
   await page.goto('/search');
   await page.getByRole('button', { name: `Bộ lọc ${RUN}`, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`HDTD-${RUN}`));

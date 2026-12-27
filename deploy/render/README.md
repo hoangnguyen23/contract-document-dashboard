@@ -19,4 +19,6 @@ node scripts/demo-data/seed.mjs ..\..\var\demo-files-render
 
 Nạp xong thì bấm **Manual Deploy > Restart service** một lần: `CG_DEMO_END_RETENTION=true` sẽ lùi ngày lưu trữ của hồ sơ đầu tiên 11 năm để trình diễn tiêu hủy.
 
+Muốn làm lại từ đầu: đặt biến `DATABASE_SCHEMA` thành một tên mới (ví dụ `demo2`), deploy lại rồi nạp dữ liệu mẫu. Dữ liệu cũ vẫn nằm trong schema cũ.
+
 Muốn quét virus và AI thật: thêm hai dịch vụ riêng `clamav/clamav:1.5.4` (2 GB RAM) và `ollama/ollama` (4 GB RAM, kèm ổ đĩa cho mô hình `qwen2.5:3b`), rồi đặt `CG_SCANNER_ENABLED=true`, `CG_SCANNER_HOST`, `CG_AI_ENABLED=true`, `CG_AI_URL`.

@@ -122,7 +122,7 @@ public class ScanCleaner {
             try {
                 rotation = orientation(page);
                 if (rotation != 0) page = rotate(page, rotation);
-                text = ocr.readPage(gray(page), true).text();
+                text = ocr.readText(gray(page));
             } catch (Exception | UnsatisfiedLinkError ex) {
                 LOG.warn("OCR while cleaning a scan failed: {}", ex.toString());
             }
@@ -135,15 +135,15 @@ public class ScanCleaner {
     /** Which way to turn the page (0, 90, 180 or 270 degrees clockwise) so its text reads best. */
     private int orientation(BufferedImage page) throws Exception {
         BufferedImage small = gray(scale(page, 1100));
-        double upright = ocr.readPage(small, false).confidence();
+        double upright = ocr.readWords(small).confidence();
         if (upright >= 75) return 0;
-        double flipped = ocr.readPage(rotate(small, 180), false).confidence();
+        double flipped = ocr.readWords(rotate(small, 180)).confidence();
         int best = 0;
         double bestScore = upright;
         if (flipped > bestScore + TURN_MARGIN) { best = 180; bestScore = flipped; }
         if (bestScore < 55) {
             for (int angle : new int[] {90, 270}) {
-                double score = ocr.readPage(rotate(small, angle), false).confidence();
+                double score = ocr.readWords(rotate(small, angle)).confidence();
                 if (score > bestScore + TURN_MARGIN) { best = angle; bestScore = score; }
             }
         }

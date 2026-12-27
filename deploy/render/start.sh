@@ -7,6 +7,10 @@ if [[ -n "${DATABASE_URL:-}" ]]; then
   rest="${DATABASE_URL#*://}"
   login="${rest%%@*}"
   export CG_DATABASE_USER="${login%%:*}" CG_DATABASE_PASSWORD="${login#*:}" CG_DATABASE_URL="jdbc:postgresql://${rest#*@}"
+  # Another DATABASE_SCHEMA is another, empty archive in the same database: the way to start over with fresh demo data.
+  if [[ -n "${DATABASE_SCHEMA:-}" ]]; then
+    export CG_DATABASE_URL="$CG_DATABASE_URL?currentSchema=$DATABASE_SCHEMA,public" SPRING_FLYWAY_DEFAULT_SCHEMA="$DATABASE_SCHEMA"
+  fi
 fi
 
 rm -f /tmp/ready
