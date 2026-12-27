@@ -18,6 +18,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -41,11 +42,18 @@ public class BlobStore {
     private final Path root;
     private final SecretKey key;
     private final SecureRandom random = new SecureRandom();
+    /** Null unless files are also copied to the database (see {@link FileMirror}). */
+    private FileMirror mirror;
 
     public BlobStore(@Value("${archive.storage-root}") String root, @Value("${archive.storage-key:}") String key) {
         this.root = Path.of(root).toAbsolutePath().normalize();
         this.key = key == null || key.isBlank() ? null : parseKey(key.strip());
         if (this.key == null) log.warn("CG_STORAGE_KEY is not set: archive files are stored without encryption.");
+    }
+
+    @Autowired(required = false)
+    void useMirror(FileMirror mirror) {
+        this.mirror = mirror;
     }
 
     static SecretKey parseKey(String base64) {
@@ -68,8 +76,10 @@ public class BlobStore {
             Path target = path(versionId);
             Files.createDirectories(target.getParent());
             Path temp = Files.createTempFile(target.getParent(), "upload-", ".tmp");
-            Files.write(temp, key == null ? bytes : encrypt(versionId, bytes));
+            byte[] stored = key == null ? bytes : encrypt(versionId, bytes);
+            Files.write(temp, stored);
             Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            if (mirror != null) mirror.save(target.getFileName().toString(), stored);
         } catch (IOException ex) {
             throw new UncheckedIOException("Cannot store file", ex);
         }
@@ -78,7 +88,9 @@ public class BlobStore {
     public byte[] read(UUID versionId) {
         byte[] stored;
         try {
-            stored = Files.readAllBytes(path(versionId));
+            Path file = path(versionId);
+            if (mirror != null) mirror.restore(file);
+            stored = Files.readAllBytes(file);
         } catch (IOException ex) {
             throw new UncheckedIOException("Cannot read stored file", ex);
         }
@@ -90,7 +102,9 @@ public class BlobStore {
     /** Destroys a stored file for good (disposal at the end of retention). Returns false if it was already gone. */
     public boolean delete(UUID versionId) {
         try {
-            return Files.deleteIfExists(path(versionId));
+            Path file = path(versionId);
+            boolean mirrored = mirror != null && mirror.delete(file.getFileName().toString());
+            return Files.deleteIfExists(file) || mirrored;
         } catch (IOException ex) {
             throw new UncheckedIOException("Cannot delete stored file", ex);
         }

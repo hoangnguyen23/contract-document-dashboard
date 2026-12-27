@@ -27,10 +27,14 @@ archive:
   storage-root: ${CG_STORAGE_ROOT:../../var/archive-files}
   # AES-256 key (32 random bytes, Base64) that encrypts every stored file. Back it up: without it the files cannot be read.
   storage-key: ${CG_STORAGE_KEY:}
+  # Also keep a copy of every (encrypted) file in the database, for hosts whose disk is wiped on restart (Render free).
+  storage-mirror: ${CG_STORAGE_MIRROR:false}
   session-hours: 8
   # Signed-in sessions end after this many minutes without activity.
   idle-minutes: ${CG_IDLE_MINUTES:30}
   demo-password: ${CG_DEMO_PASSWORD:}
+  # Demo profile only: at startup, let the retention of the first archived dossier have ended (to show a disposal).
+  demo-end-retention: ${CG_DEMO_END_RETENTION:false}
   # Creates the user "admin" on the first start of an empty database (see FirstAdmin).
   admin-password: ${CG_ADMIN_PASSWORD:}
   ocr:

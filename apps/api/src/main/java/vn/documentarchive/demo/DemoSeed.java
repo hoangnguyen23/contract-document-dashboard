@@ -20,15 +20,19 @@ class DemoSeed implements ApplicationRunner {
     private static final Logger LOG = LoggerFactory.getLogger(DemoSeed.class);
     private final JdbcClient jdbc;
     private final String password;
+    private final boolean endRetention;
 
-    DemoSeed(JdbcClient jdbc, @Value("${archive.demo-password:}") String password) {
+    DemoSeed(JdbcClient jdbc, @Value("${archive.demo-password:}") String password,
+            @Value("${archive.demo-end-retention:false}") boolean endRetention) {
         this.jdbc = jdbc;
         this.password = password;
+        this.endRetention = endRetention;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (endRetention) endRetentionOfFirstDossier();
         if (jdbc.sql("select count(*) from users").query(Long.class).single() > 0) return;
         if (password == null || password.length() < 8)
             throw new IllegalStateException("Set CG_DEMO_PASSWORD (at least 8 characters) to seed demo users.");
@@ -41,6 +45,17 @@ class DemoSeed implements ApplicationRunner {
         user("demo.supervisor2", "Phạm Ngọc Lan", "SUPERVISOR", saigon, hash);
         user("demo.admin", "Quản trị hệ thống", "ADMIN", null, hash);
         LOG.info("Demo data created: users demo.staff, demo.supervisor, demo.staff2, demo.supervisor2, demo.admin");
+    }
+
+    /** What reset-demo-data.ps1 does with psql, for hosts without access to the database: the first dossier of B01, if
+     * archived, gets an archiving date 11 years back, so that its disposal can be shown. */
+    private void endRetentionOfFirstDossier() {
+        int moved = jdbc.sql("""
+                update dossiers set archived_at = archived_at - interval '11 years'
+                where status = 'ARCHIVED' and archived_at > now() - interval '1 year'
+                  and code = (select min(d.code) from dossiers d join branches b on b.id = d.branch_id
+                              where b.code = 'B01' and d.kind = 'BUSINESS')""").update();
+        if (moved > 0) LOG.info("Moved the archiving date of the first demo dossier back 11 years");
     }
 
     private UUID branch(String code, String name, String address) {

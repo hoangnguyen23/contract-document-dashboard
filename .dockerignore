@@ -1,0 +1,10 @@
+# Only used by deploy/render/Dockerfile, which builds from the repository root.
+.git
+.env*
+var
+docs
+**/target
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report

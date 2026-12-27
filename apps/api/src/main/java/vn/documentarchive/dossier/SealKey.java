@@ -31,8 +31,10 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import vn.documentarchive.document.FileMirror;
 
 /**
  * The archive's own seal: an RSA key and a self-signed certificate, made on first use and kept in
@@ -48,11 +50,18 @@ public class SealKey {
     private final char[] password;
     private PrivateKey key;
     private X509Certificate certificate;
+    /** Null unless files are also copied to the database (see {@link FileMirror}). */
+    private FileMirror mirror;
 
     public SealKey(@Value("${archive.storage-root}") String root, @Value("${archive.storage-key:}") String storageKey) {
         this.file = Path.of(root).toAbsolutePath().normalize().resolve("seal").resolve("seal.p12");
         String secret = storageKey == null || storageKey.isBlank() ? "no-storage-key" : storageKey.strip();
         this.password = HexFormat.of().formatHex(sha256(("dossier-seal:" + secret).getBytes(StandardCharsets.UTF_8))).toCharArray();
+    }
+
+    @Autowired(required = false)
+    void useMirror(FileMirror mirror) {
+        this.mirror = mirror;
     }
 
     public synchronized X509Certificate certificate() {
@@ -86,6 +95,7 @@ public class SealKey {
         if (key != null) return;
         try {
             KeyStore store = KeyStore.getInstance("PKCS12");
+            if (mirror != null) mirror.restore(file);
             if (Files.exists(file)) {
                 try (InputStream in = Files.newInputStream(file)) {
                     store.load(in, password);
@@ -111,6 +121,7 @@ public class SealKey {
                 store.store(out, password);
             }
             Files.move(temp, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            if (mirror != null) mirror.save(file.getFileName().toString(), Files.readAllBytes(file));
             key = pair.getPrivate();
             certificate = cert;
             log.info("Created the archive seal key in {}", file);
