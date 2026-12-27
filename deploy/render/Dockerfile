@@ -10,6 +10,9 @@ RUN npm run build
 FROM eclipse-temurin:25-jdk-noble AS api
 RUN apt-get update && apt-get install -y --no-install-recommends curl unzip postgresql && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
+# Maven Central turns away Render's shared build machines (HTTP 429), so use Google's mirror of it.
+ENV MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2
+COPY deploy/render/maven-settings.xml /root/.m2/settings.xml
 COPY apps/api/.mvn .mvn
 COPY apps/api/mvnw apps/api/pom.xml ./
 RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
