@@ -38,12 +38,14 @@ archive:
     enabled: ${CG_OCR_ENABLED:true}
     tessdata: ${CG_TESSDATA:../../var/tessdata}
   ai:
-    # Reads document details with a small model run by Ollama on this server or the bank's own network. Only
-    # suggestions: a person confirms them before anything is saved. When Ollama is off, only the rules are used.
+    # Reads document details with Google's Gemini API: the text of the document is sent to Google. Only suggestions:
+    # a person confirms them before anything is saved. Without a key or a connection, only the rules are used.
     enabled: ${CG_AI_ENABLED:true}
-    url: ${CG_AI_URL:http://127.0.0.1:11434}
-    model: ${CG_AI_MODEL:qwen2.5:3b}
-    timeout-seconds: ${CG_AI_TIMEOUT:180}
+    url: ${CG_AI_URL:https://generativelanguage.googleapis.com}
+    model: ${CG_AI_MODEL:gemini-3.5-flash-lite}
+    # From https://aistudio.google.com/api-keys. A secret: only in .env or the host's environment settings.
+    key: ${CG_AI_KEY:}
+    timeout-seconds: ${CG_AI_TIMEOUT:90}
     # Characters of the document sent to the model; the head of a document holds the details on these papers.
     max-chars: ${CG_AI_MAX_CHARS:6000}
   scanner:

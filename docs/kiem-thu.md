@@ -154,7 +154,7 @@ Kết quả đợt này: **117/117** kiểm thử API, **47/47** kiểm thử đ
 
 ## 12. Độ chính xác trích thông tin (26/12/2026)
 
-Chấm giống trang Độ chính xác AI: số giá trị đúng trên số giá trị trong đáp án. Tài liệu, đáp án và mã đo nằm trong `apps/api/src/test/resources/extraction-benchmark` và `ExtractionBenchmark`. Đáp án được khóa (commit) trước khi sửa mã. Mô hình không đổi: qwen2.5:3b.
+Chấm giống trang Độ chính xác AI: số giá trị đúng trên số giá trị trong đáp án. Tài liệu, đáp án và mã đo nằm trong `apps/api/src/test/resources/extraction-benchmark` và `ExtractionBenchmark`. Đáp án được khóa (commit) trước khi sửa mã. Mô hình không đổi: qwen2.5:3b. **Các số ở mục này đo với qwen2.5:3b chạy bằng Ollama; từ 28/12/2026 hệ thống dùng Gemini, xem mục 13.**
 
 | Bộ tài liệu | Bản cũ, AI sau kiểm tra | Bản mới, riêng quy tắc | Bản mới, riêng AI | Bản mới, kết hợp |
 |---|---|---|---|---|
@@ -170,7 +170,7 @@ Chấm giống trang Độ chính xác AI: số giá trị đúng trên số gi�
 - Giới hạn: tài liệu là hư cấu, do cùng một bên soạn tài liệu và sửa mã; 28 tài liệu là mẫu nhỏ; chưa đo trên giấy tờ thật của ngân hàng.
 - Ba giá trị sai còn lại ở bộ demo là do đáp án lưu trong dữ liệu demo không trùng với chữ của tài liệu (phụ lục lịch trả nợ, báo cáo tài chính, một ngày hết hạn không ghi trong tài liệu). Đáp án được giữ nguyên.
 
-Chạy lại (cần Ollama): `BENCH_SETS=demo,tuning,unseen,unseen2 BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark`.
+Chạy lại (cần khóa Gemini; bản dùng Ollama ở commit `949343b`): `CG_AI_KEY=... BENCH_SETS=demo,tuning,unseen,unseen2 BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark`.
 
 ## Chưa kiểm trong đợt này
 

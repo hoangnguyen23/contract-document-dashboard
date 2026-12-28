@@ -54,6 +54,11 @@ foreach ($key in $wanted.Keys) {
     }
     [Environment]::SetEnvironmentVariable($key, $wanted[$key], 'Process')
 }
+# Settings of the AI suggestions (the Gemini API key and, if set, another model) come from .env as they are.
+foreach ($key in 'CG_AI_KEY', 'CG_AI_MODEL', 'CG_AI_ENABLED') {
+    if ($values[$key]) { [Environment]::SetEnvironmentVariable($key, $values[$key], 'Process') }
+}
+if (-not $env:CG_AI_KEY) { Write-Host 'Chưa có CG_AI_KEY trong .env: AI không chạy, hệ thống chỉ dùng quy tắc.' }
 $env:CG_SCANNER_ENABLED = $(if ($NoScanner) { 'false' } else { 'true' })
 
 # The Vietnamese OCR model (about 7.4 MB) comes from the official Tesseract repository, checked by its SHA-256.

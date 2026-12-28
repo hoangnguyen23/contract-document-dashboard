@@ -17,7 +17,7 @@ import vn.documentarchive.extraction.FieldCatalog.Field;
 import vn.documentarchive.extraction.FieldCatalog.Kind;
 
 /**
- * Reads a document's details with the local model, then keeps only what the document really says: every value must
+ * Reads a document's details with the Gemini model, then keeps only what the document really says: every value must
  * have the right format and be found in the document's own text, or it is dropped. What is left is combined with what
  * the rules found: a rule fills a field the model left empty, and where the two differ the value whose place in the
  * text is better labelled is suggested and the other one is shown next to it. The confidence score is computed here
@@ -40,7 +40,7 @@ public class AiExtractor {
     /** A value the model gave that was dropped, and why. */
     public record Rejected(String key, String label, String value, String reason) {}
 
-    /** available is false when Ollama is off, missing or failed; message then says why, and the rules still apply. */
+    /** available is false when the AI service is off, unreachable or failed; message then says why, and the rules still apply. */
     public record Result(boolean available, String model, long millis, String message, List<Suggestion> fields,
                          List<Rejected> rejected) {
         static Result unavailable(String model, String message) {
@@ -61,27 +61,27 @@ public class AiExtractor {
     private static final Pattern SENTENCE_END = Pattern.compile("(?<=[\\p{L}\\p{N}]{3})\\.\\s+(?=\\p{Lu})");
     private static final Pattern POSITION = Pattern.compile("^(?:tong giam doc|pho |giam doc|chu tich|truong phong|cong ty|ngan hang)");
 
-    private final OllamaClient ollama;
+    private final GeminiClient gemini;
     private final int maxChars;
 
-    AiExtractor(OllamaClient ollama, @Value("${archive.ai.max-chars}") int maxChars) {
-        this.ollama = ollama;
+    AiExtractor(GeminiClient gemini, @Value("${archive.ai.max-chars}") int maxChars) {
+        this.gemini = gemini;
         this.maxChars = maxChars;
     }
 
-    public OllamaClient.Status status() {
-        return ollama.status();
+    public GeminiClient.Status status() {
+        return gemini.status();
     }
 
     /** The model's suggestions for a document of this type, checked against its text. */
     public Result extract(String text, String typeCode, String typeName) {
-        if (text == null || text.isBlank()) return Result.unavailable(ollama.model(), "Tệp không có chữ để AI đọc.");
+        if (text == null || text.isBlank()) return Result.unavailable(gemini.model(), "Tệp không có chữ để AI đọc.");
         List<Field> fields = FieldCatalog.all(typeCode);
-        OllamaClient.Answer answer;
+        GeminiClient.Answer answer;
         try {
-            answer = ollama.extract(SYSTEM, prompt(text, typeName, fields), schema(fields));
-        } catch (OllamaClient.Unavailable ex) {
-            return Result.unavailable(ollama.model(), ex.getMessage());
+            answer = gemini.extract(SYSTEM, prompt(text, typeName, fields), schema(fields));
+        } catch (GeminiClient.Unavailable ex) {
+            return Result.unavailable(gemini.model(), ex.getMessage());
         }
         var rules = rules(text, typeCode);
         var rejected = new ArrayList<Rejected>();
@@ -96,7 +96,7 @@ public class AiExtractor {
             if (s != null) suggestions.add(s);
         }
         dropImpossibleExpiry(suggestions, rejected);
-        return new Result(true, ollama.model(), answer.millis(), null, suggestions, rejected);
+        return new Result(true, gemini.model(), answer.millis(), null, suggestions, rejected);
     }
 
     /** A value in its plain form and where the text says it. */
@@ -105,7 +105,7 @@ public class AiExtractor {
     /** The model's raw value for a field, or null. */
     private static String raw(JsonNode json, String key, String typeCode) {
         String raw = raw(json.path(key));
-        // On a registration certificate the enterprise code is the tax code; the small model often gives it once,
+        // On a registration certificate the enterprise code is the tax code; a model often gives it once,
         // as the document number, and leaves the tax code empty or puts the representative's personal ID there.
         if (taxCodeIn(raw) == null && key.equals("taxCode") && "DKKD".equals(typeCode)) {
             String code = taxCodeIn(raw(json.path("documentNumber")));

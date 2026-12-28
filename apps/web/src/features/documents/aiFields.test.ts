@@ -7,7 +7,7 @@ const s = (key: string, value: string, extra: Partial<AiSuggestion> = {}): AiSug
   key, label: key, kind: 'TEXT', value, display: value, confidence: 80, level: 'HIGH', start: 0, end: 1, source: value,
   rule: null, ruleDisplay: null, agreesWithRule: null, notes: [], origin: 'AI', ai: null, aiDisplay: null, ...extra,
 });
-const result = (...fields: AiSuggestion[]): AiResult => ({ available: true, model: 'qwen2.5:3b', millis: 3000, message: null, fields, rejected: [] });
+const result = (...fields: AiSuggestion[]): AiResult => ({ available: true, model: 'gemini-3.5-flash-lite', millis: 3000, message: null, fields, rejected: [] });
 
 describe('applyAi', () => {
   it('fills empty fields, keeps the rules\' values and reports a different one as a conflict', () => {

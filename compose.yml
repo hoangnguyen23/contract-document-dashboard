@@ -39,13 +39,11 @@ services:
       CG_IDLE_MINUTES: ${CG_IDLE_MINUTES:-30}
       CG_ADMIN_PASSWORD: ${CG_ADMIN_PASSWORD:-}
       CG_DEMO_PASSWORD: ${CG_DEMO_PASSWORD:-}
-      # The AI that suggests document details runs in Ollama on the host (or another machine inside the bank).
+      # The AI that suggests document details is Google's Gemini API; without a key only the rules are used.
       CG_AI_ENABLED: ${CG_AI_ENABLED:-true}
-      CG_AI_URL: ${CG_AI_URL:-http://host.docker.internal:11434}
-      CG_AI_MODEL: ${CG_AI_MODEL:-qwen2.5:3b}
+      CG_AI_KEY: ${CG_AI_KEY:-}
+      CG_AI_MODEL: ${CG_AI_MODEL:-gemini-3.5-flash-lite}
       SPRING_PROFILES_ACTIVE: ${CG_DOCKER_PROFILE:-}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     volumes:
       - archive_files:/data/archive-files
     restart: unless-stopped

@@ -27,7 +27,7 @@ import vn.documentarchive.extraction.FieldCatalog.Field;
 /**
  * Measures how often the AI and the old rules find the right value, on the documents already in the archive. The
  * right value is what people saved: the document's number and dates, and the details they confirmed. Runs in the
- * background (a document takes 5 to 30 seconds on a CPU) and saves its progress after every document.
+ * background (the free plan of the AI service allows few requests a minute) and saves its progress after every document.
  */
 @Service
 public class ExtractionEvaluation {
