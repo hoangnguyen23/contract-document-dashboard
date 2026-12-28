@@ -172,6 +172,20 @@ Chấm giống trang Độ chính xác AI: số giá trị đúng trên số gi�
 
 Chạy lại (cần khóa Gemini; bản dùng Ollama ở commit `949343b`): `CG_AI_KEY=... BENCH_SETS=demo,tuning,unseen,unseen2 BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark`.
 
+## 13. Chuyển sang Gemini gọi qua mạng (28/12/2026)
+
+Mô hình `gemini-3.5-flash-lite` thay cho qwen2.5:3b. Quy tắc, bước kiểm chứng, tài liệu và đáp án giữ nguyên như mục 12; đo một lần, không chỉnh mã theo kết quả.
+
+| Bộ tài liệu | Riêng quy tắc | Riêng AI | Kết hợp | Kết hợp với qwen2.5:3b (mục 12) | Trung bình mỗi tài liệu |
+|---|---|---|---|---|---|
+| 28 tài liệu (`unseen2`) | 82/123 = 66,7% | 112/123 = 91,1% | **113/123 = 91,9%** | 112/123 = 91,1% | 2,0 giây |
+| 43 tài liệu demo (`demo`, đã dùng để chỉnh) | 118/155 = 76,1% | 151/155 = 97,4% | 151/155 = 97,4% | 152/155 = 98,1% | 1,6 giây |
+
+- Kết quả kết hợp chênh một giá trị ở mỗi bộ, coi như ngang nhau. Riêng AI trên `unseen2` tăng từ 86,2% lên 91,1%.
+- 10 giá trị sai hoặc trống ở `unseen2`: 7 giá trị không có trong phần chữ OCR đọc được (c03, c18), 2 ngày hết hạn do phần chữ ghi 31/12/2028 còn đáp án là 31/12/2026 (c06, c14), 1 tài sản bảo đảm chép thừa (c04).
+- Kiểm thử API: 129 ca, 128 đạt, 1 bỏ qua; kiểm thử đơn vị giao diện 47/47. Các kiểm thử dùng Gemini giả lập, không cần khóa. Kịch bản trình duyệt chưa chạy lại sau thay đổi này.
+- Giới hạn như mục 12: tài liệu hư cấu, mẫu nhỏ, `unseen2` đã từng được đo.
+
 ## Chưa kiểm trong đợt này
 
 - Chạy cả ứng dụng bằng Docker (`compose --profile app`): đã có bước build ảnh Docker trên GitHub Actions, chưa chạy lại trên máy.
