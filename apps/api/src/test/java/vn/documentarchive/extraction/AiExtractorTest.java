@@ -17,13 +17,13 @@ class AiExtractorTest {
             + "Hợp đồng có hiệu lực đến ngày 05/03/2028.\nĐợt trả nợ thứ nhất: 10/06/2026.";
 
     private static Map<String, Suggestion> read(String answer) {
-        var ollama = new OllamaClient(true, "http://127.0.0.1:1", "none", 1, JSON) {
+        var gemini = new GeminiClient(true, "http://127.0.0.1:1", "none", "none", 1, JSON) {
             @Override
             public Answer extract(String system, String prompt, Map<String, Object> schema) {
                 return new Answer(JSON.readTree(answer), 1);
             }
         };
-        var result = new AiExtractor(ollama, 6000).extract(TEXT, "HOP_DONG", "Hợp đồng");
+        var result = new AiExtractor(gemini, 6000).extract(TEXT, "HOP_DONG", "Hợp đồng");
         return result.fields().stream().collect(Collectors.toMap(Suggestion::key, Function.identity()));
     }
 

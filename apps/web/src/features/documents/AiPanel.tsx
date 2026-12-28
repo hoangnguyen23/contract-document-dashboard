@@ -7,7 +7,7 @@ import { archiveApi } from '@/lib/archiveApi';
 import type { AiRejected, AiResult, AiSuggestion, ExtractionField } from '@/types/archive';
 import { type CommonHint, type CommonKey, type Details, displayValue, levelLabels, levelVariant, unconfirmedCount } from './aiFields';
 
-/** One AI reading of a file: in progress, done, or not possible (Ollama off, no text). */
+/** One AI reading of a file: in progress, done, or not possible (service off or unreachable, no text). */
 export interface AiRun {
   status: 'reading' | 'done' | 'off' | 'error';
   typeCode: string;
@@ -42,7 +42,7 @@ export function AiStatusNote({ run, onRetry }: { run?: AiRun; onRetry?: () => vo
   if (!run) return null;
   if (run.status === 'reading') return (
     <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400" role="status">
-      <Loader2 className="w-3.5 h-3.5 animate-spin" /> AI đang đọc tài liệu trên máy chủ (thường 5–30 giây); bạn vẫn có thể nhập tiếp.
+      <Loader2 className="w-3.5 h-3.5 animate-spin" /> AI đang đọc tài liệu qua Gemini API của Google (chữ của tài liệu được gửi đi); bạn vẫn có thể nhập tiếp.
     </p>
   );
   if (run.status !== 'done' || !run.result) return (
@@ -57,7 +57,7 @@ export function AiStatusNote({ run, onRetry }: { run?: AiRun; onRetry?: () => vo
     <p className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400" role="status">
       <Cpu className="w-3.5 h-3.5 shrink-0 mt-px text-indigo-500" />
       <span>
-        AI ({r.model}, chạy trên máy chủ) đọc xong trong {(r.millis / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây:
+        AI ({r.model}, qua Gemini API của Google) đọc xong trong {(r.millis / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây:
         {' '}{r.fields.length} gợi ý{r.rejected.length > 0 && `, bỏ ${r.rejected.length} giá trị không có trong tài liệu`}.
         {' '}Bấm vào ô để xem đoạn gốc.
       </span>

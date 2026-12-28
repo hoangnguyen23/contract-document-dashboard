@@ -8,21 +8,20 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
-import vn.documentarchive.extraction.OllamaClient;
+import vn.documentarchive.extraction.GeminiClient;
 
-/** AI suggestions: checked against the text, compared with the rules, saved only when confirmed, off without Ollama. */
+/** AI suggestions: checked against the text, compared with the rules, saved only when confirmed, off without the AI service. */
 class ExtractionTest extends ApiTest {
     private static final String TEXT = "So: 77/2026/HDTD Ha Noi, ngay 05 thang 03 nam 2026. Ben vay: CONG TY TNHH AI THU NGHIEM."
             + " Han muc 3.000.000.000 dong (Bang chu: Ba ty dong). Lai suat 8,2%/nam. Hieu luc den 05/03/2027";
 
     @Autowired
-    OllamaClient ollama;
+    GeminiClient gemini;
 
     @AfterEach
     void up() {
-        FakeOllama.down = false;
-        FakeOllama.answer = "{}";
-        ollama.forgetStatus();
+        FakeGemini.reset();
+        gemini.forgetStatus();
     }
 
     @Test
@@ -31,14 +30,14 @@ class ExtractionTest extends ApiTest {
         String dossier = newDossier(staff, "Công ty AI Thử Nghiệm");
         assertThat(staff.get("/api/v1/extraction/status").expect(200).json().path("available").asBoolean()).isTrue();
 
-        FakeOllama.answer = """
+        FakeGemini.answer = """
                 {"documentNumber": "77/2026/HDTD", "issuedOn": "05/03/2026", "expiresOn": "05/03/2028",
                  "borrower": "CONG TY TNHH AI THU NGHIEM", "amount": "3.000.000.000 dong", "interestRate": "8,2%/nam",
                  "term": null, "collateral": "Nha xuong tai Binh Duong"}""";
         var result = staff.post("/api/v1/dossiers/" + dossier + "/documents/ai-extract", Map.of("text", TEXT, "typeCode", "HOP_DONG"))
                 .expect(200).json();
         assertThat(result.path("available").asBoolean()).isTrue();
-        assertThat(FakeOllama.lastPrompt).contains("Hợp đồng").contains("borrower").contains(TEXT.substring(0, 40));
+        assertThat(FakeGemini.lastPrompt).contains("Hợp đồng").contains("borrower").contains(TEXT.substring(0, 40));
 
         var fields = byKey(result.path("fields"));
         assertThat(fields.keySet()).containsExactlyInAnyOrder("documentNumber", "issuedOn", "borrower", "amount", "interestRate", "expiresOn");
@@ -63,7 +62,7 @@ class ExtractionTest extends ApiTest {
         assertThat(rejected.get("collateral").path("reason").asString()).contains("Không tìm thấy");
 
         // When the model and the rules disagree, both values are returned.
-        FakeOllama.answer = "{\"documentNumber\": \"3.000.000.000\", \"issuedOn\": \"05/03/2027\"}";
+        FakeGemini.answer = "{\"documentNumber\": \"3.000.000.000\", \"issuedOn\": \"05/03/2027\"}";
         var conflict = byKey(staff.post("/api/v1/dossiers/" + dossier + "/documents/ai-extract", Map.of("text", TEXT, "typeCode", "HOP_DONG"))
                 .expect(200).json().path("fields"));
         assertThat(conflict.get("issuedOn").path("agreesWithRule").asBoolean()).isFalse();
@@ -77,20 +76,20 @@ class ExtractionTest extends ApiTest {
     }
 
     @Test
-    void fallsBackToTheRulesWhenOllamaIsNotRunning() {
+    void fallsBackToTheRulesWhenTheAiServiceIsDown() {
         var staff = as("t.staff");
         String dossier = newDossier(staff, "Công ty Không Có AI");
-        FakeOllama.down = true;
-        ollama.forgetStatus();
+        FakeGemini.down = true;
+        gemini.forgetStatus();
         var status = staff.get("/api/v1/extraction/status").expect(200).json();
         assertThat(status.path("available").asBoolean()).isFalse();
         assertThat(status.path("message").asString()).isNotBlank();
-        int before = FakeOllama.calls.get();
+        int before = FakeGemini.calls.get();
         var result = staff.post("/api/v1/dossiers/" + dossier + "/documents/ai-extract", Map.of("text", TEXT, "typeCode", "HOP_DONG"))
                 .expect(200).json();
         assertThat(result.path("available").asBoolean()).isFalse();
         assertThat(result.path("fields").size()).isZero();
-        assertThat(FakeOllama.calls.get()).isEqualTo(before);
+        assertThat(FakeGemini.calls.get()).isEqualTo(before);
         // The rules still fill in the form.
         var check = staff.upload("/api/v1/dossiers/" + dossier + "/documents/check", "a.pdf", "application/pdf", pdf(TEXT), Map.of())
                 .expect(200).json();
@@ -131,7 +130,7 @@ class ExtractionTest extends ApiTest {
                 "details", "{\"amount\": \"3000000000\"}")).expect(200);
         staff.post("/api/v1/extraction/evaluations", Map.of()).expect(403);
 
-        FakeOllama.answer = "{\"documentNumber\": \"77/2026/HDTD\", \"issuedOn\": \"05/03/2026\", \"amount\": \"9.999.999.999\"}";
+        FakeGemini.answer = "{\"documentNumber\": \"77/2026/HDTD\", \"issuedOn\": \"05/03/2026\", \"amount\": \"9.999.999.999\"}";
         var admin = as("t.admin");
         String id = admin.post("/api/v1/extraction/evaluations", Map.of()).expect(200).text("id");
         JsonNode latest = null;

@@ -10,7 +10,7 @@ Hệ thống là nơi **lưu trữ tập trung và tra cứu nhanh** hồ sơ gi
 2. Tìm nhanh một giấy tờ theo tên, số hiệu, mã số thuế hoặc nội dung bên trong.
 3. Giấy tờ nào sắp hết hạn để nhắc khách hàng bổ sung?
 
-**Trong phạm vi:** quản lý khách hàng, hồ sơ, tài liệu và phiên bản; quét virus; trích chữ (PDF và OCR ảnh) để tìm kiếm; cảnh báo hết hạn; phân quyền theo chi nhánh; nhật ký truy cập. Từ phiên bản 0.3: danh mục giấy tờ theo loại hồ sơ, rà soát từng tài liệu, đối chiếu chéo nội dung, giấy tờ pháp lý dùng chung, đóng dấu người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy, thời hạn lưu trữ và tiêu hủy. Từ phiên bản 0.4: **trích thông tin bằng AI chạy cục bộ, chỉ gợi ý, dữ liệu không rời máy chủ** (mục 5b.11).
+**Trong phạm vi:** quản lý khách hàng, hồ sơ, tài liệu và phiên bản; quét virus; trích chữ (PDF và OCR ảnh) để tìm kiếm; cảnh báo hết hạn; phân quyền theo chi nhánh; nhật ký truy cập. Từ phiên bản 0.3: danh mục giấy tờ theo loại hồ sơ, rà soát từng tài liệu, đối chiếu chéo nội dung, giấy tờ pháp lý dùng chung, đóng dấu người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy, thời hạn lưu trữ và tiêu hủy. Từ phiên bản 0.4: **trích thông tin bằng AI, chỉ gợi ý; từ 28/12/2026 gọi Gemini API của Google qua mạng** (mục 5b.11).
 
 **Ngoài phạm vi (đã bỏ):** duyệt hồ sơ nhiều cấp theo chính sách, sinh và ký hợp đồng điện tử, phụ lục, thông báo khách hàng, nghĩa vụ, sự cố, chấm dứt hợp đồng, xử lý dữ liệu cá nhân, so khớp chữ ký. Mã cũ vẫn còn trong lịch sử Git của nhánh `dev`.
 
@@ -219,7 +219,7 @@ Muốn bổ sung giấy tờ vào hồ sơ **Đã đủ**, kiểm soát viên ph
 #### 5.3a. Điền sẵn thông tin từ nội dung tệp
 - Ngay khi chọn tệp, máy chủ đọc chữ trong tệp (lớp chữ của PDF, hoặc OCR **trang đầu** với ảnh và bản scan) và tìm: **số hiệu** ("Số: 12/2026/HĐTD"), **ngày ban hành** (mỗi ngày trong văn bản được chấm theo những chữ đứng quanh nó, như "ngày cấp", "Hôm nay, ngày", "Hà Nội, ngày"; bỏ qua ngày sinh, ngày của văn bản khác, hạn nộp; ngày có nhãn rõ nhất được chọn), **ngày hết hạn** (ngày đi sau "hiệu lực đến", "có giá trị đến", "hết hạn"…), **mã số thuế** và **tên doanh nghiệp**. Loại tài liệu được gợi ý theo phần đầu nội dung nếu tên tệp chưa gợi ý được.
 - Chỉ điền vào ô **còn trống**, không ghi đè thứ người dùng đã nhập. Dưới mỗi tệp ghi rõ những ô nào được điền sẵn; người dùng vẫn phải kiểm tra trước khi bấm tải lên.
-- Đây là gợi ý theo quy tắc nhận dạng; sau đó AI chạy trên máy chủ đọc thêm (mục 5b.11). Bước đọc trước không lưu tệp, không ghi nhật ký; quyền xem hồ sơ vẫn được kiểm tra. Mã số thuế và tên doanh nghiệp đọc được dùng cho cảnh báo ở mục 5.3b.
+- Đây là gợi ý theo quy tắc nhận dạng; sau đó AI đọc thêm (mục 5b.11). Bước đọc trước không lưu tệp, không ghi nhật ký; quyền xem hồ sơ vẫn được kiểm tra. Mã số thuế và tên doanh nghiệp đọc được dùng cho cảnh báo ở mục 5.3b.
 
 #### 5.3b. Cảnh báo khi tải lên
 Cảnh báo hiện màu vàng dưới từng tệp, **chỉ để nhắc, không chặn** việc tải lên:
@@ -373,10 +373,14 @@ Kết quả là gợi ý để kiểm soát viên kiểm tra, không chặn vi�
 - Hồ sơ hết hạn: kiểm soát viên **đề xuất tiêu hủy**, một **quản trị viên khác** duyệt hoặc từ chối (bắt buộc lý do). Khi duyệt, hệ thống xóa vĩnh viễn tệp, ảnh thu nhỏ và nội dung chữ; giữ thông tin mô tả, nhật ký, niêm phong và **biên bản tiêu hủy PDF ký số** liệt kê từng tệp đã hủy. Hồ sơ chuyển trạng thái **Đã tiêu hủy**.
 - Trang **Thời hạn lưu trữ** liệt kê hồ sơ đến hạn, chờ duyệt, đang phong tỏa và đã tiêu hủy.
 
-### 5b.11. Trích thông tin bằng AI (chạy cục bộ, chỉ gợi ý)
-**Nguyên tắc: AI chạy cục bộ, chỉ gợi ý, dữ liệu không rời máy chủ.** Mô hình ngôn ngữ nhỏ (Qwen 2.5, bản 3B mặc định, có thể đổi sang 7B bằng `CG_AI_MODEL`) chạy bằng Ollama trên chính máy chủ hoặc trong mạng nội bộ của ngân hàng; địa chỉ đặt trong cấu hình (`CG_AI_URL`, mặc định `127.0.0.1`), không gọi dịch vụ bên ngoài. AI không tự lưu gì.
+### 5b.11. Trích thông tin bằng AI (gọi qua mạng, chỉ gợi ý)
+**Nguyên tắc: AI chỉ gợi ý, không tự lưu gì.** Máy chủ gọi Gemini API của Google, mô hình `gemini-3.5-flash-lite` (đổi bằng `CG_AI_MODEL`); khóa nằm trong cấu hình máy chủ (`CG_AI_KEY`), trình duyệt không bao giờ thấy khóa.
 
-- **Khi nào chạy:** sau bước đọc chữ và điền theo quy tắc (mục 5.3a), máy chủ đưa chữ của tệp cho mô hình, **chạy nền** (khoảng 5–30 giây mỗi tài liệu trên CPU; trên máy demo 2–5 giây). Người dùng vẫn nhập tiếp trong lúc chờ. Mô hình đọc từng tài liệu một; các tài liệu khác xếp hàng.
+**Dữ liệu gửi ra ngoài:** loại tài liệu và tối đa 6.000 ký tự đầu của phần chữ đọc được. Không gửi tệp gốc, tên người dùng hay dữ liệu khác trong kho; nhưng phần chữ có thể chứa tên, mã số thuế, số tiền của khách hàng. Với gói miễn phí, Google được dùng nội dung gửi lên để cải thiện sản phẩm, nên bản demo chỉ dùng giấy tờ hư cấu. Triển khai thật cần gói trả phí và ngân hàng chấp thuận việc gửi dữ liệu ra ngoài, hoặc tắt AI bằng `CG_AI_ENABLED=false`. Màn hình tải lên ghi rõ chữ của tài liệu được gửi đi.
+
+> Đến 27/12/2026, phần này dùng Qwen 2.5 3B chạy bằng Ollama trên máy chủ, dữ liệu không ra ngoài.
+
+- **Khi nào chạy:** sau bước đọc chữ và điền theo quy tắc (mục 5.3a), máy chủ gửi chữ của tệp cho mô hình, **chạy nền**. Người dùng vẫn nhập tiếp trong lúc chờ. Mô hình đọc từng tài liệu một; các tài liệu khác xếp hàng. Khi gọi quá nhanh so với giới hạn của gói, máy chủ tự chờ rồi gọi lại.
 - **Trường được đọc** theo loại tài liệu (mô hình bắt buộc trả về JSON theo khuôn cố định):
   - Mọi loại: số hiệu, ngày ban hành, ngày hết hạn.
   - Hợp đồng: bên vay / khách hàng, số tiền, lãi suất, thời hạn, tài sản bảo đảm.
@@ -393,7 +397,7 @@ Kết quả là gợi ý để kiểm soát viên kiểm tra, không chặn vi�
 - **Người dùng thấy gì:** số hiệu và ngày được điền vào ô còn trống, kèm nhãn "AI gợi ý" (hoặc "Quy tắc gợi ý" khi giá trị lấy từ quy tắc) và độ tin cậy; các trường riêng của loại tài liệu nằm trong khung **Thông tin chính**. Bên cạnh là **nội dung chữ của tài liệu**: bấm vào một ô thì khung chữ cuộn tới và tô sáng đoạn gốc chứa giá trị đó.
 - **Khác quy tắc cũ:** nếu ô đang có giá trị (do quy tắc điền hoặc người dùng nhập) khác giá trị được gợi ý, hệ thống **hiện cả hai** để người dùng chọn "Dùng giá trị AI" (hoặc "Dùng gợi ý") hay "Giữ nguyên"; AI không ghi đè.
 - **Xác nhận rồi mới lưu:** mỗi gợi ý trong Thông tin chính giữ nhãn "AI gợi ý" đến khi người dùng bấm xác nhận (hoặc "Xác nhận tất cả") hoặc tự sửa. **Chỉ ô đã xác nhận hoặc tự nhập mới được lưu** cùng tài liệu; gợi ý chưa xác nhận bị bỏ khi tải lên. Máy chủ kiểm tra lại định dạng và lưu ở dạng chuẩn (số tiền là số đồng, lãi suất dạng "7,9%/năm"). Thông tin chính sửa được bằng **Sửa thông tin** trên tài liệu; ở đó có nút **Gợi ý thông tin bằng AI** để đọc lại tài liệu đã lưu.
-- **Khi Ollama không chạy** (chưa cài, đã tắt, thiếu mô hình, quá 180 giây): màn hình ghi "Trợ lý AI không chạy" và **chỉ dùng quy tắc cũ** như trước; không chức năng nào bị chặn. Tắt hẳn bằng `CG_AI_ENABLED=false`.
+- **Khi AI không dùng được** (chưa có khóa, khóa sai, mất mạng, hết lượt gọi, quá 90 giây): màn hình ghi lý do và **chỉ dùng quy tắc cũ** như trước; không chức năng nào bị chặn. Tắt hẳn bằng `CG_AI_ENABLED=false`.
 - **Đối chiếu chéo (mục 5b.4)** dùng thông tin chính đã xác nhận (người đại diện, vốn điều lệ, địa chỉ, người ủy quyền, người được ủy quyền) trước; chỉ khi chưa có mới đọc chữ bằng quy tắc.
 - **Trang Độ chính xác AI** (quản trị): chạy nền trên mọi tài liệu có chữ, so giá trị của riêng quy tắc, riêng AI và của kết quả kết hợp (giá trị người dùng thấy) với giá trị con người đã lưu (số hiệu, các ngày, thông tin chính đã xác nhận). Trang hiện tỷ lệ đúng của từng cách theo từng trường, số giá trị AI bịa đã bị chặn, thời gian trung bình và chi tiết từng tài liệu; lượt gần nhất được lưu lại (lượt chạy trước khi có phần kết hợp chỉ hiện hai cột cũ). Bắt đầu một lượt đánh giá được ghi nhật ký `AI_EVALUATION_STARTED`.
 - Bước gợi ý không lưu tệp và không ghi nhật ký (như mục 5.3a); quyền xem hồ sơ vẫn được kiểm tra.

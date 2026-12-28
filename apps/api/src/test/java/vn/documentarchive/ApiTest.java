@@ -44,8 +44,10 @@ public abstract class ApiTest {
         registry.add("archive.storage-root", STORAGE::toString);
         registry.add("archive.storage-key", () -> STORAGE_KEY);
         registry.add("archive.scanner.enabled", () -> "false");
-        // A stand-in for Ollama, so tests never depend on a model running on the machine.
-        registry.add("archive.ai.url", FakeOllama::url);
+        // A stand-in for the Gemini API, so tests never need a key or send anything out.
+        registry.add("archive.ai.url", FakeGemini::url);
+        registry.add("archive.ai.model", () -> FakeGemini.MODEL);
+        registry.add("archive.ai.key", () -> FakeGemini.KEY);
     }
 
     @LocalServerPort

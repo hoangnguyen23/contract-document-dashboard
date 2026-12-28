@@ -2,7 +2,7 @@
 
 Hệ thống lưu trữ và tra cứu hồ sơ khách hàng doanh nghiệp cho ngân hàng. Nhân viên tạo khách hàng, lập hồ sơ, tải lên và phân loại tài liệu. Kiểm soát viên xác nhận hồ sơ đã đủ và chuyển vào lưu trữ. Mọi người tra cứu nhanh theo khách hàng, loại tài liệu, ngày tháng, thẻ hoặc nội dung chữ trong tài liệu. Mọi thao tác xem, tải, sửa, xóa đều được ghi nhật ký.
 
-Điểm nổi bật: danh mục giấy tờ theo loại hồ sơ, kiểm soát viên rà soát từng tài liệu, đối chiếu chéo nội dung giấy tờ, giấy tờ pháp lý dùng chung, đóng dấu tên người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy và thời hạn lưu trữ, tiêu hủy hai người duyệt, trích thông tin giấy tờ bằng AI chạy cục bộ (mục 5b của đặc tả); việc của tôi, tìm nhanh Ctrl K, cập nhật tức thời và “ai đang xem”, ghi chú trên trang tài liệu, cỗ máy thời gian của hồ sơ, sơ đồ quan hệ, dòng thời gian 360° khách hàng, bảng luồng hồ sơ, phân tích luồng và lịch hết hạn, sơ đồ kho giấy, xem chuỗi chống sửa nhật ký, tách xấp giấy tờ scan chung (mục 5c).
+Điểm nổi bật: danh mục giấy tờ theo loại hồ sơ, kiểm soát viên rà soát từng tài liệu, đối chiếu chéo nội dung giấy tờ, giấy tờ pháp lý dùng chung, đóng dấu tên người xem, cảnh báo truy cập bất thường, mượn quyền xem liên chi nhánh, niêm phong số khi lưu trữ, quản lý hồ sơ giấy và thời hạn lưu trữ, tiêu hủy hai người duyệt, trích thông tin giấy tờ bằng AI (Gemini API) (mục 5b của đặc tả); việc của tôi, tìm nhanh Ctrl K, cập nhật tức thời và “ai đang xem”, ghi chú trên trang tài liệu, cỗ máy thời gian của hồ sơ, sơ đồ quan hệ, dòng thời gian 360° khách hàng, bảng luồng hồ sơ, phân tích luồng và lịch hết hạn, sơ đồ kho giấy, xem chuỗi chống sửa nhật ký, tách xấp giấy tờ scan chung (mục 5c).
 
 Nghiệp vụ chi tiết: [docs/nghiep-vu.md](docs/nghiep-vu.md).
 Hiệu năng với 50.000 tài liệu: [docs/hieu-nang.md](docs/hieu-nang.md).
@@ -43,17 +43,15 @@ Script hỏi xác nhận (gõ `co`), thêm `-Force` để bỏ qua câu hỏi; m
 .\scripts\stop-demo.ps1 -StopServices
 ```
 
-## Trợ lý AI cục bộ (tùy chọn)
+## Trợ lý AI (tùy chọn)
 
-Chức năng gợi ý thông tin giấy tờ bằng AI (mục 5b.11 của đặc tả) dùng [Ollama](https://ollama.com) chạy trên chính máy này; dữ liệu không rời máy. Không có Ollama thì mọi chức năng vẫn chạy, màn hình ghi "Trợ lý AI không chạy" và hệ thống tự dùng quy tắc đọc chữ như trước.
+Chức năng gợi ý thông tin giấy tờ bằng AI (mục 5b.11 của đặc tả) gọi [Gemini API](https://ai.google.dev/gemini-api/docs) của Google qua mạng, mô hình `gemini-3.5-flash-lite`. **Chữ của tài liệu được gửi tới Google.** Với gói miễn phí, Google được dùng nội dung đó để cải thiện sản phẩm, nên chỉ dùng giấy tờ mẫu; giấy tờ thật cần gói trả phí và sự đồng ý của ngân hàng.
 
-```powershell
-winget install Ollama.Ollama      # một lần
-ollama pull qwen2.5:3b            # một lần, khoảng 1,9 GB
-ollama serve                      # để chạy trong một cửa sổ riêng (hoặc mở ứng dụng Ollama)
-```
+1. Tạo khóa ở <https://aistudio.google.com/api-keys>.
+2. Ghi vào `.env` dòng `CG_AI_KEY=<khóa>`. Tệp này không được đưa lên Git; không gửi khóa qua chat hay email.
+3. Chạy lại `start-demo.ps1` (hoặc thêm `-ApiOnly -SkipBuild` để chỉ khởi động lại API).
 
-API tìm Ollama ở `http://127.0.0.1:11434` và tự nhận ra khi Ollama được bật hay tắt (trong khoảng 10 giây), không cần khởi động lại API. Đổi bằng biến môi trường trước khi chạy `start-demo.ps1`: `CG_AI_URL`, `CG_AI_MODEL` (ví dụ `qwen2.5:7b`), `CG_AI_ENABLED=false` để tắt hẳn.
+Không có khóa, mất mạng hoặc hết lượt gọi thì mọi chức năng khác vẫn chạy: màn hình ghi lý do và hệ thống tự dùng quy tắc đọc chữ. Đổi mô hình bằng `CG_AI_MODEL`, tắt hẳn bằng `CG_AI_ENABLED=false`. Giới hạn số lượt gọi của khóa xem ở <https://aistudio.google.com/rate-limit>.
 
 ## Chạy cả ứng dụng bằng Docker
 

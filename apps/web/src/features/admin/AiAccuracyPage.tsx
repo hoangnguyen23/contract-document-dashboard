@@ -164,14 +164,14 @@ export default function AiAccuracyPage() {
   return (
     <div>
       <PageHeader title="Độ chính xác của AI"
-        description="So sánh tỷ lệ điền đúng của riêng quy tắc, riêng AI (mô hình nhỏ chạy cục bộ trên máy chủ, dữ liệu không rời máy chủ) và của hai bên kết hợp, trên các tài liệu đang lưu. Đáp án là giá trị con người đã lưu: số hiệu, ngày ban hành, ngày hết hạn và thông tin chính đã xác nhận."
+        description="So sánh tỷ lệ điền đúng của riêng quy tắc, riêng AI (Gemini của Google, gọi qua mạng: chữ của từng tài liệu được gửi tới Google) và của hai bên kết hợp, trên các tài liệu đang lưu. Đáp án là giá trị con người đã lưu: số hiệu, ngày ban hành, ngày hết hạn và thông tin chính đã xác nhận."
         actions={running
           ? <Button variant="outline" onClick={() => cancel.mutate(e.id)} isLoading={cancel.isPending}><Square className="w-4 h-4" /> Dừng</Button>
           : <Button onClick={() => start.mutate()} isLoading={start.isPending} disabled={!status.data?.available}><Play className="w-4 h-4" /> Chạy đánh giá</Button>} />
 
       <Card className="p-4 mb-6 flex flex-wrap items-center gap-3 text-sm">
         <Cpu className="w-5 h-5 text-indigo-500" />
-        <span className="text-slate-700 dark:text-slate-300">Mô hình: <b>{status.data?.model ?? '…'}</b> qua Ollama trên máy chủ</span>
+        <span className="text-slate-700 dark:text-slate-300">Mô hình: <b>{status.data?.model ?? '…'}</b> qua Gemini API của Google</span>
         {status.data && (status.data.available ? <Badge variant="emerald">Đang chạy</Badge> : <Badge variant="amber">Không chạy</Badge>)}
         {status.data?.message && <span className="text-xs text-slate-500">{status.data.message}</span>}
       </Card>

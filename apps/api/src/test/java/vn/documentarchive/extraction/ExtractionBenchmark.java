@@ -16,8 +16,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Measures the rules and the AI on the documents in src/test/resources/extraction-benchmark, scored like the accuracy
- * page. Not part of the test suite (its name does not end in Test) because it needs Ollama with the real model:
- *   BENCH_SETS=demo,tuning,unseen,unseen2 BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark
+ * page. Not part of the test suite (its name does not end in Test) because it asks the real model, with a key:
+ *   CG_AI_KEY=... BENCH_SETS=demo,tuning,unseen,unseen2 BENCH_OUT=target/bench ./mvnw test -Dtest=ExtractionBenchmark
  * demo: the 43 demo documents; tuning: documents that may be looked at while improving the code; unseen: measured once,
  * then used to guide the second round, so now a tuning set too; unseen2: only measured, once, at commit f833225.
  * Once the errors of a set have guided a change it no longer shows how the code
@@ -66,12 +66,13 @@ class ExtractionBenchmark {
         return out;
     }
 
-    /** Ollama on this machine, with every answer kept in a file named after the question. */
-    private static class Remembering extends OllamaClient {
+    /** The real Gemini API, with every answer kept in a file named after the question. */
+    private static class Remembering extends GeminiClient {
         private final Path dir;
 
         Remembering(Path dir) {
-            super(true, "http://127.0.0.1:11434", System.getenv().getOrDefault("CG_AI_MODEL", "qwen2.5:3b"), 180, JSON);
+            super(true, "https://generativelanguage.googleapis.com", System.getenv().getOrDefault("CG_AI_MODEL", "gemini-3.5-flash-lite"),
+                    System.getenv().getOrDefault("CG_AI_KEY", ""), 180, JSON);
             this.dir = dir;
         }
 

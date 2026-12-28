@@ -17,7 +17,7 @@ import vn.documentarchive.document.FileInspector;
 
 /**
  * AI suggestions for a document's details. Reading is a suggestion only: nothing is stored or logged here, and the
- * upload or the edit form saves what the person confirmed. When Ollama is not running the answer says so and the
+ * upload or the edit form saves what the person confirmed. When the AI service cannot be used the answer says so and the
  * screen keeps the rules' values.
  */
 @RestController
@@ -39,7 +39,7 @@ public class ExtractionController {
     }
 
     @GetMapping("/extraction/status")
-    OllamaClient.Status status(Actor actor) {
+    GeminiClient.Status status(Actor actor) {
         return extractor.status();
     }
 

@@ -131,7 +131,7 @@ test('F4 xem lưới ảnh thu nhỏ trang đầu', async ({ page }) => {
 });
 
 test('F9 AI gợi ý thông tin chính: độ tin cậy, tô sáng đoạn gốc, hiện cả hai khi khác quy tắc, chỉ lưu ô đã xác nhận', async ({ page }) => {
-  // The model's answer is stood in for, so the test does not depend on Ollama running; the spans point into the
+  // The model's answer is stood in for, so the test needs no key and sends nothing out; the spans point into the
   // text the server really read from the file.
   await page.route('**/api/v1/dossiers/*/documents/ai-extract', async (route) => {
     const { text } = route.request().postDataJSON() as { text: string };
@@ -140,7 +140,7 @@ test('F9 AI gợi ý thông tin chính: độ tin cậy, tô sáng đoạn gốc
       confidence: number, extra: Record<string, unknown> = {}) => ({
       key, label, kind, value, display, confidence, level: confidence >= 80 ? 'HIGH' : confidence >= 55 ? 'MEDIUM' : 'LOW',
       ...at(found), rule: null, ruleDisplay: null, agreesWithRule: null, notes: [], origin: 'AI', ai: value, aiDisplay: display, ...extra });
-    await route.fulfill({ json: { available: true, model: 'qwen2.5:3b', millis: 2400, message: null, rejected: [
+    await route.fulfill({ json: { available: true, model: 'gemini-3.5-flash-lite', millis: 2400, message: null, rejected: [
       { key: 'collateral', label: 'Tài sản bảo đảm', value: 'Nhà xưởng KCN', reason: 'Không tìm thấy trong nội dung tài liệu.' }],
     fields: [
       field('issuedOn', 'Ngày ban hành', 'DATE', '2026-03-02', '02/03/2026', 'ngay 02 thang 03 nam 2026', 75,
