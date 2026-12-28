@@ -36,5 +36,8 @@ services:
         value: 'true'
       - key: CG_SCANNER_ENABLED
         value: 'false'
+      # Suggestions by the Gemini API (sends the documents' text to Google); without a key only the rules are used.
       - key: CG_AI_ENABLED
-        value: 'false'
+        value: 'true'
+      - key: CG_AI_KEY
+        sync: false
