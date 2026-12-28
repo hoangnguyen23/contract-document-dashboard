@@ -89,7 +89,9 @@ function sign(pdf, signer, reason, location) {
   const input = join(dir, 'in.pdf'), output = join(dir, 'out.pdf');
   writeFileSync(input, pdf);
   const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', 'java') : 'java';
-  execFileSync(java, ['-cp', classpath, join(HERE, 'SignPdf.java'), input, output, signer, reason, location], { stdio: 'inherit' });
+  // Java reads its arguments in the system's encoding and loses the Vietnamese letters where that is plain ASCII, as in
+  // a bare Linux container, so the texts go percent-encoded.
+  execFileSync(java, ['-cp', classpath, join(HERE, 'SignPdf.java'), input, output, ...[signer, reason, location].map(encodeURIComponent)], { stdio: 'inherit' });
   return readFileSync(output);
 }
 
